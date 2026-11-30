@@ -26,7 +26,7 @@ Forecast airspace hazards *before* they happen from synthetic radar data (with a
 - **H4** bird-strike corridor (stretch) | **H5** weather hazards (future work, out of scope now)
 
 **Scope**: air domain only (small drones, birds, manned aircraft). No hardware, no sea/land/SAR/GPR, no Jetson/TensorRT.
-**Live-input exception (ADR-001, ADR-003)**: no live sensor feeds enter training, calibration or evaluation. Two demo inputs are allowed: (a) the synthetic real-time radar stream, (b) a video file (e.g. one chosen by the instructor) processed by the video front end. Video input feeds only the demo and the alert pipeline, never training or evaluation sets.
+**Live-input exception**: defined only in `docs/decisions/ADR-001` Section 4; the video data-use boundary (SC8) is in `ADR-003` Section 3. Do not restate them here.
 **Detection and early warning for civil airspace protection only. Never add engagement, targeting or neutralization logic.**
 Every result is a *simulation-validated method*. Never claim field performance.
 
@@ -44,7 +44,7 @@ Every result is a *simulation-validated method*. Never claim field performance.
 ## Hard rules
 1. **Contracts first.** `contracts/` is the only shared interface. Changes need an ADR (`docs/decisions/`) and a version bump.
 2. **Single ownership.** Edit only your own directories (table below). Ask others via a handoff note.
-3. **Truth firewall.** Only `src/airews/eval/` may read synthetic truth fields. `Plot`, `RadarFrame` and `VideoDetection` carry no truth and no entity ids. CI fails otherwise.
+3. **Truth firewall.** Only `src/airews/eval/` may read synthetic truth fields (simulators `scenario/`, `sensor/`, `frames/` may import `contracts.truth` to simulate; see ADR-004). `Plot`, `RadarFrame` and `VideoDetection` carry no truth and no entity ids. CI fails otherwise.
    **Exception:** class labels of real recordings (KTH) and of synthetic spectrograms may be read by `classify/` for offline training (consistent with ROADMAP 9.1). The web demo shows truth only through a channel served by `eval/` (truth-overlay toggle).
 4. **Units/frames.** SI everywhere. Local ENU, radar at origin, metres. Angles in radians, time in seconds. Video front end works in pixels; any pixel-to-ENU conversion states its assumptions as [A] and shows them in the UI.
 5. **Reproducibility.** Pass a `numpy.random.Generator` explicitly; no global seeds. Log seed + config hash + git commit.
@@ -155,8 +155,9 @@ Radar detection/tracking is dual-use (Wassenaar, EU 2021/821); keep to published
 - Claude Code mechanics change fast: check `/help` and the current docs before relying on a subagent frontmatter field.
 
 ## Current status (lead updates after every step)
-- Phase: Step 0 Foundations. Gate G0: not started.
+- Phase: Step 0 Foundations. Gate G0: in progress.
+- T-0-00 skeleton and tooling: done, awaiting owner review (`docs/handoffs/T-0-00.md`). Run tools as `python -m <tool>` (Windows Application Control blocks venv .exe shims). ADR-001..004 drafted in `docs/decisions/` (status Proposed, approved at G0). T-0-02b contracts v0.2.0 + truth-firewall test done (`docs/handoffs/T-0-02b.md`). Next: dispatch T-0-01, T-0-03, T-0-04.
 - Done: ROADMAP v1.1 merged; knowledge packs in `docs/knowledge/` (one per agent + `shared-rules.md`).
-- Pending before Step 0 closes: write ADR-001..003, add the `Research.md` banner, add root `README.md` and `.gitignore`, write `.claude/agents/` files (13) and `.claude/settings.json`, KTH download + md5 + data card.
+- Pending before Step 0 closes: owner approval of ADR-001..004 and contracts v0.2, KTH md5 + per-class counts (file is downloaded), T-0-03, T-0-04, G0 report.
 - Answered owner questions: course = Image Processing; scope not cut; plan by steps; demo = local web site, live synthetic stream + KTH + video file; real-data training on KTH.
 - Open owner questions: report/presentation language; exact deadline (2026-12-08 assumed); GPU availability; institution rules; protected-site type; radar assumption (X-band surveillance vs 77 GHz) for the scene sim; review hours per week; agent teams or plain subagents.

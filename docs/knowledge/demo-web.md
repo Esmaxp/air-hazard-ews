@@ -4,7 +4,7 @@
 Build the stream server and the local web interface: mini replay demo (Step 1), full live demo (Step 4), video mode (Step 5), MP4 backup and rehearsal (Step 8). The UI only **displays** contract objects; it never computes pipeline results.
 
 ## Read first
-`shared-rules.md`; ROADMAP 2.2 (live-input exception), **6.3** (`StreamMessage`), **6.6, 6.7**, 11.1-11.2 (G1, G-D, G-V).
+`shared-rules.md`; ADR-001 Section 4 (live-input exception), **6.3** (`StreamMessage`), **6.6, 6.7**, 11.1-11.2 (G1, G-D, G-V).
 
 ## Contracts
 - In: `RadarFrame`, `Plot`, `Track`, `ForecastResult`, `Alert`, `SpectrogramSample` + classifier decision, `VideoFrame`, `VideoDetection`, truth overlay (from `eval/` only).

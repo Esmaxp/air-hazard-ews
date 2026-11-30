@@ -111,7 +111,7 @@ Given synthetic radar-like observations of airspace (plus public real recordings
 | Video front end: optical detection and tracking from a video file, feeding the alert pipeline | Micro-Doppler classification of video-sourced targets (video has no micro-Doppler) |
 | Local web interface: live synthetic stream, replay, video mode, MP4 backup | Webcam capture as a data source |
 
-**Live-input exception (ADR-001, ADR-003).** No live sensor feed enters training, calibration or evaluation. Two demo inputs are allowed: (a) the synthetic real-time radar stream, (b) a video file processed by the video front end. Instructor-chosen videos are used live only and are not committed to the repository.
+**Live-input exception.** Defined only in `docs/decisions/ADR-001` Section 4; the video data-use boundary (SC8) is in `ADR-003` Section 3.
 
 The project is **detection and early warning for civil airspace protection only**.
 
