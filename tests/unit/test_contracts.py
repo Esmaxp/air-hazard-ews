@@ -276,6 +276,27 @@ def test_video_frame_and_detection():
                        centroid_xy_px=(30, 12), area_px=16, confidence=0.9, method_id="mog2")
 
 
+def test_video_detection_visual_class_adr005():
+    # ADR-005: visual_class/visual_class_confidence are optional but only together.
+    VideoDetection(frame_idx=0, t_s=0.0, bbox_xywh_px=(10, 10, 4, 4),
+                   centroid_xy_px=(12, 12), area_px=16, confidence=0.9, method_id="mog2",
+                   visual_class="drone", visual_class_confidence=0.8)
+    VideoDetection(frame_idx=0, t_s=0.0, bbox_xywh_px=(10, 10, 4, 4),
+                   centroid_xy_px=(12, 12), area_px=16, confidence=0.9, method_id="mog2")
+    with pytest.raises(ValidationError):
+        VideoDetection(frame_idx=0, t_s=0.0, bbox_xywh_px=(10, 10, 4, 4),
+                       centroid_xy_px=(12, 12), area_px=16, confidence=0.9, method_id="mog2",
+                       visual_class="bird")
+    with pytest.raises(ValidationError):
+        VideoDetection(frame_idx=0, t_s=0.0, bbox_xywh_px=(10, 10, 4, 4),
+                       centroid_xy_px=(12, 12), area_px=16, confidence=0.9, method_id="mog2",
+                       visual_class_confidence=0.5)
+    with pytest.raises(ValidationError):
+        VideoDetection(frame_idx=0, t_s=0.0, bbox_xywh_px=(10, 10, 4, 4),
+                       centroid_xy_px=(12, 12), area_px=16, confidence=0.9, method_id="mog2",
+                       visual_class="cloud", visual_class_confidence=0.5)
+
+
 # ---------- forecast and risk ----------
 
 

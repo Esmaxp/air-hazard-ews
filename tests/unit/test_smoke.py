@@ -9,7 +9,7 @@ def test_package_imports() -> None:
 
 
 def test_contracts_version() -> None:
-    assert contracts.CONTRACTS_VERSION == "0.2.0"
+    assert contracts.CONTRACTS_VERSION == "0.3.0"
 
 
 def test_truth_not_reexported() -> None:

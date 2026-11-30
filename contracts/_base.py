@@ -19,16 +19,25 @@ from typing import Annotated, Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict, PlainValidator
 
-CONTRACTS_VERSION = "0.2.0"
+CONTRACTS_VERSION = "0.3.0"
 
 STATE_DIM = 6
 
 HazardType = Literal["H1", "H2", "H3", "H4"]
 AlertLevel = Literal["advisory", "caution", "warning"]
 # Classifier classes (ADR-002). Humans and corner reflector are not classes.
+# This is the KTH micro-Doppler classifier's class set; it is never applied to video (ADR-003).
 ProjectClass = Literal["drone", "bird"]
 # Entity classes in synthetic scenarios.
 EntityClass = Literal["drone", "bird", "manned_aircraft"]
+# Visual (RGB) classes for the video front end's own classifier (ADR-005). This is a
+# different classifier and a different class set from ProjectClass: it never sees
+# micro-Doppler data, and ProjectClass's classifier never sees video (ADR-003 Section 4
+# is unchanged by this). "none" is the background/rejection class (e.g. clouds) used
+# only internally by the classifier to drop a detection; it is deliberately not part of
+# this Literal, since a VideoDetection that survives the classifier always has a real
+# class (see VisualClass usage in contracts/video.py).
+VisualClass = Literal["airplane", "helicopter", "drone", "bird"]
 
 
 def _to_readonly_array(value: object) -> np.ndarray:
