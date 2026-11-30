@@ -24,7 +24,7 @@ Bird: wing segments on hinged links, sinusoidal flap angle at f_flap, body Doppl
 - Unambiguous Doppler = +/- PRF/2 = +/- 8.5 kHz <-> +/- lambda x PRF / 4 = +/- 16.6 m/s.
 - Rotor r = 0.1 m at 6000 RPM: tip speed about 63 m/s -> f_max about 32 kHz >> 8.5 kHz -> **aliases**. Sample at PRF; never simulate at a higher rate and skip decimation.
 - 2 blades at 6000 RPM -> f_flash = 200 Hz (5 ms period, 3 periods per segment); at 3000 RPM -> 100 Hz (10 ms, 1.5 periods). Report drone types whose flash period does not fit the window.
-- **Antenna-scan modulation** [A, derived]: at about 257 deg/s a 1 deg beam dwells about 3.9 ms (about 66 of 256 samples) on the target, so the segment amplitude is shaped by the antenna pattern. The KTH paper used samples 54-203. Model this envelope (scan phase randomized); without it E3 is biased.
+- **Antenna-scan modulation** [A, derived]: at about 257 deg/s a 1 deg beam dwells about 3.9 ms (about 66 of 256 samples) on the target, so the segment amplitude is shaped by the antenna pattern. The paper states 9 ms total dwell, about 4 ms inside the 3 dB beam, which matches. The KTH paper used samples 54-203. Model this envelope (scan phase randomized); without it E3 is biased.
 
 ## Randomized parameters
 Drone type (quad/hex/octo), blade count and length, RPM distribution (real motor-speed data if available [S16]), RPM jitter and per-rotor offsets, aspect and elevation, body velocity, RCS, SNR, scan phase, I/Q imbalance, gain drift, clipping.

@@ -303,6 +303,8 @@ SSDD, HRSID, OpenSARShip, AIR-SARShip, Sentinel-1 spill sets (sea); RadarScenes,
 | 5 | Split used in the paper (1 train, 2 validation, 3 test) |
 | 6 | Field-of-view edge flag; edge segments are truncated in azimuth and filled with noise (67 of 75,868 segments) |
 
+**Segment counts** (paper Table I [S2]; `data-curator` reproduces them from the file): D1 6,921, D2 9,555, D3 10,212, D4 8,735, D5 12,093, D6 11,252 (drones 58,768); birds 7,792; humans 6,028; corner reflector 3,280; total 75,868. Drones are about 77% of all segments, so splits are class-balanced and metrics are per class or balanced. The paper also states a total dwell of 9 ms with about 4 ms inside the 3 dB beam, a ±9 deg field of view and 150 azimuth samples (about 2.3 deg). Details and DOIs: `docs/data_cards/kth_77ghz.md`.
+
 **Loading.** `scipy.io.loadmat` for v1.0 (`.mat`), `numpy` for the newer `.npy` version. 1.5 GB: check memory; use memory mapping or per-row loading if needed.
 
 **Label map** (fixed in ADR-002 before any training):

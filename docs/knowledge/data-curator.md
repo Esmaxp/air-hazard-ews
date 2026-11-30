@@ -16,6 +16,7 @@ Acquire, verify and document every external dataset and every committed video; w
 - A newer version (`.npy`, same data per its description) exists; its size and checksum are not verified. Roadmap v1.0 cited record 5845259; check it. **Pin one version** and write why.
 - Structure: 130 x 6 cell matrix, `scipy.io.loadmat(path)['data']`. Row = one recording; 75,868 segments total.
   - Col 1 label; col 2 complex data 1280 x n_segments (first 256 rows = first range cell, i.e. reshape to 5 x 256 per segment); col 3 range (m) to centre cell; col 4 time (s), about 100 ms apart with gaps; col 5 paper split (1 train, 2 val, 3 test); col 6 edge flag (67 segments, noise-filled).
+- Expected segment counts (paper Table I, reproduce from the file): D1 6,921, D2 9,555, D3 10,212, D4 8,735, D5 12,093, D6 11,252, birds 7,792, humans 6,028, CR 3,280. Draft card: `docs/data_cards/kth_77ghz.md` (fill md5, date, per-recording counts).
 - Raw labels: D1-D6, human_walk, human_run, seagull, pigeon, raven, black-headed gull, "seagull and black-headed gull", heron, CR.
 - Memory: 1.5 GB in one file. Test peak RAM; load per row or memory-map if needed.
 
