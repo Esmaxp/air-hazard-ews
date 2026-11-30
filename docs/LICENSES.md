@@ -1,0 +1,24 @@
+# Licences
+
+| Asset | Source | Licence | Creator / attribution | Data card |
+|---|---|---|---|---|
+| Video #1 (31913417) | https://www.pexels.com/video/31913417/ | Pexels License | Shuttercraftsman | docs/data_cards/video_set.md |
+| Video #2 (28873692) | https://www.pexels.com/video/28873692/ | Pexels License | Teju | docs/data_cards/video_set.md |
+| Video #3 (9623271) | https://www.pexels.com/video/9623271/ | Pexels License | Grigoriy Gorelov | docs/data_cards/video_set.md |
+| Video #4 (178999) | https://pixabay.com/videos/airplane-aircraft-sky-travel-178999/ | Pixabay Content License | kikiessam | docs/data_cards/video_set.md |
+| Video #5 (11989125) | https://www.pexels.com/video/11989125/ | Pexels License | Lies | docs/data_cards/video_set.md |
+| Video #6 (8723067) | https://www.pexels.com/video/8723067/ | Pexels License | TP Motion | docs/data_cards/video_set.md |
+| Video #7 (10406882) | https://www.pexels.com/video/10406882/ | Pexels License | Salva F. Ayala | docs/data_cards/video_set.md |
+| Video #8 (854359) | https://www.pexels.com/video/854359/ | Pexels License | Pixabay (Pexels account) | docs/data_cards/video_set.md |
+| Video #9 (33096381) | https://www.pexels.com/video/33096381/ | Pexels License | Fadly Bharudin | docs/data_cards/video_set.md |
+| Video #10 (4446375) | https://www.pexels.com/video/4446375/ | Pexels License | Grisha Grishkoff | docs/data_cards/video_set.md |
+| Video #11 (4078248) | https://www.pexels.com/video/4078248/ | Pexels License | Sosa Films | docs/data_cards/video_set.md |
+| Video #12 (29268886) | https://www.pexels.com/video/29268886/ | Pexels License | Vũ Tomcat | docs/data_cards/video_set.md |
+| Video #13 (4457089) | https://www.pexels.com/video/4457089/ | Pexels License | Nitesh Kamboj | docs/data_cards/video_set.md |
+| Video #14 (8995529) | https://www.pexels.com/video/8995529/ | Pexels License | PNW Production | docs/data_cards/video_set.md |
+| Video #15 (9239761) | https://www.pexels.com/video/9239761/ | Pexels License | Taryn Elliott | docs/data_cards/video_set.md |
+| Video #16 (138891) | https://pixabay.com/videos/birds-flock-fly-sky-circle-138891/ | Pixabay Content License | ChristianBodhi | docs/data_cards/video_set.md |
+| Video #17 (6772135) | https://www.pexels.com/video/6772135/ | Pexels License | Miguel A. Padriñán | docs/data_cards/video_set.md |
+| Video #18 (9011099) | https://www.pexels.com/video/9011099/ | Pexels License | Kindel Media | docs/data_cards/video_set.md |
+| Video #19 (4562019) | https://www.pexels.com/video/4562019/ | Pexels License | Maksim Goncharenok | docs/data_cards/video_set.md |
+| Video #20 (15322657) | https://www.pexels.com/video/15322657/ | Pexels License | Matthias Groeneveld | docs/data_cards/video_set.md |
