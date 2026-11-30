@@ -1,80 +1,110 @@
 # airews - Air-Domain Radar Hazard Early-Warning (synthetic-first)
 
 Read this file at the start of every session. It is deliberately short; depth lives in `docs/ROADMAP.md`.
-**Source of truth: `docs/ROADMAP.md` (v1.0, 2026-11-21).** If this file and the roadmap disagree, the roadmap wins; then fix this file.
+
+**Source of truth: `docs/ROADMAP.md` (v1.1, 2026-11-26).** If this file and the roadmap disagree, the roadmap wins; then fix this file.
+
+## Course context
+- This is the project for the **Image Processing (Görüntü İşleme)** course. Deadline: **2026-12-08** [A, owner to confirm].
+- The scope is **not** cut because of the deadline. Work is planned as ordered **steps**, not weeks.
+- **Image-processing contribution** (must stay visible in code, report and demo):
+  1. Radar frames (`RadarFrame`): CA/OS-CFAR, morphological opening/closing, connected-component labelling, centroid plot extraction.
+  2. KTH spectrograms: STFT, normalization, 2D CFAR or thresholding in the time-Doppler plane, morphology, handcrafted features, CNN.
+  3. Video front end: ego-motion compensation (ORB or optical flow + homography), background subtraction (MOG2 or frame difference), Otsu thresholding, morphology, connected components.
 
 ## Language
 - Talk to the project owner in **Turkish**.
-- Code, identifiers, comments, docstrings, commit messages, ADRs, reports and docs are in **English**.
+- Code, identifiers, comments, docstrings, commit messages and ADRs are in **English**. Exception: the root `README.md` is in **Turkish** (owner decision).
+- Final course report and presentation language: **pending owner answer** (ask the instructor). Internal docs and reports stay in English until decided.
 
 ## Mission
-Forecast airspace hazards *before* they happen from synthetic radar data (validated on public real recordings) and issue graded alerts with a measured lead time at a controlled false-alert rate.
+Forecast airspace hazards *before* they happen from synthetic radar data (with a classifier trained and tested on the real KTH radar recordings) and issue graded alerts with a measured lead time at a controlled false-alert rate. Show it live in a local web interface.
 
 - **H1** protected-volume intrusion by a drone (core)
 - **H2** loss of well-clear between a drone and a manned aircraft (core; DAIDALUS / DO-365 style as labeling oracle only)
 - **H3** drone-vs-bird ambiguity = nuisance-alert control (core, as a metric)
 - **H4** bird-strike corridor (stretch) | **H5** weather hazards (future work, out of scope now)
 
-**Scope**: air domain only (small drones, birds, manned aircraft). No hardware, no live feeds, no sea/land/SAR/GPR, no Jetson/TensorRT.
+**Scope**: air domain only (small drones, birds, manned aircraft). No hardware, no sea/land/SAR/GPR, no Jetson/TensorRT.
+**Live-input exception (ADR-001, ADR-003)**: no live sensor feeds enter training, calibration or evaluation. Two demo inputs are allowed: (a) the synthetic real-time radar stream, (b) a video file (e.g. one chosen by the instructor) processed by the video front end. Video input feeds only the demo and the alert pipeline, never training or evaluation sets.
 **Detection and early warning for civil airspace protection only. Never add engagement, targeting or neutralization logic.**
 Every result is a *simulation-validated method*. Never claim field performance.
 
-## Headline metric
+## Headline metric and success criteria
 **Lead time at a fixed false-alert rate** (early-warning recall vs false alerts per hour of benign traffic, per lead-time bucket). Not mAP.
-Success criteria: SC1 deterministic rerun from seed; SC2 H1 recall at lead >= 20 s at <= 1 false alert/h [A] with CIs vs CV and IMM baselines; SC3 synthetic-only classifier tested on real KTH with leakage-free split (gap reported, no minimum promised); SC4 ECE <= 0.05 [A] and conformal coverage within 2 pp of nominal in-distribution; SC5 every number traces to an experiment ID + config hash.
+- SC1 deterministic rerun from seed.
+- SC2 H1 recall at lead >= 20 s at <= 1 false alert/h [A], with CIs, vs CV and IMM baselines.
+- SC3 drone/bird classifier on real KTH with a recording-level split: **real-trained, synthetic-only and mixed** models reported side by side (gap reported, no minimum promised).
+- SC4 ECE <= 0.05 [A]; conformal coverage within 2 pp of nominal in-distribution.
+- SC5 every number traces to an experiment ID + config hash.
+- SC6 the local web demo runs end to end (live mode and replay mode), with a recorded MP4 backup.
+- SC7 CFAR empirical Pfa on noise-only frames lies within the CI of the nominal Pfa.
+- SC8 video front-end detection and tracking accuracy reported on hand-labelled videos.
 
 ## Hard rules
 1. **Contracts first.** `contracts/` is the only shared interface. Changes need an ADR (`docs/decisions/`) and a version bump.
 2. **Single ownership.** Edit only your own directories (table below). Ask others via a handoff note.
-3. **Truth firewall.** Only `src/airews/eval/` may read truth fields. `Plot` objects carry no truth and no entity ids. CI fails otherwise.
-4. **Units/frames.** SI everywhere. Local ENU, radar at origin, metres. Angles in radians, time in seconds.
+3. **Truth firewall.** Only `src/airews/eval/` may read synthetic truth fields. `Plot`, `RadarFrame` and `VideoDetection` carry no truth and no entity ids. CI fails otherwise.
+   **Exception:** class labels of real recordings (KTH) and of synthetic spectrograms may be read by `classify/` for offline training (consistent with ROADMAP 9.1). The web demo shows truth only through a channel served by `eval/` (truth-overlay toggle).
+4. **Units/frames.** SI everywhere. Local ENU, radar at origin, metres. Angles in radians, time in seconds. Video front end works in pixels; any pixel-to-ENU conversion states its assumptions as [A] and shows them in the UI.
 5. **Reproducibility.** Pass a `numpy.random.Generator` explicitly; no global seeds. Log seed + config hash + git commit.
 6. **Splits** by `scenario_id` (synthetic) or `recording_id` (real). **Never random by sample.** Assert no overlap.
+   KTH: `recording_id` = row index (0-129) of the data cell matrix. The paper split in column 5 is **not** used until recording overlap is tested; if used, only for comparison with the paper. Splits are class-balanced at recording level; classes with too few recordings are merged or reported as absent from test.
 7. **Forecasters and risk modules consume tracker output (`Track`), never truth.**
-8. **Only `data-curator` downloads data.** Record URL, date, version, licence, checksum in `docs/data_cards/`. Never say a dataset is accessible unless access was tested (status: verified | request-required | unavailable | deferred).
+8. **Only `data-curator` downloads data.** Record URL, date, version, licence, checksum in `docs/data_cards/`. Never say a dataset is accessible unless access was tested (status: verified | request-required | unavailable | deferred). Videos used in the repo need a recorded licence; instructor-chosen videos are used only live and are not committed.
 9. **Baselines first.** Advanced models start only after the baseline passes its gate. A learned model must beat the strong classical baseline (IMM, handcrafted features) on held-out and OOD data, or it is dropped and the negative result is reported.
 10. **No claim without evidence:** an experiment ID or a source tag `[S#]`. Label statements `[V]` verified, `[R]` from Research.md unchecked, `[A]` assumption (changeable only via ADR).
-11. **Test data discipline.** Real-data test sets are touched only by `eval-bench`, after configs are frozen. Thresholds are chosen on validation data, then frozen. Never tune on the real test set.
+11. **Test data discipline.** Real-data test sets are touched only by `eval-bench`, after configs are frozen. Thresholds are chosen on validation data, then frozen. Never tune on the real test set. KTH samples shown in the demo come only from test recordings and only after configs are frozen.
 12. **Circularity guard.** Generator and learned models must not share the same simplifying assumptions: several motion families, at least two held out for OOD, wider parameter ranges at test time, mandatory cross-family experiment (E12).
 
 ## Do NOT (corrections to `Research.md`, see ROADMAP section 3)
-- Do not trust `Research.md` for dataset or tool claims. It is a broad multi-domain survey; the roadmap overrides it.
-- **DIAT-uSAT** is access-by-request (not open). Optional only; never plan on it for Weeks 1-5. Primary real data = **KTH 77 GHz FMCW** (Zenodo 5845259; pin the version, read the licence, split by recording).
+- Do not trust `Research.md` for dataset or tool claims. It is a broad multi-domain survey; the roadmap overrides it. Only its air-domain parts are relevant.
+- **DIAT-uSAT** is access-by-request (not open). Optional only; never plan on it early.
 - **Open Radar Initiative** is ground surveillance. Excluded from the air plan.
 - **RadarSimPy**: pre-built module, free tier is very limited. Optional cross-check only, after licence review. Micro-Doppler simulator is in-house NumPy/SciPy.
-- **No YOLO + ByteTrack on images.** Radar gives sparse plots. Tracking backbone = **Stone Soup** (GNN, IMM, JPDA, GM-PHD). ByteTrack's two-stage association is an experiment only.
-- **No Ultralytics** (AGPL-3.0) unless the whole repo is released under AGPL-3.0.
+- **YOLO + ByteTrack is not the tracking backbone.** Radar gives sparse plots; tracking backbone = **Stone Soup** (GNN, IMM, JPDA, GM-PHD). ByteTrack's two-stage association is an experiment only.
+- **CNNs on images are allowed**: spectrograms, range-Doppler maps, radar frames and video frames. Use PyTorch / torchvision.
+- **No Ultralytics** (AGPL-3.0) anywhere, including on radar images and video, unless the whole repo is released under AGPL-3.0.
+- **No CFAR plot extraction on KTH segments.** They are target-centred with only 5 range cells; there is no scene. Scene CFAR runs on synthetic `RadarFrame`s; KTH image processing runs on spectrograms.
+- **The KTH micro-Doppler classifier is not applied to video.** Video has no micro-Doppler; video-sourced tracks get class "unknown" or a user-selected class.
 - No TensorRT/Jetson (use ONNX export + CPU latency benchmark). No SSDD/HRSID/RadarScenes/CARRADA/GPR.
 - The Kaggle / Hugging Face "micro-Doppler aerial" sets are self-described synthetic: smoke tests only, never validation.
 
-## Architecture (ROADMAP section 6)
-- **Track P** (kinematic core): `Scenario` -> radar-sensor-sim -> `Plot` -> tracker -> `Track` -> forecaster -> `ForecastResult` -> risk-engine -> `HazardAssessment` / `Alert`.
-- **Track S** (signal): micro-Doppler sim -> STFT / range-Doppler / CFAR -> classifier + calibration -> **confusion surrogate** (confusion vs SNR, dwell, aspect).
-- Surrogate feeds class likelihoods into Track P plots; until Gate G2 Track P runs **class-agnostic**.
-- Contracts: `Scenario`, `Plot`, `Track`, `SpectrogramSample`, `ForecastResult`, `HazardAssessment`, `Alert`.
-- Forecast horizons T_h in {10, 30, 60} s [A]. Alert tiers: Advisory (60 s) / Caution (30 s) / Warning (10 s), with hysteresis.
-- KTH radar parameters for sim-to-real: 77 GHz, 160 MHz bandwidth, 17 kHz PRF, 1 m range resolution, 1 deg beamwidth. Rotor tip Doppler can alias at this PRF; the simulator must sample at PRF.
+## Real data: KTH 77 GHz FMCW
+- Verified 2026-11-26 [V] on the record page: Zenodo record 10.5281/zenodo.5511912, version v1.0 (`.mat`), file `data_SAAB_SIRS_77GHz_FMCW.mat`, 1.5 GB, md5 `5d4f212f27811a0b86049701894e1d46`, licence **CC BY 4.0** (cite Karlsson, Jansson, Hämäläinen, RadarConf 2022). A newer version (`.npy`, same data per the description) exists. `data-curator` pins one version, tests the download and checksum, and writes `docs/data_cards/kth_77ghz.md`.
+- Structure: 130 x 6 cell matrix; each row is one measurement (= one recording); 75,868 segments in total. Each segment is 5 range cells x 256 azimuth samples (complex), about 15 ms. Columns: 1 label, 2 data, 3 range to centre cell, 4 time, 5 paper split, 6 field-of-view edge flag (edge segments are noise-filled).
+- Labels: D1-D6 (drones), human_walk, human_run, seagull, pigeon, raven, black-headed gull, mixed gulls, heron, CR (corner reflector). Pigeon and raven have very few samples. The label map (raw label -> drone | bird | human | reflector) is fixed in ADR-002 before training.
+- Radar: 77 GHz, 160 MHz bandwidth (about 1 m range resolution), 17 kHz PRF, mechanically scanning, 18 deg in 70 ms, 10 Hz scan rate, about 1 deg beamwidth. Rotor tip Doppler can alias at this PRF; the simulator must sample at PRF and model the antenna-scan amplitude modulation.
 
-## Agents and ownership
+## Architecture (ROADMAP section 6, extended by ADR-001 and ADR-003)
+- **Track P** (kinematic core): `Scenario` -> radar frame sim -> `RadarFrame` -> image processing (CFAR + morphology + CCL) -> `Plot` -> tracker -> `Track` -> forecaster -> `ForecastResult` -> risk-engine -> `HazardAssessment` / `Alert`. A plot-level sensor path (`Scenario` -> `Plot`) is kept for large benchmarks.
+- **Track S** (signal): KTH `RawSegment` and micro-Doppler sim -> STFT / spectrogram processing -> classifier + calibration -> **confusion surrogate** (confusion vs SNR, dwell, aspect). Until Gate G2 Track P runs **class-agnostic**.
+- **Video front end**: `VideoFrame` -> ego-motion compensation -> detection -> `VideoDetection` -> pixel tracker -> trajectory -> (optional, with [A] camera/size assumptions) radar frame sim -> Track P. UI label: "trajectory from video, radar simulated".
+- **Web demo**: Python backend (FastAPI + WebSocket) streams `StreamMessage` (frame + plots + tracks + forecasts + alerts + spectrogram) to a local browser frontend. Modes: live synthetic, replay, video. Panels: radar frame with overlays, alert tiers with time-to-event, KTH spectrogram with class decision, controls (scenario, SNR, clutter, mouse-steered drone, truth overlay). UI label: "spectrogram: real KTH recording, scene: synthetic".
+- Contracts: `Scenario`, `RadarFrame`, `Plot`, `Track`, `RawSegment`, `SpectrogramSample`, `VideoFrame`, `VideoDetection`, `ForecastResult`, `HazardAssessment`, `Alert`, `StreamMessage`.
+- `SpectrogramSample` must record: source range cell(s), azimuth index range used (the KTH paper used 54-203), STFT window and hop, normalization.
+- Forecast horizons T_h in {10, 30, 60} s [A]. Alert tiers: Advisory (60 s) / Caution (30 s) / Warning (10 s), with hysteresis.
+
+## Agents and ownership (ADR-001)
 Lead = the human owner + main session; the lead is the **sole dispatcher** (design so subagents need not spawn subagents). Subagent files live in `.claude/agents/<name>.md`.
 
-| Agent | Wave | Owns |
+| Agent | Starts at | Owns |
 |---|---|---|
-| `data-curator` | 1 | `data/`, `src/airews/data/`, `docs/data_cards/`, `docs/LICENSES.md` |
-| `scenario-sim` | 1 | `src/airews/scenario/`, `configs/scenarios/` |
-| `radar-sensor-sim` | 1 | `src/airews/sensor/` |
-| `tracker` | 1 | `src/airews/track/` |
-| `eval-bench` | 1 | `src/airews/eval/`, `experiments/`, `docs/reports/` |
+| `data-curator` | Step 0 | `data/`, `src/airews/data/`, `docs/data_cards/`, `docs/LICENSES.md` |
+| `scenario-sim` | Step 1 | `src/airews/scenario/`, `configs/scenarios/` |
+| `radar-sensor-sim` | Step 1 | `src/airews/sensor/`, `src/airews/frames/` |
+| `signal-processing` | Step 1 (moved earlier) | `src/airews/imgproc/`, `src/airews/dsp/`, `src/airews/video/` |
+| `tracker` | Step 1 | `src/airews/track/` |
+| `eval-bench` | Step 0 | `src/airews/eval/`, `experiments/`, `docs/reports/` |
+| `demo-web` | Step 1 (new) | `src/airews/stream/`, `apps/web/` |
 | `qa-reviewer` | all | read-only everywhere; writes `tests/planted_bugs/`, `docs/reviews/` |
-| `microdoppler-sim` | 2 | `src/airews/microdoppler/` |
-| `signal-processing` | 2 | `src/airews/dsp/` |
-| `classifier-ml` | 2 | `src/airews/classify/` |
-| `forecaster` | 3 | `src/airews/forecast/` |
-| `risk-engine` | 3 | `src/airews/risk/` |
-| `docs-compliance` | 3 | `docs/`, `README.md`, `apps/demo/` |
+| `classifier-ml` | Step 1K (KTH branch) | `src/airews/classify/` |
+| `microdoppler-sim` | Step 2 | `src/airews/microdoppler/` |
+| `forecaster` | Step 3 | `src/airews/forecast/` |
+| `risk-engine` | Step 3 | `src/airews/risk/` |
+| `docs-compliance` | Step 4 | `docs/` (except paths owned above), `README.md` |
 
-Minimum viable team: lead, scenario-sim, radar-sensor-sim, tracker, eval-bench, qa-reviewer. Start Wave 2/3 only after the previous gate passes.
-The builder never signs off its own work; `qa-reviewer` does (verdict: approve | approve-with-conditions | block).
+`apps/demo/` is replaced by `apps/web/` (owner `demo-web`). The builder never signs off its own work; `qa-reviewer` does (verdict: approve | approve-with-conditions | block).
 
 ## Workflow
 1. Lead writes a **task card** per dispatch (TASK-ID, Agent, Objective, Inputs, Outputs, Constraints, Acceptance, Do not). Template: ROADMAP 12.4.
@@ -82,37 +112,51 @@ The builder never signs off its own work; `qa-reviewer` does (verdict: approve |
 3. Agent works in its own worktree (`isolation: worktree`), one branch per task.
 4. Agent ends with a **handoff note** in `docs/handoffs/` (What was done / Where / Evidence / Assumptions changed / Open issues / Next agent needs).
 5. Merge only when: tests green + `qa-reviewer` verdict posted + no contract change without an ADR.
-6. After every gate append to `docs/LESSONS.md` (what failed, why, which rule prevents it).
+6. After every step gate append to `docs/LESSONS.md` (what failed, why, which rule prevents it).
 
-## Gates (12 weeks; the owner decides go/no-go at each, from a one-page report by eval-bench + qa-reviewer)
-G0 foundations (contracts v0.1, data cards, CI, truth-firewall test) -> G1 Track P v0 (200 deterministic scenarios, E1, GNN+EKF) -> G2 Track S v0 (E3, E4, surrogate v0) -> G3 forecast and risk v0 (E5, E7) -> G4 integration (E8, E9) -> G5 hardening (E6, E10, E11, E12, red-team closed, configs frozen) -> G6 release. Pass conditions: ROADMAP 11.2.
-Experiments E1-E12 are **pre-registered before running** (ROADMAP 10.2). At least 5 seeds per learned config, bootstrap CIs, one frozen test set per experiment, every figure from a script taking an experiment ID.
+## Steps and gates (the owner decides go/no-go at each, from a one-page report by eval-bench + qa-reviewer)
+Every step ends with something that can be shown in the web interface.
+- **Step 0 Foundations (G0):** contracts v0.2 (incl. `RadarFrame`, `RawSegment`, `VideoFrame`, `VideoDetection`, `StreamMessage`), ADR-001..003, data cards (KTH download + checksum verified), CI, truth-firewall test, owner accepts scope and kill criteria.
+- **Step 1 Track P v0 + mini demo (G1):** 200 deterministic scenarios; `RadarFrame` sim; CFAR + morphology + CCL chain; GNN+EKF tracker; E1 (incl. SC7); minimal web replay viewer showing frames, detections and tracks.
+- **Step 1K KTH branch (parallel after G0, ADR-002):** loader, label map, recording-level split frozen, spectrogram pipeline, handcrafted-feature baseline then CNN, both real-trained; label-shuffle control at chance.
+- **Step 2 Track S v0 (G2):** micro-Doppler simulator (PRF sampling, aliasing, antenna-scan modulation); E3; E4 with real-trained, synthetic-only and mixed arms; surrogate v0.
+- **Step 3 Forecast and risk v0 (G3):** CV and IMM forecasters; hazard labels; E5, E7.
+- **Step 4 Live web demo (G-D):** live mode, mouse-steered drone, alert panel, KTH test-recording spectrogram panel, replay mode, MP4 backup (SC6).
+- **Step 5 Video front end (G-V):** ego-motion compensation, detection, pixel tracking, video mode in the UI, tested on a licensed set of varied videos with hand labels (SC8), clear failure messages.
+- **Step 6 Integration (G4):** surrogate in the sensor sim, class-aware tracking and risk; E8, E9.
+- **Step 7 Hardening (G5):** E6, E10, E11, E12; red-team closed; configs frozen.
+- **Step 8 Release (G6):** report, demo, repository, data and model cards, licence table, presentation rehearsal.
+Experiments E1-E12 (+ the video experiment) are **pre-registered before running** (ROADMAP 10.2). At least 5 seeds per learned config, bootstrap CIs, one frozen test set per experiment, every figure from a script taking an experiment ID.
 
 ## Kill criteria (dropping a model is a successful, documented outcome)
 - Learned forecaster does not beat IMM on OOD ADE at horizons >= 10 s by >= 10%: drop it, keep IMM.
-- Deep classifier does not beat handcrafted features under the SNR sweep: use handcrafted features in the surrogate.
+- Deep classifier does not beat handcrafted features under the SNR sweep (real-trained, on KTH test recordings): use handcrafted features in the surrogate.
 - Class-aware risk does not reduce nuisance alerts: fall back to class-agnostic.
-- Very large signal-level sim-to-real gap: increase randomization + real-background injection once; if still large, narrow claims to "method demonstration".
+- Very large signal-level sim-to-real gap: increase randomization + real-background injection once; if still large, narrow claims to "method demonstration". (KTH has no target-free segments; the background-injection method is defined in ADR-002.)
+- Video front end fails on most test videos: keep it as a documented limitation; the demo runs on synthetic + KTH.
 
-## Scope-cut ladder (apply in this order)
-1 drop H4 + S7 flocks -> 2 drop GM-PHD/MHT (keep GNN, IMM; JPDA only if needed) -> 3 drop Transformer/diffusion forecasters (keep GRU + IMM) -> 4 drop secondary validation sets (keep KTH) -> 5 drop E10 semi-real OpenSky (keep kinematic stats comparison).
-**Never drop:** H1 with CV and IMM baselines, calibrated alert thresholds, lead-time vs false-alert curves, sim-to-real report on KTH.
+## Scope-cut ladder (only if the owner decides; apply in this order)
+1 drop H4 + S7 flocks -> 2 drop GM-PHD/MHT (keep GNN, IMM; JPDA only if needed) -> 3 drop Transformer/diffusion forecasters (keep GRU + IMM) -> 4 drop secondary validation sets (keep KTH) -> 5 drop E10 semi-real OpenSky (keep kinematic stats comparison) -> 6 reduce video mode to "fixed camera only".
+**Never drop:** H1 with CV and IMM baselines, calibrated alert thresholds, lead-time vs false-alert curves, the image-processing chain (radar frame + KTH spectrogram), the real-trained KTH classifier and its sim-to-real report, the local web demo (replay mode is enough as a fallback). The video mode is **not** on this list.
 
 ## Definition of Done (all agents)
 Tests added and green; docstring with assumptions marked `[A]`; metrics logged with experiment ID; handoff note written; `qa-reviewer` verdict for gate-relevant work. No invented or rounded results.
 
 ## Compliance
-Radar detection/tracking is dual-use (Wassenaar, EU 2021/821); keep to published civilian concepts and public data; owner checks institutional rules before publishing code. Respect data terms: OpenSky research/non-commercial, Movebank per study, DAIDALUS NASA Open Source Agreement. Track every licence in `docs/LICENSES.md`.
+Radar detection/tracking is dual-use (Wassenaar, EU 2021/821); keep to published civilian concepts and public data; owner checks institutional rules before publishing code. Respect data terms: KTH CC BY 4.0 (attribution required), OpenSky research/non-commercial, Movebank per study, DAIDALUS NASA Open Source Agreement, video licences per file. Track every licence in `docs/LICENSES.md`.
 
 ## Commands (defined at G0)
-`make test` | `make lint` | `make sim CONFIG=...` | `make exp ID=E1`
+`make test` | `make lint` | `make sim CONFIG=...` | `make exp ID=E1` | `make demo` (backend, live mode) | `make web` (frontend) | `make video VIDEO=...`
 
 ## Where to look
-- `docs/ROADMAP.md`: sections 1-3 decisions and corrections; 5 data; 6-10 design; 11 gates; 12-13 agents; 15 risks.
-- `docs/knowledge/<agent>.md`, `docs/LESSONS.md`, `docs/decisions/`, `docs/data_cards/`.
+- `docs/ROADMAP.md` (v1.1): sections 1-3 decisions and corrections; 5 data (5.6 KTH); 6-10 design (6.5 image processing, 6.6 video, 6.7 web demo); 11 steps and gates; 12-13 agents; 15 risks.
+- `docs/decisions/ADR-001` (course framing, `RadarFrame`, web demo, live-input exception, ownership), `ADR-002` (KTH early start, label map, split, background method), `ADR-003` (video front end).
+- `docs/knowledge/<agent>.md`, `docs/LESSONS.md`, `docs/data_cards/`.
 - Claude Code mechanics change fast: check `/help` and the current docs before relying on a subagent frontmatter field.
 
-## Current status (lead updates after every gate)
-- Phase: 0 Foundations. Gate G0: not started.
-- Kickoff: lead reads this file + ROADMAP sections 1-3, 6, 11, 12, then executes Phase 0 and stops for owner decision at the G0 report. Do not start Wave 2 or 3 early.
-- Open owner questions (ROADMAP 15.4): GPU availability, target deliverable (course/thesis/paper), institution rules, protected-site type, radar assumption (X-band surveillance vs 77 GHz), review hours per week, agent teams in Wave 2 or not.
+## Current status (lead updates after every step)
+- Phase: Step 0 Foundations. Gate G0: not started.
+- Done: ROADMAP v1.1 merged; knowledge packs in `docs/knowledge/` (one per agent + `shared-rules.md`).
+- Pending before Step 0 closes: write ADR-001..003, add the `Research.md` banner, add root `README.md` and `.gitignore`, write `.claude/agents/` files (13) and `.claude/settings.json`, KTH download + md5 + data card.
+- Answered owner questions: course = Image Processing; scope not cut; plan by steps; demo = local web site, live synthetic stream + KTH + video file; real-data training on KTH.
+- Open owner questions: report/presentation language; exact deadline (2026-12-08 assumed); GPU availability; institution rules; protected-site type; radar assumption (X-band surveillance vs 77 GHz) for the scene sim; review hours per week; agent teams or plain subagents.
