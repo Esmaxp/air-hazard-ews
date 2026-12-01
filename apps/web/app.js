@@ -2,260 +2,694 @@
 // (T-5-01/T-5-05, ADR-005). No framework, no CDN - this file only displays
 // contract objects (StreamMessage / VideoDetection / AlertView / ...)
 // received over the WebSocket; it never computes a pipeline result itself.
+// On-screen text is Turkish (owner decision 2026-12-01); identifiers stay English.
 
-const videoPathInput = document.getElementById("video-path");
-const btnPreview = document.getElementById("btn-preview");
-const zoneControls = document.getElementById("zone-controls");
-const btnClearZone = document.getElementById("btn-clear-zone");
-const zoneStatus = document.getElementById("zone-status");
-const maxFpsInput = document.getElementById("max-fps");
-const seedInput = document.getElementById("seed");
-const recordEnable = document.getElementById("record-enable");
-const recordPathInput = document.getElementById("record-path");
-const realtimeEnable = document.getElementById("realtime-enable");
-const btnStart = document.getElementById("btn-start");
-const btnStop = document.getElementById("btn-stop");
-const statusEl = document.getElementById("status");
-const sourceLabelsEl = document.getElementById("source-labels");
-const assumptionsEl = document.getElementById("assumptions-text");
-const alertListEl = document.getElementById("alert-list");
-const videoStageStatusEl = document.getElementById("video-stage-status");
-const radarStageStatusEl = document.getElementById("radar-stage-status");
+const $ = (id) => document.getElementById(id);
 
-const videoCanvas = document.getElementById("video-canvas");
-const videoOverlay = document.getElementById("video-overlay");
-const radarCanvas = document.getElementById("radar-canvas");
+const videoPathInput = $("video-path");
+const btnPreview = $("btn-preview");
+const zoneControls = $("zone-controls");
+const btnClearZone = $("btn-clear-zone");
+const zoneStatus = $("zone-status");
+const maxFpsInput = $("max-fps");
+const seedInput = $("seed");
+const recordEnable = $("record-enable");
+const recordPathInput = $("record-path");
+const realtimeEnable = $("realtime-enable");
+const btnStart = $("btn-start");
+const btnStop = $("btn-stop");
+const statusEl = $("status");
+const sourceLabelsEl = $("source-labels");
+const assumptionsEl = $("assumptions-text");
+const alertPanelEl = $("alert-panel");
+const alertListEl = $("alert-list");
+const alarmWordEl = $("alarm-word");
+const alarmDetailEl = $("alarm-detail");
+const videoStageStatusEl = $("video-stage-status");
+const radarStageStatusEl = $("radar-stage-status");
+const videoStageDescEl = $("video-stage-desc");
+const radarStageDescEl = $("radar-stage-desc");
+const radarAxisCaptionEl = $("radar-axis-caption");
+const frameCounterEl = $("frame-counter");
+const videoTimeEl = $("video-time");
+const procRateEl = $("proc-rate");
+const videoEmptyEl = $("video-empty");
+const showCandidatesInput = $("show-candidates");
+const candidateCountEl = $("candidate-count");
+const classifierLineEl = $("classifier-line");
+const radarEmptyEl = $("radar-empty");
+
+const videoCanvas = $("video-canvas");
+const videoOverlay = $("video-overlay");
+const radarCanvas = $("radar-canvas");
 const vctx = videoCanvas.getContext("2d");
 const octx = videoOverlay.getContext("2d");
 const rctx = radarCanvas.getContext("2d");
 
+// Must match the custom properties in style.css (legend keys).
+const OVERLAY_COLORS = {
+  target: "#f0b400",
+  targetFaint: "rgba(240, 180, 0, 0.55)",
+  zone: "#a3336f",
+  zoneFill: "rgba(163, 51, 111, 0.12)",
+  plot: "#d7263d",
+  ink: "#142231",
+  warning: "#c0392b",
+};
+const DIN = '"Bahnschrift", "Segoe UI", system-ui, sans-serif';
+
+const LEVEL_TR = { advisory: "Bilgi", caution: "Dikkat", warning: "Uyarı" };
+const LEVEL_RANK = { advisory: 1, caution: 2, warning: 3 };
+const CLASS_TR = { airplane: "uçak", helicopter: "helikopter", drone: "drone", bird: "kuş" };
+
+const STAGE_INFO = {
+  video: {
+    "": "Canlı kare. Amber kutular en az 3 karedir izlenen nesneleri (sınıf iz boyunca çoğunluk oyuyla), kesikli çizgi iz geçmişini, macenta alan koruma bölgesini gösterir.",
+    gray: "Renkli kare gri tona çevrilir; sonraki adımlar tek kanal üzerinde çalışır.",
+    fg_mask: "Arka plan çıkarma (MOG2) hareket eden pikselleri işaretler. Kamera hareketi önce ORB + RANSAC ile telafi edilir.",
+    otsu: "Otsu yöntemi histogramdan en uygun eşiği kendisi seçer ve maskeyi siyah-beyaza çevirir.",
+    opened: "Morfolojik açma (aşındırma, sonra genişletme) küçük gürültü noktalarını siler.",
+    closed: "Morfolojik kapama (genişletme, sonra aşındırma) nesne içindeki boşlukları doldurur.",
+    labels: "Bağlı bileşen etiketleme her ayrı lekeyi bir aday nesne yapar. Sınıflandırıcı sonra bulutları eler.",
+  },
+  radar: {
+    "": "Simüle radar görüntüsü. Koyu mavi yüksek yansıma demektir. Kırmızı noktalar CFAR tespitleri, amber halkalar tracker izleri, noktalı çizgi 10/30/60 s sonraki tahmini konumdur.",
+    raw: "Video yörüngesinden üretilen ham radar gücü: hedef yansıması ve gürültü.",
+    cfar_mask: "CA-CFAR her hücreyi çevresindeki hücrelerin ortalamasıyla karşılaştırır; yerel eşiği aşanlar tespit olur.",
+    opened: "Morfolojik açma tek hücrelik yanlış alarmları temizler.",
+    closed: "Morfolojik kapama aynı hedefe ait parçalanmış hücreleri birleştirir.",
+    labelled: "Bağlı bileşen etiketleme her hedefi ayırır. Ağırlık merkezi bir plot olur ve tracker'a gider.",
+  },
+};
+
+const SOURCE_LABEL_TR = {
+  mode: "Mod",
+  video_detector: "Video dedektörü",
+  classifier: "Sınıflandırıcı",
+  radar_chain_status: "Radar zinciri durumu",
+  image_plane_fallback: "Görüntü düzlemi yedeği",
+};
+
 let zonePoints = [];
 let zoneClosed = false;
 let ws = null;
-let trail = [];
-const TRAIL_MAX = 60;
+let frameArrivals = [];
+let lastTier = "none";
+let lastMessage = null;
 
 let latestStages = { video: {}, radar: {} };
 let activeVideoStage = null;
 let activeRadarStage = null;
 
-function setStatus(text) {
+// ---------------------------------------------------------------- state ---
+
+function setStatus(text, state) {
   statusEl.textContent = text;
+  if (state) document.body.dataset.state = state;
 }
 
+function markStep(n, done) {
+  $("step-" + n).classList.toggle("is-done", !!done);
+}
+
+function resetMetrics() {
+  frameArrivals = [];
+  frameCounterEl.textContent = "–";
+  videoTimeEl.textContent = "–";
+  procRateEl.textContent = "–";
+}
+
+function updateMetrics(message) {
+  var now = performance.now();
+  frameArrivals.push(now);
+  while (frameArrivals.length > 2 && now - frameArrivals[0] > 20000) frameArrivals.shift();
+  var frameIdx = message.video_frame ? message.video_frame.frame_idx : null;
+  frameCounterEl.textContent = frameIdx != null ? String(frameIdx) : "–";
+  videoTimeEl.textContent = message.t_s != null ? message.t_s.toFixed(1) + " s" : "–";
+  if (frameArrivals.length >= 2) {
+    var spanS = (frameArrivals[frameArrivals.length - 1] - frameArrivals[0]) / 1000;
+    var rate = spanS > 0 ? (frameArrivals.length - 1) / spanS : 0;
+    procRateEl.textContent = (rate >= 1 ? rate.toFixed(1) : rate.toFixed(2)) + " kare/s";
+  }
+}
+
+function setStageDesc(chain, stage) {
+  var el = chain === "video" ? videoStageDescEl : radarStageDescEl;
+  el.textContent = STAGE_INFO[chain][stage || ""] || "";
+}
+
+// --------------------------------------------------------------- images ---
+
+function hasImage(tagged) {
+  return !!tagged && (!!tagged.data_b64 || (tagged.__kind__ === "ndarray" && tagged.shape && tagged.shape.length === 2));
+}
+
+// Boolean masks (e.g. the radar CFAR mask) arrive as plain nested lists
+// (wire.py only PNG-encodes numeric 2-D arrays); draw them min-max to gray.
+function bitmapFromNdarray(tagged) {
+  var h = tagged.shape[0], w = tagged.shape[1];
+  var rows = tagged.data;
+  var lo = Infinity, hi = -Infinity;
+  for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+    var v = +rows[r][c];
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  var span = hi > lo ? hi - lo : 1;
+  var img = new ImageData(w, h);
+  for (var r2 = 0; r2 < h; r2++) for (var c2 = 0; c2 < w; c2++) {
+    var g = Math.round(((+rows[r2][c2] - lo) / span) * 255);
+    var i = (r2 * w + c2) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = g;
+    img.data[i + 3] = 255;
+  }
+  return createImageBitmap(img);
+}
+
+function bitmapFromTagged(tagged) {
+  if (!tagged.data_b64) return bitmapFromNdarray(tagged);
+  var binary = atob(tagged.data_b64);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  var blob = new Blob([bytes], { type: "image/" + (tagged.format === "png" ? "png" : "jpeg") });
+  return createImageBitmap(blob);
+}
+
+// Radar intensity ramp: paper white (low) -> chart blue -> deep navy (high).
+var RADAR_LUT = (function() {
+  var stops = [
+    [0.0, [246, 249, 251]],
+    [0.35, [178, 204, 228]],
+    [0.7, [28, 90, 158]],
+    [1.0, [10, 31, 61]],
+  ];
+  var lut = new Uint8ClampedArray(256 * 3);
+  for (var v = 0; v < 256; v++) {
+    var t = v / 255;
+    var k = 1;
+    while (k < stops.length - 1 && t > stops[k][0]) k++;
+    var a = stops[k - 1], b = stops[k];
+    var f = (t - a[0]) / (b[0] - a[0]);
+    for (var c = 0; c < 3; c++) lut[v * 3 + c] = a[1][c] + (b[1][c] - a[1][c]) * f;
+  }
+  return lut;
+})();
+
+// Returns an offscreen canvas holding the bitmap re-coloured with the radar ramp.
+function chartColoured(bmp) {
+  var off = document.createElement("canvas");
+  off.width = bmp.width;
+  off.height = bmp.height;
+  var ctx = off.getContext("2d");
+  ctx.drawImage(bmp, 0, 0);
+  var img = ctx.getImageData(0, 0, off.width, off.height);
+  var d = img.data;
+  for (var i = 0; i < d.length; i += 4) {
+    var v = d[i];
+    d[i] = RADAR_LUT[v * 3];
+    d[i + 1] = RADAR_LUT[v * 3 + 1];
+    d[i + 2] = RADAR_LUT[v * 3 + 2];
+  }
+  ctx.putImageData(img, 0, 0);
+  return off;
+}
+
+function drawContain(ctx, src, cw, ch, smooth) {
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.imageSmoothingEnabled = smooth !== false;
+  var s = Math.min(cw / src.width, ch / src.height);
+  var w = src.width * s, h = src.height * s;
+  ctx.drawImage(src, (cw - w) / 2, (ch - h) / 2, w, h);
+}
+
+function drawThumb(chain, stage, tagged) {
+  var btn = document.querySelector('.filmstrip[data-chain="' + chain + '"] button[data-stage="' + stage + '"]');
+  if (!btn) return;
+  var cv = btn.querySelector("canvas.thumb");
+  if (!hasImage(tagged)) {
+    btn.disabled = stage !== "";
+    return;
+  }
+  btn.disabled = false;
+  bitmapFromTagged(tagged).then(function(bmp) {
+    var rect = cv.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(32, Math.round(rect.width * dpr));
+    cv.height = Math.max(18, Math.round(rect.height * dpr));
+    var src = chain === "radar" ? chartColoured(bmp) : bmp;
+    drawContain(cv.getContext("2d"), src, cv.width, cv.height, chain !== "radar");
+    bmp.close();
+  }).catch(function(err) { console.error("thumbnail decode failed:", err); });
+}
+
+function updateFilmstrips(message) {
+  drawThumb("video", "", message.video_frame ? message.video_frame.image : null);
+  ["gray", "fg_mask", "otsu", "opened", "closed", "labels"].forEach(function(k) {
+    drawThumb("video", k, latestStages.video[k]);
+  });
+  drawThumb("radar", "", message.frame ? message.frame.image : null);
+  ["raw", "cfar_mask", "opened", "closed", "labelled"].forEach(function(k) {
+    drawThumb("radar", k, latestStages.radar[k]);
+  });
+}
+
+// ---------------------------------------------------------- video panel ---
+
 function drawZone(ctx) {
-  if (zonePoints.length < 2) return;
-  ctx.strokeStyle = "#ffd166";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(zonePoints[0][0], zonePoints[0][1]);
-  for (const [x, y] of zonePoints.slice(1)) ctx.lineTo(x, y);
-  if (zoneClosed) ctx.closePath();
-  ctx.stroke();
-  for (const [x, y] of zonePoints) {
-    ctx.fillStyle = "#ffd166";
+  if (zonePoints.length < 1) return;
+  var lw = Math.max(2, videoOverlay.width / 480);
+  ctx.strokeStyle = OVERLAY_COLORS.zone;
+  ctx.lineWidth = lw;
+  if (zonePoints.length >= 2) {
     ctx.beginPath();
-    ctx.arc(x, y, 3, 0, 2 * Math.PI);
+    ctx.moveTo(zonePoints[0][0], zonePoints[0][1]);
+    for (const [x, y] of zonePoints.slice(1)) ctx.lineTo(x, y);
+    if (zoneClosed) {
+      ctx.closePath();
+      ctx.fillStyle = OVERLAY_COLORS.zoneFill;
+      ctx.fill();
+    } else {
+      ctx.setLineDash([lw * 4, lw * 3]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle = OVERLAY_COLORS.zone;
+  for (const [x, y] of zonePoints) {
+    ctx.beginPath();
+    ctx.arc(x, y, lw * 2.2, 0, 2 * Math.PI);
     ctx.fill();
   }
 }
 
-function redrawOverlay(detections, alerts) {
+function drawTag(ctx, text, x, y, scale) {
+  var fs = Math.round(13 * scale);
+  ctx.font = "600 " + fs + "px " + DIN;
+  var padX = 5 * scale, h = fs + 6 * scale;
+  var w = ctx.measureText(text).width + padX * 2;
+  var top = y - h - 2 * scale;
+  if (top < 0) top = y + 2 * scale;
+  ctx.fillStyle = OVERLAY_COLORS.target;
+  ctx.fillRect(x, top, w, h);
+  ctx.fillStyle = OVERLAY_COLORS.ink;
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + padX, top + h / 2 + 0.5);
+  ctx.textBaseline = "alphabetic";
+}
+
+function trackLabel(tr) {
+  var cls = tr.visual_class ? (CLASS_TR[tr.visual_class] || tr.visual_class) : "sınıfsız";
+  var conf = tr.visual_class && tr.visual_class_confidence != null
+    ? " %" + Math.round(tr.visual_class_confidence * 100) : "";
+  return "#" + tr.track_id + " " + cls + conf;
+}
+
+// Tracked objects (confirmed over >= 3 frames, class = majority vote along
+// the track) are what the video panel shows. Raw per-frame candidates are
+// optional, behind the toggle.
+function redrawOverlay(detections) {
   octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
   drawZone(octx);
-  if (detections) {
+  var scale = Math.max(1, videoOverlay.width / 960);
+  detections = detections || [];
+  candidateCountEl.textContent = "(" + detections.length + ")";
+  if (showCandidatesInput.checked) {
+    octx.strokeStyle = OVERLAY_COLORS.targetFaint;
+    octx.lineWidth = 1 * scale;
     for (const det of detections) {
       const [x, y, w, h] = det.bbox_xywh_px;
-      octx.strokeStyle = "#00ff66";
-      octx.lineWidth = 2;
       octx.strokeRect(x, y, w, h);
-      const [cx, cy] = det.centroid_xy_px;
-      octx.fillStyle = "#00ff66";
-      octx.beginPath();
-      octx.arc(cx, cy, 3, 0, 2 * Math.PI);
-      octx.fill();
-      trail.push([cx, cy]);
-      if (trail.length > TRAIL_MAX) trail.shift();
-      if (det.visual_class) {
-        octx.fillStyle = "#00ff66";
-        octx.font = "12px sans-serif";
-        octx.fillText(
-          det.visual_class + " (" + (det.visual_class_confidence || 0).toFixed(2) + ")",
-          x,
-          Math.max(0, y - 4)
-        );
-      }
     }
   }
-  if (trail.length > 1) {
-    octx.strokeStyle = "rgba(0, 255, 102, 0.5)";
-    octx.lineWidth = 1;
-    octx.beginPath();
-    octx.moveTo(trail[0][0], trail[0][1]);
-    for (const [x, y] of trail.slice(1)) octx.lineTo(x, y);
-    octx.stroke();
-  }
-  if (alerts && alerts.length) {
-    octx.fillStyle = "#ff3b3b";
-    octx.font = "16px sans-serif";
-    octx.fillText("ALERT: " + alerts[0].alert.level.toUpperCase(), 10, 20);
+  var tracks = latestStages.video_tracks || [];
+  for (const tr of tracks) {
+    var trail = tr.trail_xy_px || [];
+    if (trail.length > 1) {
+      octx.strokeStyle = OVERLAY_COLORS.target;
+      octx.lineWidth = 2 * scale;
+      octx.setLineDash([5 * scale, 4 * scale]);
+      octx.beginPath();
+      octx.moveTo(trail[0][0], trail[0][1]);
+      for (var i = 1; i < trail.length; i++) octx.lineTo(trail[i][0], trail[i][1]);
+      octx.stroke();
+      octx.setLineDash([]);
+    }
+    if (tr.bbox_xywh_px) {
+      const [x, y, w, h] = tr.bbox_xywh_px;
+      octx.strokeStyle = OVERLAY_COLORS.target;
+      octx.lineWidth = (tr.is_primary ? 3 : 2) * scale;
+      octx.strokeRect(x, y, w, h);
+      drawTag(octx, trackLabel(tr), x, y, scale);
+    }
   }
 }
 
-function imageSrcFromTagged(tagged) {
-  if (!tagged) return null;
-  var fmt = tagged.format === "png" ? "png" : "jpeg";
-  return "data:image/" + fmt + ";base64," + tagged.data_b64;
+var _videoSeq = 0;
+
+function renderVideoPanel(message) {
+  var stageKey = activeVideoStage;
+  var imageObj = stageKey ? latestStages.video[stageKey] : (message.video_frame ? message.video_frame.image : null);
+  if (!hasImage(imageObj)) {
+    redrawOverlay(message.video_detections);
+    return;
+  }
+  var seq = ++_videoSeq;
+  bitmapFromTagged(imageObj).then(function(bmp) {
+    if (_videoSeq !== seq) { bmp.close(); return; }
+    videoCanvas.width = bmp.width;
+    videoCanvas.height = bmp.height;
+    videoOverlay.width = bmp.width;
+    videoOverlay.height = bmp.height;
+    vctx.drawImage(bmp, 0, 0);
+    videoEmptyEl.hidden = true;
+    if (!stageKey) redrawOverlay(message.video_detections);
+    else octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
+    bmp.close();
+  }).catch(function(err) { console.error("video frame decode failed:", err); });
 }
+
+// ---------------------------------------------------------- radar panel ---
 
 function nearestIndex(values, target) {
-  var bestIdx = 0;
-  var bestDist = Infinity;
+  var bestIdx = 0, bestDist = Infinity;
   for (var i = 0; i < values.length; i++) {
     var d = Math.abs(values[i] - target);
-    if (d < bestDist) {
-      bestDist = d;
-      bestIdx = i;
-    }
+    if (d < bestDist) { bestDist = d; bestIdx = i; }
   }
   return bestIdx;
+}
+
+function niceStep(span, targetTicks) {
+  var raw = span / targetTicks;
+  var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  var n = raw / mag;
+  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
+}
+
+function updateRadarAxisCaption(frame) {
+  if (!frame || !frame.range_axis_m || !frame.azimuth_axis_rad) return;
+  var r = frame.range_axis_m.data, a = frame.azimuth_axis_rad.data;
+  if (!r || !a || !r.length || !a.length) return;
+  var deg = function(rad) { return Math.round(rad * 180 / Math.PI) + "°"; };
+  radarAxisCaptionEl.textContent =
+    "Dikey eksen menzil: " + Math.round(r[0]) + " m (üst) ile " + Math.round(r[r.length - 1]) +
+    " m (alt) arası. Yatay eksen azimut: " + deg(a[0]) + " ile " + deg(a[a.length - 1]) + " arası.";
+}
+
+// Chart graticule: faint range and azimuth lines with labels.
+function drawRadarGraticule(frame) {
+  var r = frame.range_axis_m.data, a = frame.azimuth_axis_rad.data;
+  var W = radarCanvas.width, H = radarCanvas.height;
+  var dpr = window.devicePixelRatio || 1;
+  rctx.save();
+  rctx.strokeStyle = "rgba(20, 34, 49, 0.18)";
+  rctx.fillStyle = "rgba(20, 34, 49, 0.7)";
+  rctx.lineWidth = dpr;
+  rctx.font = "500 " + Math.round(12 * dpr) + "px " + DIN;
+  var rStep = niceStep(r[r.length - 1] - r[0], 4);
+  for (var rv = Math.ceil(r[0] / rStep) * rStep; rv <= r[r.length - 1]; rv += rStep) {
+    var y = ((rv - r[0]) / (r[r.length - 1] - r[0])) * H;
+    if (y < 4 || y > H - 4) continue;
+    rctx.beginPath(); rctx.moveTo(0, y + 0.5); rctx.lineTo(W, y + 0.5); rctx.stroke();
+    rctx.fillText(Math.round(rv) + " m", 6 * dpr, y - 4 * dpr);
+  }
+  var aDeg0 = a[0] * 180 / Math.PI, aDeg1 = a[a.length - 1] * 180 / Math.PI;
+  var aStep = niceStep(aDeg1 - aDeg0, 4);
+  for (var av = Math.ceil(aDeg0 / aStep) * aStep; av <= aDeg1; av += aStep) {
+    var x = ((av - aDeg0) / (aDeg1 - aDeg0)) * W;
+    if (x < 4 || x > W - 4) continue;
+    rctx.beginPath(); rctx.moveTo(x + 0.5, 0); rctx.lineTo(x + 0.5, H); rctx.stroke();
+    rctx.fillText(Math.round(av) + "°", x + 4 * dpr, H - 6 * dpr);
+  }
+  rctx.restore();
+}
+
+// ENU east/north (m) -> radar canvas pixel (continuous, cell centres at +0.5).
+function enuToRadarCanvas(frame, east, north) {
+  var r = frame.range_axis_m.data, a = frame.azimuth_axis_rad.data;
+  var range = Math.hypot(east, north), az = Math.atan2(east, north);
+  var nR = r.length, nA = a.length;
+  var dr = nR > 1 ? (r[nR - 1] - r[0]) / (nR - 1) : 1;
+  var da = nA > 1 ? (a[nA - 1] - a[0]) / (nA - 1) : 1;
+  var col = (az - a[0]) / da + 0.5, row = (range - r[0]) / dr + 0.5;
+  return [col * radarCanvas.width / nA, row * radarCanvas.height / nR];
+}
+
+// Mean predicted position per horizon (CV forecaster: Gaussian mixture).
+function forecastMeans(fc) {
+  var mm = fc.mixture_means && fc.mixture_means.data;
+  if (mm) {
+    return mm.map(function(comps) {
+      var e = 0, n = 0;
+      comps.forEach(function(c) { e += c[0]; n += c[1]; });
+      return [e / comps.length, n / comps.length];
+    });
+  }
+  var s = fc.samples && fc.samples.data;
+  if (s) {
+    return s.map(function(smp) {
+      var e = 0, n = 0;
+      smp.forEach(function(c) { e += c[0]; n += c[1]; });
+      return [e / smp.length, n / smp.length];
+    });
+  }
+  return [];
+}
+
+function drawRadarForecasts(frame, tracks, forecasts) {
+  if (!forecasts || !forecasts.length) return;
+  var dpr = window.devicePixelRatio || 1;
+  var byId = {};
+  (tracks || []).forEach(function(t) { byId[t.track_id] = t; });
+  rctx.save();
+  rctx.strokeStyle = OVERLAY_COLORS.target;
+  rctx.fillStyle = OVERLAY_COLORS.target;
+  rctx.lineWidth = 2 * dpr;
+  rctx.font = "600 " + Math.round(11 * dpr) + "px " + DIN;
+  forecasts.forEach(function(fc) {
+    var tr = byId[fc.track_id];
+    if (!tr) return;
+    var start = enuToRadarCanvas(frame, tr.state_mean.data[0], tr.state_mean.data[1]);
+    var pts = forecastMeans(fc).map(function(p) { return enuToRadarCanvas(frame, p[0], p[1]); });
+    rctx.setLineDash([2 * dpr, 4 * dpr]);
+    rctx.beginPath();
+    rctx.moveTo(start[0], start[1]);
+    pts.forEach(function(p) { rctx.lineTo(p[0], p[1]); });
+    rctx.stroke();
+    rctx.setLineDash([]);
+    pts.forEach(function(p, i) {
+      rctx.beginPath();
+      rctx.arc(p[0], p[1], 3.5 * dpr, 0, 2 * Math.PI);
+      rctx.fill();
+      rctx.fillText(Math.round(fc.horizons_s[i]) + " s", p[0] + 6 * dpr, p[1] - 4 * dpr);
+    });
+  });
+  rctx.restore();
 }
 
 function drawRadarOverlay(frame, plots, tracks) {
   if (!frame) return;
   var shape = frame.image.shape;
-  var nRange = shape[0];
-  var nAzimuth = shape[1];
   var rangeAxis = frame.range_axis_m.data;
   var azimuthAxis = frame.azimuth_axis_rad.data;
-  var sx = radarCanvas.width / nAzimuth;
-  var sy = radarCanvas.height / nRange;
-  rctx.fillStyle = "#ff3b3b";
-  for (var pi = 0; pi < (plots || []).length; pi++) {
-    var plot = plots[pi];
-    var azIdx = nearestIndex(azimuthAxis, plot.azimuth_rad);
-    var rIdx = nearestIndex(rangeAxis, plot.range_m);
+  var sx = radarCanvas.width / shape[1];
+  var sy = radarCanvas.height / shape[0];
+  var dpr = window.devicePixelRatio || 1;
+  drawRadarGraticule(frame);
+  rctx.fillStyle = OVERLAY_COLORS.plot;
+  for (const plot of plots || []) {
+    var px = (nearestIndex(azimuthAxis, plot.azimuth_rad) + 0.5) * sx;
+    var py = (nearestIndex(rangeAxis, plot.range_m) + 0.5) * sy;
     rctx.beginPath();
-    rctx.arc((azIdx + 0.5) * sx, (rIdx + 0.5) * sy, 3, 0, 2 * Math.PI);
+    rctx.arc(px, py, 4.5 * dpr, 0, 2 * Math.PI);
     rctx.fill();
   }
-  rctx.fillStyle = "#3bffea";
-  for (var ti = 0; ti < (tracks || []).length; ti++) {
-    var track = tracks[ti];
+  drawRadarForecasts(frame, tracks, lastMessage ? lastMessage.forecasts : null);
+  rctx.strokeStyle = OVERLAY_COLORS.target;
+  rctx.lineWidth = 2.5 * dpr;
+  for (const track of tracks || []) {
     var east = track.state_mean.data[0];
     var north = track.state_mean.data[1];
-    var rangeM = Math.hypot(east, north);
-    var azimuthRad = Math.atan2(east, north);
-    var azIdx2 = nearestIndex(azimuthAxis, azimuthRad);
-    var rIdx2 = nearestIndex(rangeAxis, rangeM);
+    var tx = (nearestIndex(azimuthAxis, Math.atan2(east, north)) + 0.5) * sx;
+    var ty = (nearestIndex(rangeAxis, Math.hypot(east, north)) + 0.5) * sy;
     rctx.beginPath();
-    rctx.arc((azIdx2 + 0.5) * sx, (rIdx2 + 0.5) * sy, 4, 0, 2 * Math.PI);
-    rctx.fill();
+    rctx.arc(tx, ty, 10 * dpr, 0, 2 * Math.PI);
+    rctx.stroke();
   }
 }
 
-function renderVideoPanel(message) {
-  var stageKey = activeVideoStage;
-  var stageTagged = stageKey ? latestStages.video[stageKey] : null;
-  var src = stageKey ? imageSrcFromTagged(stageTagged) : imageSrcFromTagged(message.video_frame ? message.video_frame.image : null);
-  if (!src) {
-    octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
-    return;
-  }
-  var img = new Image();
-  img.onload = function() {
-    videoCanvas.width = img.width;
-    videoCanvas.height = img.height;
-    videoOverlay.width = img.width;
-    videoOverlay.height = img.height;
-    vctx.drawImage(img, 0, 0);
-    if (!stageKey) {
-      redrawOverlay(message.video_detections, message.alerts);
-    } else {
-      octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
-    }
-  };
-  img.src = src;
+var _radarSeq = 0;
+
+// The radar canvas is a chart: fixed 4:3 frame at device resolution, the
+// range-azimuth grid stretched to fill it, labels drawn crisp on top.
+function sizeRadarCanvas() {
+  var dpr = window.devicePixelRatio || 1;
+  var w = Math.round((radarCanvas.clientWidth || 480) * dpr);
+  radarCanvas.width = w;
+  radarCanvas.height = Math.round(w * 0.75);
 }
 
 function renderRadarPanel(message) {
   var stageKey = activeRadarStage;
-  var stageTagged = stageKey ? latestStages.radar[stageKey] : null;
-  var src = stageKey ? imageSrcFromTagged(stageTagged) : imageSrcFromTagged(message.frame ? message.frame.image : null);
-  if (!src) return;
-  var img = new Image();
-  img.onload = function() {
-    radarCanvas.width = img.width * 4;
-    radarCanvas.height = img.height * 4;
+  var imageObj = stageKey ? latestStages.radar[stageKey] : (message.frame ? message.frame.image : null);
+  updateRadarAxisCaption(message.frame);
+  if (!hasImage(imageObj)) return;
+  var seq = ++_radarSeq;
+  bitmapFromTagged(imageObj).then(function(bmp) {
+    if (_radarSeq !== seq) { bmp.close(); return; }
+    sizeRadarCanvas();
     rctx.imageSmoothingEnabled = false;
-    rctx.drawImage(img, 0, 0, radarCanvas.width, radarCanvas.height);
-    if (!stageKey) {
-      drawRadarOverlay(message.frame, message.plots, message.tracks);
-    }
-  };
-  img.src = src;
+    rctx.drawImage(chartColoured(bmp), 0, 0, radarCanvas.width, radarCanvas.height);
+    radarEmptyEl.hidden = true;
+    if (!stageKey) drawRadarOverlay(message.frame, message.plots, message.tracks);
+    else if (message.frame) drawRadarGraticule(message.frame);
+    bmp.close();
+  }).catch(function(err) { console.error("radar frame decode failed:", err); });
+}
+
+// --------------------------------------------------------------- alarms ---
+
+// Image-plane fallback alerts are issued by src/airews/video/risk.py as "AL-video-...".
+function isImagePlane(alertId) {
+  return alertId.startsWith("AL-video-");
 }
 
 function sourceOf(alertId) {
-  if (alertId.startsWith("AL-H1") || alertId.startsWith("radar-chain")) return "radar chain (primary)";
-  if (alertId.startsWith("image-plane-fallback")) return "image-plane fallback";
-  return "radar chain";
+  return isImagePlane(alertId) ? "görüntü düzlemi (yedek)" : "radar zinciri";
+}
+
+// Per tier: does the forecast of the most dangerous radar track enter the zone
+// within that tier's horizon? Fills the tier scale and returns a reason sentence.
+function explainRisk(top) {
+  var risk = latestStages.risk || [];
+  var focus = null;
+  if (top && !isImagePlane(top.alert.alert_id)) {
+    focus = risk.find(function(r) { return r.track_id === top.alert.track_ids[0]; }) || null;
+  }
+  if (!focus && risk.length) {
+    focus = risk.reduce(function(best, r) {
+      var s = r.p_event.reduce(function(a, b) { return a + b; }, 0);
+      var bs = best ? best.p_event.reduce(function(a, b) { return a + b; }, 0) : -1;
+      return s > bs ? r : best;
+    }, null);
+  }
+  document.querySelectorAll(".tier-scale li").forEach(function(li) {
+    var em = li.querySelector(".tier-p");
+    var h = parseFloat(li.dataset.horizon);
+    li.classList.remove("is-hit");
+    if (!focus) { em.textContent = "–"; return; }
+    var i = focus.horizons_s.findIndex(function(x) { return Math.abs(x - h) < 1e-6; });
+    if (i < 0) { em.textContent = "–"; return; }
+    var hit = focus.p_event[i] > 0.5;
+    li.classList.toggle("is-hit", hit);
+    em.textContent = hit ? "Tahmin: giriyor" : "Tahmin: girmiyor";
+  });
+
+  if (top && isImagePlane(top.alert.alert_id)) {
+    var tte = top.time_to_event_s != null ? " yaklaşık " + top.time_to_event_s.toFixed(0) + " s içinde" : "";
+    return "Nesne #" + top.alert.track_ids[0] + " ekrandaki hızını korursa" + tte +
+      " bölgeye giriyor. Radar zincirinde alarm olmadığı için görüntü düzlemi yedeği gösteriliyor.";
+  }
+  if (top && focus) {
+    var hz = focus.horizons_s.find(function(x, k) { return focus.p_event[k] > 0.5; });
+    return "Radar izi #" + focus.track_id + " için tahmin edilen yol " +
+      (hz != null ? Math.round(hz) + " s içinde " : "") + "koruma bölgesine giriyor.";
+  }
+  if (zonePoints.length < 3) return "Alarm için önce bir koruma bölgesi çizin.";
+  if (!lastMessage) return "Akış başlayınca izlenen nesnelerin tahmini yolu burada değerlendirilir.";
+  if (!risk.length) return "Radar henüz bir iz oluşturmadı; alarm için radar izi gerekir.";
+  return "Radar izlerinin tahmini yolu 60 s içinde koruma bölgesine girmiyor.";
 }
 
 function renderAlerts(alerts) {
+  var active = (alerts || []).filter(function(av) { return av.alert.t_clear_s == null; });
+  var top = null;
+  active.forEach(function(av) {
+    if (!top || LEVEL_RANK[av.alert.level] > LEVEL_RANK[top.alert.level]) top = av;
+  });
+  var tier = top ? top.alert.level : "none";
+
+  if (tier !== lastTier) {
+    alertPanelEl.classList.remove("just-changed");
+    void alertPanelEl.offsetWidth; // restart the one-shot highlight
+    if (tier !== "none") alertPanelEl.classList.add("just-changed");
+    lastTier = tier;
+  }
+  alertPanelEl.dataset.tier = tier;
+
+  alarmWordEl.textContent = top ? (LEVEL_TR[tier] || tier) : "Alarm yok";
+  alarmDetailEl.textContent = explainRisk(top);
+
   alertListEl.innerHTML = "";
-  if (!alerts || !alerts.length) {
-    var div = document.createElement("div");
-    div.className = "alert-row tier-none";
-    div.textContent = "no active alert";
-    alertListEl.appendChild(div);
-    return;
-  }
-  for (var i = 0; i < alerts.length; i++) {
-    var av = alerts[i];
-    var div = document.createElement("div");
-    div.className = "alert-row tier-" + av.alert.level;
-    var tte = av.time_to_event_s != null ? ", time to event: " + av.time_to_event_s.toFixed(1) + " s" : "";
-    div.textContent = av.alert.level.toUpperCase() + " - source: " + sourceOf(av.alert.alert_id) + tte;
-    alertListEl.appendChild(div);
-  }
+  // the readout already tells the single-alert story; list only when there is more
+  if ((alerts || []).length < 2) return;
+  alerts.forEach(function(av) {
+    var lvl = av.alert.level;
+    var row = document.createElement("div");
+    row.className = "alert-row tier-" + lvl;
+    var strong = document.createElement("strong");
+    strong.textContent = LEVEL_TR[lvl] || lvl;
+    row.appendChild(strong);
+    var parts = ["iz " + av.alert.track_ids.join(", "), sourceOf(av.alert.alert_id)];
+    if (av.alert.t_clear_s != null) parts.push("kalktı");
+    row.appendChild(document.createTextNode(parts.join(", ")));
+    alertListEl.appendChild(row);
+  });
 }
 
 function renderSourceLabels(labels) {
   sourceLabelsEl.innerHTML = "";
   if (!labels) return;
+  if (labels.classifier) {
+    var loaded = labels.classifier.indexOf("loaded") === 0 || labels.classifier.indexOf("trained") === 0;
+    classifierLineEl.textContent = loaded
+      ? "Sınıflandırıcı: eğitilmiş MobileNetV2 yüklü (uçak, helikopter, drone, kuş; bulutlar elenir)."
+      : "Sınıflandırıcı yüklenemedi: nesneler sınıfsız gösteriliyor (models/visual_classifier.pth eksik).";
+    classifierLineEl.classList.toggle("is-missing", !loaded);
+  }
   for (var k in labels) {
     if (k === "radar_sim_assumptions") {
       assumptionsEl.textContent = labels[k];
       continue;
     }
-    var p = document.createElement("p");
-    p.textContent = k + ": " + labels[k];
-    sourceLabelsEl.appendChild(p);
+    var dt = document.createElement("dt");
+    dt.textContent = SOURCE_LABEL_TR[k] || k;
+    var dd = document.createElement("dd");
+    dd.textContent = labels[k];
+    sourceLabelsEl.appendChild(dt);
+    sourceLabelsEl.appendChild(dd);
   }
 }
 
 function renderMessage(message, stages) {
+  lastMessage = message;
   latestStages = stages || { video: {}, radar: {} };
   videoStageStatusEl.textContent = latestStages.video.status || "";
   radarStageStatusEl.textContent = latestStages.radar.status || "";
+  updateMetrics(message);
   renderVideoPanel(message);
   renderRadarPanel(message);
+  updateFilmstrips(message);
   renderAlerts(message.alerts);
   renderSourceLabels(message.source_labels);
 }
 
-// ---- preview + zone drawing ----
+// ------------------------------------------------- preview + zone drawing ---
 
 btnPreview.addEventListener("click", function() {
   var path = videoPathInput.value.trim();
-  if (!path) return;
-  setStatus("loading preview...");
+  if (!path) {
+    setStatus("Önce bir video dosyası yolu girin.", "error");
+    videoPathInput.focus();
+    return;
+  }
+  setStatus("Önizleme yükleniyor…", "idle");
   fetch("/api/video/preview?path=" + encodeURIComponent(path))
     .then(function(res) { return res.json(); })
     .then(function(data) {
       if (data.error) {
-        setStatus("error: " + data.error);
+        setStatus("Video açılamadı: " + data.error, "error");
+        markStep(1, false);
         return;
       }
       var img = new Image();
@@ -265,33 +699,49 @@ btnPreview.addEventListener("click", function() {
         videoOverlay.width = data.resolution_wh[0];
         videoOverlay.height = data.resolution_wh[1];
         vctx.drawImage(img, 0, 0);
+        videoEmptyEl.hidden = true;
+        drawZone(octx);
         zoneControls.disabled = false;
         btnStart.disabled = false;
+        markStep(1, true);
         setStatus(
-          "preview loaded (" + data.resolution_wh[0] + "x" + data.resolution_wh[1] +
-          " @ " + data.source_fps.toFixed(1) + " fps)"
+          "Önizleme hazır: " + data.resolution_wh[0] + "×" + data.resolution_wh[1] +
+          ", " + data.source_fps.toFixed(0) + " kare/s. Şimdi bölge çizebilir ya da akışı başlatabilirsiniz.",
+          "ready"
         );
       };
       img.src = "data:image/jpeg;base64," + data.image_b64;
     })
     .catch(function(err) {
-      setStatus("preview request failed: " + err);
+      setStatus("Önizleme isteği başarısız: " + err, "error");
     });
 });
 
+videoPathInput.addEventListener("keydown", function(ev) {
+  if (ev.key === "Enter") btnPreview.click();
+});
+
+function updateZoneStatus() {
+  zoneStatus.textContent = zonePoints.length + " nokta" + (zoneClosed ? ", kapalı" : "");
+  markStep(2, zoneClosed);
+  if (!lastMessage) renderAlerts([]);
+}
+
 videoOverlay.addEventListener("click", function(ev) {
-  if (zoneClosed) return;
+  if (zoneClosed || zoneControls.disabled) return;
   var rect = videoOverlay.getBoundingClientRect();
   var x = ((ev.clientX - rect.left) * videoOverlay.width) / rect.width;
   var y = ((ev.clientY - rect.top) * videoOverlay.height) / rect.height;
   zonePoints.push([x, y]);
-  zoneStatus.textContent = zonePoints.length + " points";
+  updateZoneStatus();
+  octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
   drawZone(octx);
 });
 
 videoOverlay.addEventListener("dblclick", function(ev) {
   ev.preventDefault();
   if (zonePoints.length >= 3) zoneClosed = true;
+  updateZoneStatus();
   octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
   drawZone(octx);
 });
@@ -299,8 +749,12 @@ videoOverlay.addEventListener("dblclick", function(ev) {
 btnClearZone.addEventListener("click", function() {
   zonePoints = [];
   zoneClosed = false;
-  zoneStatus.textContent = "0 points";
+  updateZoneStatus();
   octx.clearRect(0, 0, videoOverlay.width, videoOverlay.height);
+});
+
+showCandidatesInput.addEventListener("change", function() {
+  if (lastMessage && !activeVideoStage) redrawOverlay(lastMessage.video_detections);
 });
 
 recordEnable.addEventListener("change", function() {
@@ -310,38 +764,35 @@ recordEnable.addEventListener("change", function() {
 document.querySelectorAll(".stage-switcher button").forEach(function(btn) {
   btn.addEventListener("click", function() {
     var chain = btn.parentElement.dataset.chain;
-    var stage = btn.dataset.stage;
-    var buttons = btn.parentElement.querySelectorAll("button");
-    if (chain === "video") {
-      if (activeVideoStage === stage) {
-        activeVideoStage = null;
-        btn.classList.remove("active");
-      } else {
-        activeVideoStage = stage;
-        buttons.forEach(function(b) { b.classList.remove("active"); });
-        btn.classList.add("active");
-      }
-    } else {
-      if (activeRadarStage === stage) {
-        activeRadarStage = null;
-        btn.classList.remove("active");
-      } else {
-        activeRadarStage = stage;
-        buttons.forEach(function(b) { b.classList.remove("active"); });
-        btn.classList.add("active");
-      }
+    var stage = btn.dataset.stage || null;
+    btn.parentElement.querySelectorAll("button").forEach(function(b) {
+      b.classList.toggle("active", b === btn);
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+    if (chain === "video") activeVideoStage = stage;
+    else activeRadarStage = stage;
+    setStageDesc(chain, stage);
+    if (lastMessage) {
+      if (chain === "video") renderVideoPanel(lastMessage);
+      else renderRadarPanel(lastMessage);
     }
   });
 });
 
-// ---- start / stop ----
+setStageDesc("video", null);
+setStageDesc("radar", null);
+renderAlerts([]);
+document.body.dataset.state = "idle";
+
+// ------------------------------------------------------------ start/stop ---
 
 btnStart.addEventListener("click", function() {
   if (zonePoints.length > 0 && zonePoints.length < 3) {
-    setStatus("a zone needs at least 3 points, or none");
+    setStatus("Koruma bölgesi için en az 3 nokta gerekir (ya da bölgeyi temizleyin).", "error");
     return;
   }
-  trail = [];
+  resetMetrics();
+  lastMessage = null;
   ws = new WebSocket("ws://" + location.host + "/ws/video");
   ws.onopen = function() {
     ws.send(
@@ -355,28 +806,40 @@ btnStart.addEventListener("click", function() {
         realtime: realtimeEnable.checked,
       })
     );
-    setStatus("starting...");
+    setStatus("Başlatılıyor…", "ready");
   };
   ws.onmessage = function(ev) {
-    var data = JSON.parse(ev.data);
+    var data;
+    try {
+      data = JSON.parse(ev.data);
+    } catch (e) {
+      console.error("JSON parse error:", e);
+      return;
+    }
     if (data.type === "started") {
-      setStatus(
-        "streaming (display " + data.display_resolution_wh[0] + "x" +
-        data.display_resolution_wh[1] + " @ up to " + maxFpsInput.value + " fps)"
-      );
+      setStatus("Akış başladı. İlk kare işlenirken birkaç saniye bekleyin.", "live");
+      markStep(3, true);
       btnStart.disabled = true;
       btnStop.disabled = false;
     } else if (data.type === "frame") {
-      renderMessage(data.message, data.stages);
+      try {
+        renderMessage(data.message, data.stages);
+        setStatus("Akış sürüyor.", "live");
+      } catch (e) {
+        console.error("renderMessage error:", e);
+        setStatus("Kare gösterilemedi: " + e.message, "error");
+      }
     } else if (data.type === "error") {
-      setStatus("error: " + data.message);
+      setStatus("Sunucu hatası: " + data.message, "error");
+      console.error("server error:", data.message);
     } else if (data.type === "ended") {
-      setStatus("stream ended");
+      if (document.body.dataset.state !== "error") setStatus("Akış bitti.", "ready");
+      markStep(3, false);
       btnStart.disabled = false;
       btnStop.disabled = true;
     }
   };
-  ws.onerror = function() { setStatus("websocket error"); };
+  ws.onerror = function() { setStatus("Sunucuya bağlanılamadı. Sunucunun çalıştığını kontrol edin.", "error"); };
   ws.onclose = function() {
     btnStart.disabled = false;
     btnStop.disabled = true;
@@ -388,4 +851,9 @@ btnStop.addEventListener("click", function() {
     ws.send(JSON.stringify({ type: "stop" }));
     ws.close();
   }
+  markStep(3, false);
+  setStatus("Akış durduruldu.", "ready");
 });
+
+// test hook: lets a local harness render a recorded frame without a server
+window.__airewsRender = renderMessage;

@@ -1,89 +1,189 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8" />
-<title>airews - fused video + radar demo</title>
-<link rel="stylesheet" href="style.css" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hava sahası erken uyarı – video + simüle radar</title>
+<link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
-<header>
-  <h1>airews - fused video + radar demo (local only)</h1>
-  <p class="mode-label" id="mode-label-fallback">trajectory from video, radar simulated</p>
-  <div id="source-labels"></div>
+
+<header class="masthead">
+  <div class="title-block">
+    <h1>Hava sahası erken uyarı</h1>
+    <p class="subtitle">
+      Videodan çıkarılan yörünge, radar simüle edilir
+      <span class="mode-original" id="mode-label" lang="en">trajectory from video, radar simulated</span>
+    </p>
+  </div>
+  <div class="readouts" aria-live="polite">
+    <p class="status-line"><span class="status-dot" id="status-dot"></span><span id="status">Hazır. Bir video yolu girip önizlemeyi yükleyin.</span></p>
+    <dl class="metrics">
+      <div><dt>Kare</dt><dd id="frame-counter">–</dd></div>
+      <div><dt>Video zamanı</dt><dd id="video-time">–</dd></div>
+      <div><dt>İşleme hızı</dt><dd id="proc-rate">–</dd></div>
+    </dl>
+  </div>
 </header>
 
-<main>
-  <section id="controls">
-    <label>Local video path (read on the server at stream time; never uploaded, cached or committed - ADR-001 Section 4.4)
-      <input id="video-path" type="text" placeholder="C:\path\to\video.mp4 or /path/to/video.mp4" size="60" />
-    </label>
-    <button id="btn-preview" type="button">Load preview</button>
+<section id="controls" class="setup" aria-label="Kurulum">
+  <ol class="steps">
+    <li class="step" id="step-1">
+      <span class="step-num">1</span>
+      <div class="step-body">
+        <label for="video-path" class="step-title">Video dosyasını seçin</label>
+        <div class="row">
+          <input id="video-path" type="text" placeholder="C:\klasör\video.mp4" spellcheck="false" />
+          <button id="btn-preview" type="button">Önizlemeyi yükle</button>
+        </div>
+        <p class="hint">Dosya sunucuda okunur; hiçbir yere yüklenmez.</p>
+      </div>
+    </li>
+    <li class="step" id="step-2">
+      <span class="step-num">2</span>
+      <fieldset id="zone-controls" class="step-body" disabled>
+        <legend class="step-title">Koruma bölgesini çizin</legend>
+        <p class="hint">Videoda köşelere tıklayın, çift tıklayıp kapatın. En az 3 nokta. Bölge yoksa alarm da yoktur.</p>
+        <div class="row">
+          <button id="btn-clear-zone" type="button" class="quiet">Bölgeyi temizle</button>
+          <span id="zone-status" class="counter">0 nokta</span>
+        </div>
+      </fieldset>
+    </li>
+    <li class="step" id="step-3">
+      <span class="step-num">3</span>
+      <div class="step-body">
+        <span class="step-title">Akışı çalıştırın</span>
+        <div class="row">
+          <button id="btn-start" type="button" class="primary" disabled>Akışı başlat</button>
+          <button id="btn-stop" type="button" class="quiet" disabled>Durdur</button>
+        </div>
+        <details class="advanced">
+          <summary>Gelişmiş ayarlar</summary>
+          <div class="advanced-grid">
+            <label>En yüksek akış hızı (kare/s) <input id="max-fps" type="number" value="15" min="1" max="60" /></label>
+            <label>Rastgelelik tohumu <input id="seed" type="number" value="0" min="0" /></label>
+            <label class="check"><input id="realtime-enable" type="checkbox" checked /> Gerçek zamanlı hızda oynat</label>
+            <label class="check"><input id="record-enable" type="checkbox" /> MP4 yedek kaydı al</label>
+            <input id="record-path" type="text" placeholder="apps/web/recordings/session.mp4" disabled aria-label="MP4 kayıt yolu" />
+          </div>
+        </details>
+      </div>
+    </li>
+  </ol>
+</section>
 
-    <fieldset id="zone-controls" disabled>
-      <legend>Protected zone (click the video panel to add points, double-click to close)</legend>
-      <button id="btn-clear-zone" type="button">Clear zone</button>
-      <span id="zone-status">0 points</span>
-    </fieldset>
+<section class="alarm" id="alert-panel" data-tier="none" aria-labelledby="alarm-title" aria-live="polite">
+  <div class="alarm-state">
+    <h2 id="alarm-title">Alarm durumu</h2>
+    <p class="alarm-word" id="alarm-word">Alarm yok</p>
+    <p class="alarm-detail" id="alarm-detail">Alarm için önce bir koruma bölgesi çizin.</p>
+  </div>
+  <ol class="tier-scale" aria-label="Alarm seviyeleri ve şu anki tahmin">
+    <li data-tier="advisory" data-horizon="60"><strong>Bilgi</strong><span>Tahmini yol 60 s içinde bölgeye giriyor</span><em class="tier-p">–</em></li>
+    <li data-tier="caution" data-horizon="30"><strong>Dikkat</strong><span>30 s içinde giriyor</span><em class="tier-p">–</em></li>
+    <li data-tier="warning" data-horizon="10"><strong>Uyarı</strong><span>10 s içinde giriyor</span><em class="tier-p">–</em></li>
+  </ol>
+  <div id="alert-list" class="alert-list"></div>
+  <details class="how">
+    <summary>Alarm neye göre veriliyor?</summary>
+    <ol>
+      <li>Videoda çizdiğiniz koruma bölgesi, kamera varsayımlarıyla (iğne deliği kamera, 60° görüş açısı) yaklaşık 200 m uzaklıkta, 0–500 m yüksekliğinde bir hava sahası hacmine çevrilir.</li>
+      <li>İzlenen nesnenin yörüngesinden simüle radar görüntüsü üretilir. CFAR, morfoloji ve bağlı bileşen etiketleme ile radar tespiti (plot) çıkarılır, tracker bu tespitlerden bir radar izi kurar.</li>
+      <li>Sabit hız modeli izin 10, 30 ve 60 s sonraki konumunu tahmin eder. Risk motoru tahmini yolun bölgeye bu sürelerde girip girmediğine bakar.</li>
+      <li>Tahmin art arda güncellemelerde bölgeye giriyorsa alarm verilir: 60 s → Bilgi, 30 s → Dikkat, 10 s → Uyarı. Tahmin bölgeden çıkınca alarm hemen değil, belirgin şekilde çıktığında kalkar (histerezis). Radar zinciri alarm vermiyorsa, görüntü düzlemindeki hız tahmini yedek olarak kullanılır.</li>
+    </ol>
+  </details>
+</section>
 
-    <label>Max stream fps <input id="max-fps" type="number" value="15" min="1" max="60" /></label>
-    <label>Seed <input id="seed" type="number" value="0" min="0" /></label>
-    <label><input id="record-enable" type="checkbox" /> Record MP4 backup to
-      <input id="record-path" type="text" placeholder="apps/web/recordings/session.mp4" disabled size="40" />
-    </label>
-    <label><input id="realtime-enable" type="checkbox" checked /> Real-time pacing</label>
-
-    <button id="btn-start" type="button" disabled>Start stream</button>
-    <button id="btn-stop" type="button" disabled>Stop</button>
-    <p id="status">idle</p>
-  </section>
-
-  <section id="panels">
-    <div class="panel" id="video-panel-wrap">
-      <h2>Video panel - image-plane fallback</h2>
+<main class="board">
+  <section class="viewer viewer-video" id="video-panel-wrap" aria-labelledby="video-title">
+    <header class="viewer-head">
+      <h2 id="video-title">Kamera görüntüsü</h2>
+      <p>Görüntü işleme ile bulunan, sınıflandırılan ve izlenen nesneler</p>
+    </header>
+    <div class="frame">
       <div class="canvas-wrap">
-        <canvas id="video-canvas" width="640" height="480"></canvas>
-        <canvas id="video-overlay" width="640" height="480"></canvas>
+        <canvas id="video-canvas" width="1280" height="720"></canvas>
+        <canvas id="video-overlay" width="1280" height="720"></canvas>
+        <p class="empty" id="video-empty">Önizleme için yukarıdan bir video seçin.</p>
       </div>
-      <div class="stage-switcher" data-chain="video">
-        <span>Video stages:</span>
-        <button type="button" data-stage="gray">gray</button>
-        <button type="button" data-stage="fg_mask">fg mask</button>
-        <button type="button" data-stage="otsu">Otsu binary</button>
-        <button type="button" data-stage="opened">opened</button>
-        <button type="button" data-stage="closed">closed</button>
-        <button type="button" data-stage="labels">labelled</button>
+    </div>
+    <ul class="legend">
+      <li><span class="key key-target"></span>İzlenen nesne ve sınıfı</li>
+      <li><span class="key key-trail"></span>İz geçmişi</li>
+      <li><span class="key key-zone"></span>Koruma bölgesi</li>
+      <li class="legend-toggle">
+        <label><input type="checkbox" id="show-candidates" />
+          <span class="key key-candidate"></span>Ham adayları göster <span id="candidate-count" class="counter"></span></label>
+      </li>
+    </ul>
+    <p class="classifier-line" id="classifier-line"></p>
+
+    <div class="pipeline">
+      <h3>Video işlem zinciri <span>Bir adıma tıklayın, büyük ekranda o ara görüntü açılır.</span></h3>
+      <div class="filmstrip stage-switcher" data-chain="video" role="group" aria-label="Video işlem zinciri">
+        <button type="button" data-stage="" class="active"><canvas class="thumb"></canvas><span>Orijinal</span></button>
+        <button type="button" data-stage="gray"><canvas class="thumb"></canvas><span>Gri ton</span></button>
+        <button type="button" data-stage="fg_mask"><canvas class="thumb"></canvas><span>Ön plan</span></button>
+        <button type="button" data-stage="otsu"><canvas class="thumb"></canvas><span>Otsu</span></button>
+        <button type="button" data-stage="opened"><canvas class="thumb"></canvas><span>Açma</span></button>
+        <button type="button" data-stage="closed"><canvas class="thumb"></canvas><span>Kapama</span></button>
+        <button type="button" data-stage="labels"><canvas class="thumb"></canvas><span>Etiketleme</span></button>
       </div>
+      <p class="stage-desc" id="video-stage-desc"></p>
       <p class="stage-status" id="video-stage-status"></p>
     </div>
+  </section>
 
-    <div class="panel" id="radar-panel-wrap">
-      <h2>Radar panel - simulated from the video trajectory (primary alert source)</h2>
-      <div class="canvas-wrap">
-        <canvas id="radar-canvas" width="480" height="240"></canvas>
+  <div class="side">
+    <section class="viewer viewer-radar" id="radar-panel-wrap" aria-labelledby="radar-title">
+      <header class="viewer-head">
+        <h2 id="radar-title">Simüle radar</h2>
+        <p>Yörüngeden üretilen menzil–azimut görüntüsü. Alarmların asıl kaynağı.</p>
+      </header>
+      <div class="frame">
+        <div class="canvas-wrap">
+          <canvas id="radar-canvas" width="480" height="300"></canvas>
+          <p class="empty" id="radar-empty">Akış başlayınca radar görüntüsü burada oluşur.</p>
+        </div>
       </div>
-      <div class="stage-switcher" data-chain="radar">
-        <span>Radar stages:</span>
-        <button type="button" data-stage="raw">raw</button>
-        <button type="button" data-stage="cfar_mask">CFAR mask</button>
-        <button type="button" data-stage="opened">opened</button>
-        <button type="button" data-stage="closed">closed</button>
-        <button type="button" data-stage="labelled">labelled</button>
+      <p class="axis-caption" id="radar-axis-caption">Dikey eksen menzil, yatay eksen azimut.</p>
+      <ul class="legend">
+        <li><span class="key key-plot"></span>Plot: CFAR tespiti</li>
+        <li><span class="key key-track"></span>İz: tracker tahmini</li>
+        <li><span class="key key-forecast"></span>10/30/60 s sonraki tahmini konum</li>
+      </ul>
+
+      <div class="pipeline">
+        <h3>Radar işlem zinciri</h3>
+        <div class="filmstrip stage-switcher" data-chain="radar" role="group" aria-label="Radar işlem zinciri">
+          <button type="button" data-stage="" class="active"><canvas class="thumb"></canvas><span>Orijinal</span></button>
+          <button type="button" data-stage="raw"><canvas class="thumb"></canvas><span>Ham güç</span></button>
+          <button type="button" data-stage="cfar_mask"><canvas class="thumb"></canvas><span>CFAR</span></button>
+          <button type="button" data-stage="opened"><canvas class="thumb"></canvas><span>Açma</span></button>
+          <button type="button" data-stage="closed"><canvas class="thumb"></canvas><span>Kapama</span></button>
+          <button type="button" data-stage="labelled"><canvas class="thumb"></canvas><span>Etiketleme</span></button>
+        </div>
+        <p class="stage-desc" id="radar-stage-desc"></p>
+        <p class="stage-status" id="radar-stage-status"></p>
       </div>
-      <p class="stage-status" id="radar-stage-status"></p>
-    </div>
-  </section>
-
-  <section id="alert-panel">
-    <h2>Alerts</h2>
-    <div id="alert-list"></div>
-  </section>
-
-  <section id="assumptions">
-    <h2>[A] assumptions shown on screen (CLAUDE.md rule 4 / ADR-005 Section 4)</h2>
-    <p id="assumptions-text"></p>
-  </section>
+    </section>
+  </div>
 </main>
 
-<script src="app.js"></script>
+<footer class="notes">
+  <section id="assumptions">
+    <h2>Varsayımlar [A]</h2>
+    <p class="hint">Pikselden metreye geçiş bu varsayımlara dayanır; sonuçlar bunlarla birlikte okunmalıdır.</p>
+    <p id="assumptions-text">Akış başlayınca burada görünür.</p>
+  </section>
+  <details class="tech">
+    <summary>Teknik ayrıntılar</summary>
+    <dl id="source-labels"></dl>
+  </details>
+</footer>
+
+<script src="app.js?v=9"></script>
 </body>
 </html>

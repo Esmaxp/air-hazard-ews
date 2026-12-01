@@ -104,7 +104,8 @@ def format_assumptions_label() -> str:
         f"radar grid: {DEMO_RADAR_CONFIG.range_max_m:.0f}m range, "
         f"{DEMO_RADAR_CONFIG.range_cell_m:.0f}m cells, "
         f"{math.degrees(DEMO_RADAR_CONFIG.azimuth_cell_rad):.1f} deg az cells; "
-        f"zone projected at {ZONE_NOMINAL_RANGE_M:.0f}m nominal range"
+        f"zone projected at {ZONE_NOMINAL_RANGE_M:.0f}m nominal range; "
+        f"radar scene follows one object (the longest-tracked video track)"
     )
 
 
@@ -213,7 +214,10 @@ class RadarChain:
         """Run one complete radar-chain step.
 
         Args:
-            detections: VideoDetection objects from chain 1.
+            detections: VideoDetection objects of ONE object (the caller's
+                primary track, at most one per frame). The observation buffer
+                is a single trajectory: mixing detections of different objects
+                would make the simulated radar target jump between them.
             visual_class: best visual class from the tracked trajectory.
             visual_class_confidence: confidence for the visual class.
             t_s: current time in seconds.

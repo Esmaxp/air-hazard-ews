@@ -19,6 +19,7 @@ Assumptions:
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -36,6 +37,7 @@ from airews.stream.video_source import (
 )
 from airews.stream.wire import encode_stage_image
 from airews.stream.zone import ZonePolygon
+from airews.video.config import ClassifierConfig, VideoFrontEndConfig
 from airews.video.errors import VideoFrontEndError
 from airews.video.stages import DetectionStages
 from airews.video.trajectory import TrackTrajectory
@@ -47,6 +49,68 @@ logger = logging.getLogger("airews.stream.session")
 MODE_LABEL = "trajectory from video, radar simulated"
 
 DEFAULT_MAX_WIDTH_PX = 960
+
+# Trained visual classifier (T-5-04, E-visual-v1). Local file, not in git;
+# without it the front end runs unclassified (ADR-005 Section 6 fallback).
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CLASSIFIER_WEIGHTS = REPO_ROOT / "models" / "visual_classifier.pth"
+
+# [A] Points of each tracked object's trail sent to the UI.
+TRAIL_POINTS = 30
+
+
+def _front_end_config(weights: Path | None) -> VideoFrontEndConfig:
+    if weights is not None and weights.is_file():
+        return VideoFrontEndConfig(classifier=ClassifierConfig(weights_path=str(weights)))
+    return VideoFrontEndConfig()
+
+
+def _match_tracks_to_detections(
+    trajectories: tuple[TrackTrajectory, ...], detections, t_s: float
+) -> dict[int, object]:
+    """Pair each track updated at `t_s` with the detection nearest its last
+    (Kalman-filtered) position. Returns {track_id: detection}.
+
+    [A] A track's history holds filtered positions, not raw centroids, so the
+    pairing is nearest-centroid within the detection's half diagonal + 10 px.
+    """
+    out: dict[int, object] = {}
+    used: set[int] = set()
+    for traj in trajectories:
+        if not traj.timestamps_s or abs(traj.timestamps_s[-1] - t_s) > 1e-6:
+            continue
+        tx, ty = traj.positions_px[-1]
+        best, best_d = None, float("inf")
+        for i, det in enumerate(detections):
+            if i in used:
+                continue
+            cx, cy = det.centroid_xy_px
+            d = math.hypot(cx - tx, cy - ty)
+            _x, _y, w, h = det.bbox_xywh_px
+            if d <= 0.5 * math.hypot(w, h) + 10.0 and d < best_d:
+                best, best_d = i, d
+        if best is not None:
+            used.add(best)
+            out[traj.track_id] = detections[best]
+    return out
+
+
+def _median_tte(assessment) -> float | None:
+    """Time-to-event closest to the median quantile, or None if not given."""
+    levels, values = assessment.tte_quantile_levels, assessment.tte_quantiles_s
+    if not levels or not values:
+        return None
+    i = min(range(len(levels)), key=lambda k: abs(levels[k] - 0.5))
+    v = float(values[i])
+    return v if math.isfinite(v) else None
+
+
+def _primary_track(trajectories: tuple[TrackTrajectory, ...]) -> TrackTrajectory | None:
+    """[A] The object handed to the radar chain: the confirmed/coasting track
+    with the most observations (ties: lowest id). Single-target radar scene."""
+    if not trajectories:
+        return None
+    return max(trajectories, key=lambda t: (len(t.timestamps_s), -t.track_id))
 
 
 class FusedSession:
@@ -60,8 +124,12 @@ class FusedSession:
         max_width_px: int = DEFAULT_MAX_WIDTH_PX,
         realtime: bool = True,
         record_mp4_path: str | Path | None = None,
+        classifier_weights: str | Path | None = DEFAULT_CLASSIFIER_WEIGHTS,
     ) -> None:
         self._video_path = str(video_path)
+        weights = Path(classifier_weights) if classifier_weights else None
+        self._classifier_loaded = weights is not None and weights.is_file()
+        self._front_end_config = _front_end_config(weights)
         self._zone_display = zone_display_px or ZonePolygon()
         self._rng = np.random.default_rng(seed)
         self._max_fps = max_fps
@@ -103,6 +171,11 @@ class FusedSession:
         return {
             "mode": MODE_LABEL,
             "video_detector": "real video front end (T-5-00 pipeline: ego-motion + MOG2/Otsu/morphology/CCL + visual classifier + pixel tracker)",
+            "classifier": (
+                "trained MobileNetV2 loaded (E-visual-v1, Halmstad + cloud clips)"
+                if self._classifier_loaded
+                else "not loaded: models/visual_classifier.pth missing, detections stay unclassified"
+            ),
             "radar_chain_status": radar_chain.status_label(),
             "radar_sim_assumptions": format_assumptions_label(),
             "image_plane_fallback": (
@@ -181,10 +254,60 @@ class FusedSession:
             )
         return canvas
 
-    def _stage_payload(self, radar: RadarChainResult) -> dict[str, object]:
+    def _video_tracks_payload(
+        self, matched: dict[int, object], primary_id: int | None
+    ) -> list[dict[str, object]]:
+        """Tracked objects for the UI, in display coordinates (side channel,
+        not a contract: VideoDetection carries no track id by design)."""
+        s = self._scale_original_to_display
+        out: list[dict[str, object]] = []
+        for traj in self._latest_trajectories:
+            det = matched.get(traj.track_id)
+            bbox = None
+            if det is not None:
+                x, y, w, h = det.bbox_xywh_px
+                bbox = [x * s, y * s, w * s, h * s]
+            out.append(
+                {
+                    "track_id": traj.track_id,
+                    "status": traj.status,
+                    "visual_class": traj.visual_class,
+                    "visual_class_confidence": traj.visual_class_confidence,
+                    "bbox_xywh_px": bbox,
+                    "trail_xy_px": [[px * s, py * s] for px, py in traj.positions_px[-TRAIL_POINTS:]],
+                    "n_observations": len(traj.timestamps_s),
+                    "is_primary": traj.track_id == primary_id,
+                }
+            )
+        return out
+
+    @staticmethod
+    def _risk_payload(radar: RadarChainResult) -> list[dict[str, object]]:
+        """Why an alarm is (not) raised: per radar track, P(enters the zone
+        within each horizon) from the risk engine (side channel)."""
+        out: list[dict[str, object]] = []
+        for hz in radar.hazards:
+            out.append(
+                {
+                    "track_id": hz.track_ids[0],
+                    "horizons_s": list(hz.horizons_s),
+                    "p_event": list(hz.p_event),
+                    "alert_level": hz.alert_level,
+                    "tte_s": _median_tte(hz),
+                }
+            )
+        return out
+
+    def _stage_payload(
+        self,
+        radar: RadarChainResult,
+        video_tracks: list[dict[str, object]] | None = None,
+    ) -> dict[str, object]:
         """Side channel for the stage switcher (ADR-005 Section 4)."""
         stage = self._latest_stages
         return {
+            "video_tracks": video_tracks or [],
+            "risk": self._risk_payload(radar),
             "video": {
                 "gray": encode_stage_image(stage.gray if stage else None),
                 "fg_mask": encode_stage_image(stage.fg_mask if stage else None),
@@ -227,10 +350,11 @@ class FusedSession:
                 self._video_path,
                 self._zone_original.to_point_list(),
                 source_id=source_id,
+                config=self._front_end_config,
                 stage_sink=self._on_stage,
                 track_sink=self._on_track,
             )
-            for video_frame, detections, _ip_hazards, image_plane_alerts in front_end_iter:
+            for video_frame, detections, ip_hazards, image_plane_alerts in front_end_iter:
                 if self._stop_requested:
                     break
                 if target_period_s > 0 and video_frame.t_s < next_emit_t - 1e-9:
@@ -244,17 +368,24 @@ class FusedSession:
                 )
                 display_detections = tuple(self._scale_detection(d) for d in detections)
 
-                # Get best visual class from latest trajectories
+                # Pair tracked objects with this frame's detections; the radar
+                # scene follows only the primary (longest-tracked) object.
+                matched = _match_tracks_to_detections(
+                    self._latest_trajectories, detections, video_frame.t_s
+                )
+                primary = _primary_track(self._latest_trajectories)
+                radar_dets: tuple = ()
                 best_vc = None
                 best_vc_conf = None
-                if self._latest_trajectories:
-                    traj = self._latest_trajectories[0]
-                    best_vc = traj.visual_class
-                    best_vc_conf = traj.visual_class_confidence
+                if primary is not None:
+                    best_vc = primary.visual_class
+                    best_vc_conf = primary.visual_class_confidence
+                    if primary.track_id in matched:
+                        radar_dets = (matched[primary.track_id],)
 
                 # Run radar chain
                 radar = radar_chain.tick(
-                    detections=detections,
+                    detections=radar_dets,
                     visual_class=best_vc,
                     visual_class_confidence=best_vc_conf,
                     t_s=video_frame.t_s,
@@ -262,14 +393,17 @@ class FusedSession:
                 )
                 scan_id += 1
 
-                # Build alert views: prefer radar chain, fallback to image-plane
+                # Build alert views: prefer radar chain, fallback to image-plane.
+                # Time to event comes from the matching assessment (median TTE).
+                radar_tte = {hz.track_ids[0]: _median_tte(hz) for hz in radar.hazards}
                 alert_views = tuple(
-                    AlertView(alert=a, time_to_event_s=None)
+                    AlertView(alert=a, time_to_event_s=radar_tte.get(a.track_ids[0]))
                     for a in radar.alerts
                 )
                 if not alert_views:
+                    ip_tte = {hz.track_ids[0]: _median_tte(hz) for hz in ip_hazards}
                     alert_views = tuple(
-                        AlertView(alert=a, time_to_event_s=5.0)
+                        AlertView(alert=a, time_to_event_s=ip_tte.get(a.track_ids[0]))
                         for a in image_plane_alerts
                     )
 
@@ -297,7 +431,10 @@ class FusedSession:
                     video_detections=display_detections,
                     source_labels=self._source_labels(radar_chain),
                 )
-                yield message, self._stage_payload(radar)
+                video_tracks = self._video_tracks_payload(
+                    matched, primary.track_id if primary is not None else None
+                )
+                yield message, self._stage_payload(radar, video_tracks)
 
                 if self._realtime:
                     target = wall_start + video_frame.t_s
