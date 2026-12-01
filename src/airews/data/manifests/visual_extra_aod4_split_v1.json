@@ -1,0 +1,5565 @@
+{
+ "manifest_version": "visual_extra_aod4_split_v1",
+ "task": "T-6-20",
+ "source": {
+  "name": "AOD-4",
+  "doi": "10.17632/cd5z895tr2.1",
+  "version": "v1",
+  "licence": "CC BY 4.0",
+  "zip_name": "AOD_4.zip",
+  "zip_size_bytes": 1921835727,
+  "zip_sha256": "fac56b9c0494312bcd4c63dfefcbcd8ed07ab55d4b00584131c0b55273d24518",
+  "card": "docs/data_cards/aod4.md"
+ },
+ "seed": 20261201,
+ "split_fractions": {
+  "train": 0.7,
+  "val": 0.15,
+  "test": 0.15
+ },
+ "split_unit": "source_group",
+ "stratified_by": "family|dominant_class",
+ "default_families": [
+  "antiuav",
+  "youtube8m",
+  "stock_photo",
+  "other"
+ ],
+ "excluded_by_default": [
+  "family halmstad_like",
+  "any image tracing to a Halmstad val/test video",
+  "any image carrying a video_set.md clip id"
+ ],
+ "n_annotated_images": 21920,
+ "counts": {
+  "train": {
+   "groups": 478,
+   "images": 15523,
+   "airplane": 5322,
+   "bird": 5677,
+   "drone": 5900,
+   "helicopter": 5330
+  },
+  "val": {
+   "groups": 101,
+   "images": 2968,
+   "airplane": 1491,
+   "bird": 1017,
+   "drone": 966,
+   "helicopter": 1557
+  },
+  "test": {
+   "groups": 101,
+   "images": 3429,
+   "airplane": 1087,
+   "bird": 1203,
+   "drone": 1032,
+   "helicopter": 1013
+  }
+ },
+ "counts_loader_defaults": {
+  "train": {
+   "groups": 347,
+   "images": 12068,
+   "airplane": 4616,
+   "bird": 5677,
+   "drone": 4713,
+   "helicopter": 3640
+  },
+  "val": {
+   "groups": 74,
+   "images": 2231,
+   "airplane": 1330,
+   "bird": 1017,
+   "drone": 719,
+   "helicopter": 1215
+  },
+  "test": {
+   "groups": 74,
+   "images": 2679,
+   "airplane": 980,
+   "bird": 1203,
+   "drone": 731,
+   "helicopter": 671
+  }
+ },
+ "provenance": {
+  "halmstad_like_images": 4942,
+  "halmstad_like_images_by_halmstad_split": {
+   "test": 788,
+   "train": 3349,
+   "val": 805
+  },
+  "halmstad_videos_referenced": {
+   "test": 29,
+   "train": 128,
+   "val": 28
+  },
+  "excluded_halmstad_valtest_images": 1593,
+  "video_set_clip_matches": {}
+ },
+ "groups": {
+  "-_jpeg_jpg.rf.10d509ef9480b4d17f0b161e57361504": {
+   "split": "train",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "-_jpeg_jpg.rf.325de0a783927c535b9f1cb42be87f40": {
+   "split": "val",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "-_jpeg_jpg.rf.67af49ab6bc427a616be28767134b617": {
+   "split": "train",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "-_jpeg_jpg.rf.7a67edd7c900d16676aa99701d4f846c": {
+   "split": "test",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "-_jpeg_jpg.rf.987f3815271061602fb677aa4f45de46": {
+   "split": "train",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "-_jpeg_jpg.rf.a1639a8bf4e7341c42750aaa50c90697": {
+   "split": "train",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "-_jpeg_jpg.rf.a26af30a25645a55905f1090dfa9c90a": {
+   "split": "train",
+   "family": "other",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "20190925_101846_1_1": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 199,
+   "boxes": {
+    "drone": 199
+   }
+  },
+  "20190925_101846_1_2": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 123,
+   "boxes": {
+    "drone": 123
+   }
+  },
+  "20190925_130434_1_3": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 227,
+   "boxes": {
+    "drone": 227
+   }
+  },
+  "20190925_131530_1_1": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190925_131530_1_4": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190925_133630_1_1": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190925_133630_1_7": {
+   "split": "test",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190925_140917_1_4": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190925_143900_1_3": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 245,
+   "boxes": {
+    "drone": 245
+   }
+  },
+  "20190925_143900_1_5": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 228,
+   "boxes": {
+    "drone": 228
+   }
+  },
+  "20190925_152412_1_1": {
+   "split": "test",
+   "family": "antiuav",
+   "n_images": 232,
+   "boxes": {
+    "drone": 232
+   }
+  },
+  "20190925_152412_1_4": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 244,
+   "boxes": {
+    "drone": 244
+   }
+  },
+  "20190925_183946_1_4": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 244,
+   "boxes": {
+    "drone": 244
+   }
+  },
+  "20190925_183946_1_7": {
+   "split": "test",
+   "family": "antiuav",
+   "n_images": 230,
+   "boxes": {
+    "drone": 230
+   }
+  },
+  "20190925_194211_1_5": {
+   "split": "val",
+   "family": "antiuav",
+   "n_images": 217,
+   "boxes": {
+    "drone": 217
+   }
+  },
+  "20190925_194211_1_8": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 200,
+   "boxes": {
+    "drone": 200
+   }
+  },
+  "20190925_205804_1_1": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 224,
+   "boxes": {
+    "drone": 224
+   }
+  },
+  "20190925_205804_1_3": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 230,
+   "boxes": {
+    "drone": 230
+   }
+  },
+  "20190925_222534_1_1": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 245,
+   "boxes": {
+    "drone": 245
+   }
+  },
+  "20190926_141816_1_1": {
+   "split": "val",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190926_183400_1_2": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 245,
+   "boxes": {
+    "drone": 245
+   }
+  },
+  "20190926_183941_1_1": {
+   "split": "train",
+   "family": "antiuav",
+   "n_images": 250,
+   "boxes": {
+    "drone": 250
+   }
+  },
+  "20190926_193515_1_1": {
+   "split": "val",
+   "family": "antiuav",
+   "n_images": 213,
+   "boxes": {
+    "drone": 213
+   }
+  },
+  "V_AIRPLANE_0011": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 42,
+   "boxes": {
+    "airplane": 42
+   }
+  },
+  "V_AIRPLANE_0022": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 37,
+   "boxes": {
+    "airplane": 37
+   }
+  },
+  "V_AIRPLANE_0033": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 48,
+   "boxes": {
+    "airplane": 48
+   }
+  },
+  "V_AIRPLANE_0077": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 3,
+   "boxes": {
+    "airplane": 3
+   }
+  },
+  "V_AIRPLANE_0088": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "airplane": 34
+   }
+  },
+  "V_AIRPLANE_01010": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 19,
+   "boxes": {
+    "airplane": 19
+   }
+  },
+  "V_AIRPLANE_01111": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 48,
+   "boxes": {
+    "airplane": 48
+   }
+  },
+  "V_AIRPLANE_01212": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 48,
+   "boxes": {
+    "airplane": 48
+   }
+  },
+  "V_AIRPLANE_01313": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 15,
+   "boxes": {
+    "airplane": 15
+   }
+  },
+  "V_AIRPLANE_01515": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 22,
+   "boxes": {
+    "airplane": 22
+   }
+  },
+  "V_AIRPLANE_01818": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "airplane": 39
+   }
+  },
+  "V_AIRPLANE_02020": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "airplane": 27
+   }
+  },
+  "V_AIRPLANE_02121": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 7,
+   "boxes": {
+    "airplane": 7
+   }
+  },
+  "V_AIRPLANE_03535": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 32,
+   "boxes": {
+    "airplane": 32
+   }
+  },
+  "V_AIRPLANE_03636": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 29,
+   "boxes": {
+    "airplane": 29
+   }
+  },
+  "V_AIRPLANE_03737": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 17,
+   "boxes": {
+    "airplane": 17
+   }
+  },
+  "V_AIRPLANE_03838": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 40,
+   "boxes": {
+    "airplane": 40
+   }
+  },
+  "V_AIRPLANE_03939": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "airplane": 39
+   }
+  },
+  "V_AIRPLANE_04040": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "airplane": 38
+   }
+  },
+  "V_AIRPLANE_04141": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 50,
+   "boxes": {
+    "airplane": 50
+   }
+  },
+  "V_AIRPLANE_04242": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 37,
+   "boxes": {
+    "airplane": 37
+   }
+  },
+  "V_AIRPLANE_04343": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 30,
+   "boxes": {
+    "airplane": 30
+   }
+  },
+  "V_AIRPLANE_04444": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 40,
+   "boxes": {
+    "airplane": 40
+   }
+  },
+  "V_AIRPLANE_04545": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 36,
+   "boxes": {
+    "airplane": 36
+   }
+  },
+  "V_AIRPLANE_04646": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 40,
+   "boxes": {
+    "airplane": 40
+   }
+  },
+  "V_AIRPLANE_04747": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 60,
+   "boxes": {
+    "airplane": 60
+   }
+  },
+  "V_AIRPLANE_04848": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 49,
+   "boxes": {
+    "airplane": 49
+   }
+  },
+  "V_AIRPLANE_04949": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 11,
+   "boxes": {
+    "airplane": 11
+   }
+  },
+  "V_AIRPLANE_05050": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 19,
+   "boxes": {
+    "airplane": 19
+   }
+  },
+  "V_AIRPLANE_05252": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 18,
+   "boxes": {
+    "airplane": 18
+   }
+  },
+  "V_DRONE_001111": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 20,
+   "boxes": {
+    "drone": 20
+   }
+  },
+  "V_DRONE_002112": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 22,
+   "boxes": {
+    "drone": 22
+   }
+  },
+  "V_DRONE_003113": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 26,
+   "boxes": {
+    "drone": 26
+   }
+  },
+  "V_DRONE_004114": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 28,
+   "boxes": {
+    "drone": 28
+   }
+  },
+  "V_DRONE_005115": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 24,
+   "boxes": {
+    "drone": 24
+   }
+  },
+  "V_DRONE_006116": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 14,
+   "boxes": {
+    "drone": 14
+   }
+  },
+  "V_DRONE_007117": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 8,
+   "boxes": {
+    "drone": 8
+   }
+  },
+  "V_DRONE_012122": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 13,
+   "boxes": {
+    "drone": 13
+   }
+  },
+  "V_DRONE_013123": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "drone": 27
+   }
+  },
+  "V_DRONE_014124": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 31,
+   "boxes": {
+    "drone": 31
+   }
+  },
+  "V_DRONE_015125": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 30,
+   "boxes": {
+    "drone": 30
+   }
+  },
+  "V_DRONE_016126": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 26,
+   "boxes": {
+    "drone": 26
+   }
+  },
+  "V_DRONE_017127": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 28,
+   "boxes": {
+    "drone": 28
+   }
+  },
+  "V_DRONE_018128": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 32,
+   "boxes": {
+    "drone": 32
+   }
+  },
+  "V_DRONE_019129": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 2,
+   "boxes": {
+    "drone": 2
+   }
+  },
+  "V_DRONE_020130": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 7,
+   "boxes": {
+    "drone": 7
+   }
+  },
+  "V_DRONE_021131": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 28,
+   "boxes": {
+    "drone": 28
+   }
+  },
+  "V_DRONE_022132": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 25,
+   "boxes": {
+    "drone": 25
+   }
+  },
+  "V_DRONE_023133": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "drone": 27
+   }
+  },
+  "V_DRONE_024134": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 1,
+   "boxes": {
+    "drone": 1
+   }
+  },
+  "V_DRONE_025135": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 25,
+   "boxes": {
+    "drone": 25
+   }
+  },
+  "V_DRONE_026136": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 12,
+   "boxes": {
+    "drone": 12
+   }
+  },
+  "V_DRONE_027137": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 25,
+   "boxes": {
+    "drone": 25
+   }
+  },
+  "V_DRONE_029139": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 7,
+   "boxes": {
+    "drone": 7
+   }
+  },
+  "V_DRONE_032142": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 16,
+   "boxes": {
+    "drone": 16
+   }
+  },
+  "V_DRONE_033143": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 17,
+   "boxes": {
+    "drone": 17
+   }
+  },
+  "V_DRONE_035145": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 2,
+   "boxes": {
+    "drone": 2
+   }
+  },
+  "V_DRONE_036146": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 26,
+   "boxes": {
+    "drone": 26
+   }
+  },
+  "V_DRONE_037147": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 2,
+   "boxes": {
+    "drone": 2
+   }
+  },
+  "V_DRONE_038148": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 6,
+   "boxes": {
+    "drone": 6
+   }
+  },
+  "V_DRONE_040150": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 25,
+   "boxes": {
+    "drone": 25
+   }
+  },
+  "V_DRONE_041151": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 4,
+   "boxes": {
+    "drone": 4
+   }
+  },
+  "V_DRONE_042152": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 9,
+   "boxes": {
+    "drone": 9
+   }
+  },
+  "V_DRONE_043153": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 24,
+   "boxes": {
+    "drone": 24
+   }
+  },
+  "V_DRONE_044154": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 18,
+   "boxes": {
+    "drone": 18
+   }
+  },
+  "V_DRONE_045155": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "drone": 27
+   }
+  },
+  "V_DRONE_046156": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 4,
+   "boxes": {
+    "drone": 4
+   }
+  },
+  "V_DRONE_047157": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 6,
+   "boxes": {
+    "drone": 6
+   }
+  },
+  "V_DRONE_048158": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 10,
+   "boxes": {
+    "drone": 10
+   }
+  },
+  "V_DRONE_049159": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 6,
+   "boxes": {
+    "drone": 6
+   }
+  },
+  "V_DRONE_052162": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 2,
+   "boxes": {
+    "drone": 2
+   }
+  },
+  "V_DRONE_053163": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 8,
+   "boxes": {
+    "drone": 8
+   }
+  },
+  "V_DRONE_054164": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 21,
+   "boxes": {
+    "drone": 21
+   }
+  },
+  "V_DRONE_055165": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 2,
+   "boxes": {
+    "drone": 2
+   }
+  },
+  "V_DRONE_056166": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 1,
+   "boxes": {
+    "drone": 1
+   }
+  },
+  "V_DRONE_059169": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 7,
+   "boxes": {
+    "drone": 7
+   }
+  },
+  "V_DRONE_060170": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 26,
+   "boxes": {
+    "drone": 26
+   }
+  },
+  "V_DRONE_061171": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 5,
+   "boxes": {
+    "drone": 5
+   }
+  },
+  "V_DRONE_062172": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 30,
+   "boxes": {
+    "drone": 30
+   }
+  },
+  "V_DRONE_063173": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 12,
+   "boxes": {
+    "drone": 12
+   }
+  },
+  "V_DRONE_064174": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 13,
+   "boxes": {
+    "drone": 13
+   }
+  },
+  "V_DRONE_065175": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 21,
+   "boxes": {
+    "drone": 21
+   }
+  },
+  "V_DRONE_066176": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 10,
+   "boxes": {
+    "drone": 10
+   }
+  },
+  "V_DRONE_067177": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "drone": 34
+   }
+  },
+  "V_DRONE_068178": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "drone": 27
+   }
+  },
+  "V_DRONE_069179": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 2,
+   "boxes": {
+    "drone": 2
+   }
+  },
+  "V_DRONE_070180": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 6,
+   "boxes": {
+    "drone": 6
+   }
+  },
+  "V_DRONE_071181": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 5,
+   "boxes": {
+    "drone": 5
+   }
+  },
+  "V_DRONE_072182": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 22,
+   "boxes": {
+    "drone": 22
+   }
+  },
+  "V_DRONE_073183": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 3,
+   "boxes": {
+    "drone": 3
+   }
+  },
+  "V_DRONE_074184": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 17,
+   "boxes": {
+    "drone": 17
+   }
+  },
+  "V_DRONE_075185": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "drone": 39
+   }
+  },
+  "V_DRONE_076186": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 8,
+   "boxes": {
+    "drone": 8
+   }
+  },
+  "V_DRONE_077187": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 15,
+   "boxes": {
+    "drone": 15
+   }
+  },
+  "V_DRONE_078188": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 22,
+   "boxes": {
+    "drone": 22
+   }
+  },
+  "V_DRONE_079189": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 11,
+   "boxes": {
+    "drone": 11
+   }
+  },
+  "V_DRONE_080190": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 24,
+   "boxes": {
+    "drone": 24
+   }
+  },
+  "V_DRONE_081191": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 23,
+   "boxes": {
+    "drone": 23
+   }
+  },
+  "V_DRONE_082192": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 28,
+   "boxes": {
+    "drone": 28
+   }
+  },
+  "V_DRONE_083193": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 32,
+   "boxes": {
+    "drone": 32
+   }
+  },
+  "V_DRONE_084194": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 17,
+   "boxes": {
+    "drone": 17
+   }
+  },
+  "V_DRONE_085195": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 21,
+   "boxes": {
+    "drone": 21
+   }
+  },
+  "V_DRONE_086196": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 32,
+   "boxes": {
+    "drone": 32
+   }
+  },
+  "V_DRONE_087197": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 25,
+   "boxes": {
+    "drone": 25
+   }
+  },
+  "V_DRONE_088198": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 6,
+   "boxes": {
+    "drone": 6
+   }
+  },
+  "V_DRONE_090200": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 10,
+   "boxes": {
+    "drone": 10
+   }
+  },
+  "V_DRONE_091201": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 31,
+   "boxes": {
+    "drone": 31
+   }
+  },
+  "V_DRONE_092202": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 26,
+   "boxes": {
+    "drone": 26
+   }
+  },
+  "V_DRONE_093203": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 28,
+   "boxes": {
+    "drone": 28
+   }
+  },
+  "V_DRONE_094204": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 1,
+   "boxes": {
+    "drone": 1
+   }
+  },
+  "V_DRONE_095205": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 29,
+   "boxes": {
+    "drone": 29
+   }
+  },
+  "V_DRONE_096206": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 30,
+   "boxes": {
+    "drone": 30
+   }
+  },
+  "V_DRONE_098208": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 14,
+   "boxes": {
+    "drone": 14
+   }
+  },
+  "V_DRONE_099209": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 29,
+   "boxes": {
+    "drone": 29
+   }
+  },
+  "V_DRONE_100210": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 23,
+   "boxes": {
+    "drone": 23
+   }
+  },
+  "V_DRONE_101211": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 23,
+   "boxes": {
+    "drone": 23
+   }
+  },
+  "V_DRONE_102212": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 26,
+   "boxes": {
+    "drone": 26
+   }
+  },
+  "V_DRONE_103213": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 17,
+   "boxes": {
+    "drone": 17
+   }
+  },
+  "V_DRONE_104214": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 20,
+   "boxes": {
+    "drone": 20
+   }
+  },
+  "V_DRONE_106216": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 24,
+   "boxes": {
+    "drone": 41
+   }
+  },
+  "V_DRONE_107217": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 15,
+   "boxes": {
+    "drone": 28
+   }
+  },
+  "V_DRONE_108218": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 23,
+   "boxes": {
+    "drone": 32
+   }
+  },
+  "V_DRONE_109219": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "drone": 27
+   }
+  },
+  "V_DRONE_110220": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "drone": 33
+   }
+  },
+  "V_HELICOPTER_001225": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 48,
+   "boxes": {
+    "helicopter": 48
+   }
+  },
+  "V_HELICOPTER_002226": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "helicopter": 33
+   }
+  },
+  "V_HELICOPTER_003227": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_004228": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "V_HELICOPTER_005229": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "helicopter": 33
+   }
+  },
+  "V_HELICOPTER_006230": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "helicopter": 33
+   }
+  },
+  "V_HELICOPTER_007231": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_008232": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "helicopter": 34
+   }
+  },
+  "V_HELICOPTER_009233": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "helicopter": 39
+   }
+  },
+  "V_HELICOPTER_010234": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "V_HELICOPTER_011235": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_012236": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 44,
+   "boxes": {
+    "helicopter": 44
+   }
+  },
+  "V_HELICOPTER_013237": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 27,
+   "boxes": {
+    "helicopter": 27
+   }
+  },
+  "V_HELICOPTER_014238": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 42,
+   "boxes": {
+    "helicopter": 42
+   }
+  },
+  "V_HELICOPTER_015239": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 44,
+   "boxes": {
+    "helicopter": 44
+   }
+  },
+  "V_HELICOPTER_016240": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 36,
+   "boxes": {
+    "helicopter": 36
+   }
+  },
+  "V_HELICOPTER_017241": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "V_HELICOPTER_018242": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 25,
+   "boxes": {
+    "helicopter": 25
+   }
+  },
+  "V_HELICOPTER_019243": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "helicopter": 39
+   }
+  },
+  "V_HELICOPTER_020244": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 40,
+   "boxes": {
+    "helicopter": 40
+   }
+  },
+  "V_HELICOPTER_021245": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 28,
+   "boxes": {
+    "helicopter": 28
+   }
+  },
+  "V_HELICOPTER_022246": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_023247": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 30,
+   "boxes": {
+    "helicopter": 30
+   }
+  },
+  "V_HELICOPTER_024248": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 29,
+   "boxes": {
+    "helicopter": 29
+   }
+  },
+  "V_HELICOPTER_025249": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "helicopter": 34
+   }
+  },
+  "V_HELICOPTER_026250": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 37,
+   "boxes": {
+    "helicopter": 37
+   }
+  },
+  "V_HELICOPTER_027251": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "V_HELICOPTER_028252": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 44,
+   "boxes": {
+    "helicopter": 44
+   }
+  },
+  "V_HELICOPTER_029253": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 47,
+   "boxes": {
+    "helicopter": 47
+   }
+  },
+  "V_HELICOPTER_030254": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "helicopter": 33
+   }
+  },
+  "V_HELICOPTER_031255": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_032256": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 41,
+   "boxes": {
+    "helicopter": 41
+   }
+  },
+  "V_HELICOPTER_033257": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "helicopter": 39
+   }
+  },
+  "V_HELICOPTER_034258": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 45,
+   "boxes": {
+    "helicopter": 45
+   }
+  },
+  "V_HELICOPTER_035259": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "helicopter": 39
+   }
+  },
+  "V_HELICOPTER_036260": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 36,
+   "boxes": {
+    "helicopter": 36
+   }
+  },
+  "V_HELICOPTER_037261": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 37,
+   "boxes": {
+    "helicopter": 37
+   }
+  },
+  "V_HELICOPTER_038262": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "helicopter": 46
+   }
+  },
+  "V_HELICOPTER_039263": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_040264": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 42,
+   "boxes": {
+    "helicopter": 132
+   }
+  },
+  "V_HELICOPTER_041265": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 36,
+   "boxes": {
+    "helicopter": 36
+   }
+  },
+  "V_HELICOPTER_042266": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "helicopter": 33
+   }
+  },
+  "V_HELICOPTER_043267": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "helicopter": 34
+   }
+  },
+  "V_HELICOPTER_044268": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 48,
+   "boxes": {
+    "helicopter": 48
+   }
+  },
+  "V_HELICOPTER_045269": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 33,
+   "boxes": {
+    "helicopter": 33
+   }
+  },
+  "V_HELICOPTER_046270": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 40,
+   "boxes": {
+    "helicopter": 40
+   }
+  },
+  "V_HELICOPTER_047271": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 46,
+   "boxes": {
+    "helicopter": 46
+   }
+  },
+  "V_HELICOPTER_048272": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 39,
+   "boxes": {
+    "helicopter": 39
+   }
+  },
+  "V_HELICOPTER_049273": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "V_HELICOPTER_050274": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "V_HELICOPTER_051275": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 31,
+   "boxes": {
+    "helicopter": 31
+   }
+  },
+  "V_HELICOPTER_052276": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "V_HELICOPTER_053277": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 34,
+   "boxes": {
+    "helicopter": 34
+   }
+  },
+  "V_HELICOPTER_054278": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 44,
+   "boxes": {
+    "helicopter": 44
+   }
+  },
+  "V_HELICOPTER_055279": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 40,
+   "boxes": {
+    "helicopter": 40
+   }
+  },
+  "V_HELICOPTER_056280": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 41,
+   "boxes": {
+    "helicopter": 41
+   }
+  },
+  "V_HELICOPTER_057281": {
+   "split": "val",
+   "family": "halmstad_like",
+   "n_images": 36,
+   "boxes": {
+    "helicopter": 36
+   }
+  },
+  "V_HELICOPTER_058282": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 29,
+   "boxes": {
+    "helicopter": 29
+   }
+  },
+  "V_HELICOPTER_059283": {
+   "split": "train",
+   "family": "halmstad_like",
+   "n_images": 30,
+   "boxes": {
+    "helicopter": 30
+   }
+  },
+  "V_HELICOPTER_060284": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 55,
+   "boxes": {
+    "helicopter": 55
+   }
+  },
+  "V_HELICOPTER_061285": {
+   "split": "test",
+   "family": "halmstad_like",
+   "n_images": 35,
+   "boxes": {
+    "helicopter": 35
+   }
+  },
+  "a-n-v-e-s-h-aeVUUYeGNU4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "a-n-v-e-s-h-rd8B8BZoeP4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "abdelrahman-ismail-7QjNtkz3wLU-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "abhinav-srivastava-5AN8jA9mdHI-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "aboodi-vesakaran-4WY3Mhqj9GA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "aboodi-vesakaran-75c4xWD4C2U-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "aboodi-vesakaran-KNNVAgqQH8A-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "aboodi-vesakaran-SgGz1puoZ0I-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "aboodi-vesakaran-VxqPxrw41Ds-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "aboodi-vesakaran-Ze0xikhU-zs-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "adam-cai-EfG0H9J_1hc-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "adam-cai-z2GtL0skuSk-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "aditya-chinchure-k3nL4i29-zc-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "adrian-n-mJQaPTasfMs-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "agnieszka-kowalczyk-mls1MRQ4jis-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "akhil-shrestha-MhX1K5SW6tM-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 77
+   }
+  },
+  "alex-k-w_uqao7LilM-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "ali-maah-ffckdX_VkpQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "alistair-dent-HZAcR-tDSCI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "andi-wieser-87gvlTGgJbY-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "andrea-gm-O15oyOeBfzw-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "andrew-kamyab-jK1egK8KvLQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "anna-sullivan-wWvBhKE7I5o-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 112
+   }
+  },
+  "ariv-gupta-qLCIMMikIcw-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "arthur-de-almeida-wrBdTpQRmzM-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "artur-matosyan-NYqiPYRj3J8-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "artur-voznenko-TYo8M_hg5uo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "arusfly-W2CrIFEquUQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "atti-eldfjall-wOdWlQZ5mHk-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "benjamin-ashton-l2LDoTpc4lI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "botto-ph-TNVgPKFTFdo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "bradley-dunn-B7ap1p6hxUo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "brian-asare-91NYyecWlHA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 3
+   }
+  },
+  "bryan-hanson-ETuJi4O4gxo-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "bryan-walker-1OKxcIlmnms-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "chandana-sharma-4VIkcF-sRPI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "charlie-hammond-jZhdoXESBdo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "charlota-blunarova-DsrxeVRyEGA-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "clark-wilson-dtQL0L1hUtI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 70
+   }
+  },
+  "claudette-bleijenberg-pdlRSVrNdtQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 70
+   }
+  },
+  "clement-remond-ACu0-Q38rXY-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "clement-remond-QtlGVz9_fhg-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "clement-remond-n5hr-myI-Zo-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "cristina-gottardi-UFRMc7o9Ci8-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 244
+   }
+  },
+  "daniel-hodgkins-Nfi6FFF1rOg-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "darran-shen-rvwQTa1OCaA-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "david-dvoracek-Wqpux25tZ64-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "des-recits-YkYSChy5RU4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "devin-avery-61qsu_-wzr4-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "devin-avery-QmlBsDghkjI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "dibbendu-koley-jX43jtNCg8M-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "diogo-fagundes-axFC1Rc_k2o-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "eder-pozo-perez-ymqeugh2Ns8-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "elisa-stone-iwQ7RUYe7us-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "emery-meyer-e9I6xaZc7PI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 11
+   }
+  },
+  "emma-harrisova-z0asNtY2bvc-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "engin-akyurt-CCPqqdYXa8I-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "engin-akyurt-YLDAyu56yLs-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 9
+   }
+  },
+  "engin-akyurt-oloiMm4nPCQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "engin-yapici-IjfcX-3S_qo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "eve-liu-RYEZAnpxZl8-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "evgeniy-dronov-HIkN825rJgU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "fey-marin-162jywdwqwA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "francesco-califano-lsDljFc-8BA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "francesco-califano-znK9lKWubZY-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "francesco-tommasini-t1QiyH1OODM-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "francesco-ungaro-77mYHhbTUVA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "fredrik-solli-wandem-vkvuSqAah80-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "ga-8bJSFRvod3g-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "geoff-brooks-6IEQbHTWlEQ-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "gerardo-alcolea-v4LHsC1VucQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "geronimo-giqueaux-TV85R7p1UXU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 54
+   }
+  },
+  "giorgio-trovato-XBt0ucY6_-E-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "glyn-lewis-pn1Oan_KQ4g-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 11
+   }
+  },
+  "goashape-N69X0-fFFo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "goudza-dr4HzjHEipg-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 6
+   }
+  },
+  "gribgrab-XWCC-VltmPs-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "gul-ergin-CUiYn539xJw-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "gustavo-zambelli-YIXSRvvgIZc-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "harshil-gudka-RPYW5QTBqYY-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "humberto-arellano-FjZGnAhsTrQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "ibrahim-rifath-96FMpD-yqH4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "ilnur-kalimullin-ghfV4dx0oTA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "ines-gemein-T_cj3r4Nnlk-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "jace-afsoon-phXWxfjyUZ4-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "jahz-gonzalez-X68YB2dCPuw-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "jake-nackos-2J66reQ7a0c-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "jake-nackos-lwNjMnTw5Y4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "james-lee-8WFnEehJWso-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "james-wainscoat-wNy2dzGM6kU-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "jan-antonin-kolar-F6h65Bd0haI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "janko-ferlic-Ij1TpYBMTIg-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "jasinthan-yoganathan-9exeLsj-cR8-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "jason-pischke-ue1B2EKlepI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "jolan-wathelet-1R-rghPHFRs-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "josh-withers-6spAc8TRDy8-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "joshua-j-cotten-LueTu6UMsCI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "julian-hochgesang-djB_vzctyLg-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "karl-callwood-Mjbcfcfx5Ks-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "kasturi-roy-a1LVsvM_zuE-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "kiko-camaclang-fO4MmLQrf1w-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "kyle-austin-ibz214Mw2pY-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "laszlo-glatz-0eEJfYiQZX8-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "laszlo-glatz-KzHEefAlF9Y-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "laszlo-glatz-O5Rlvfjbzu0-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "lenstravelier-vVRVt2e1gS4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "ler-zeng-2fQS4D_bum4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "levi-lei-5LIjOXs1g8s-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "liubov-ilchuk-SpmStSGqtYE-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 38
+   }
+  },
+  "m-zonderling-koQ1__zS8LU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "mackenzie-martin-SmxB-jrPdSs-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "maja-novak-aFrDNzUEXrI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "manon-riou-67ik_FZhfVs-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "manuel-nobauer-NY_8VWxqE7g-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "marco-boldrin-CxQ6LwDvI4A-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "mariana-marques-UjzKfxXCUI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "martin-wettstein-Dr8y5AJ5WEs-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "matej-rieciciar-3bj8X2NiE64-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "mathew-schwartz-5uYxshfZzwc-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "mathias-pade-6Q7xJ5PhBPE-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "matija-mestrovic-HA95XSi1pY0-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "matthew-fournier-_OOtK2orf5Q-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "megha-ajith-WRST5Pops3E-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "mia-nelson-Zz1bn9a74Wc-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 6
+   }
+  },
+  "michael-lammli-L-FNmg1SK3Q-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "mirco-wenzel-zru44sM9RM8-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "mohamed-rishfaan-SiIKYn7uZdo-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "moorland1997-Fczz4uVRog8-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "naomi-tamar-0rwv0RfnsxQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "nathan-dumlao-UDCwbaKhPCQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 49
+   }
+  },
+  "neonbrand-4UXTf7GgsyE-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "neonbrand-fO9Bb-kAvak-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "nico-meier-YQowAT4WV5w-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "paolo-chiabrando-WAVQhsjXa_E-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-10906153": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "pexels-6777896": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 3
+   }
+  },
+  "pexels-8745225": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-8891050": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-ahmet-polat-9288942": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-akshay-patil-9245364": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-alesia-kozik-6716056": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "pexels-alexey-komissarov-9137425": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-ali-arapoglu-2752878": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-alice-castro-9408600": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-alice-castro-9408603": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-amy-chung-672802": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-andrea-zanenga-6120654": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-anon-756017": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 4
+   }
+  },
+  "pexels-bayram-er-9628659": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-berkan-kucukgul-8026911": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-berke-arakli-8355002": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 91
+   }
+  },
+  "pexels-bhumik-photography-8017840": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 70
+   }
+  },
+  "pexels-blue-arauz-10053153": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-1098884": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-1098886": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-1098888": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-2881236": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-3602693": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-4196957": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-4266389": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-brett-sayles-4374000": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-brett-sayles-6850336": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-brett-sayles-7687129": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "pexels-brian-jiz-9858670": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "pexels-brian-jiz-9858673": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 49
+   }
+  },
+  "pexels-carlos-moral-reis-8042484": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-carmit-shalev-laifer-10358344": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 3
+   }
+  },
+  "pexels-castorly-stock-3768345": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-cesar-coni-8251286": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-cesar-fonseca-10776838": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-chris-clark-5621448": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-chris-f-6356880": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-christian-nielebock-3664537": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-cihat-ozsaray-4212858": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-cottonbro-4881621": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-cottonbro-4972839": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-cottonbro-5465248": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-daniel-mingook-kim-2868871": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "pexels-daria-shevtsova-6479673": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 6
+   }
+  },
+  "pexels-dariusz-grosa-1076991": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-david-dibert-635503": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-david-selbert-7516979": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-david-yu-3124958": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-david-yu-3888301": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-dids-4941920": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-dids-5539157": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-dids-5908446": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-dids-5908453": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-dids-5908454": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-dids-7239276": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-eberhard-grossgasteiger-1612371": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-ece-efe-9786324": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 12
+   }
+  },
+  "pexels-ekaterina-8882273": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-ekaterina-belinskaya-4671910": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-ellie-burgin-7203389": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 4
+   }
+  },
+  "pexels-emad-dalwen-4653625": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 63
+   }
+  },
+  "pexels-enes-tekesin-4036312": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 4
+   }
+  },
+  "pexels-engin-akyurt-1435849": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 40
+   }
+  },
+  "pexels-engin-akyurt-1457786": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "pexels-engin-akyurt-1586330": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-engin-akyurt-2036695": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-erik-karits-4219685": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-erik-mclean-4792793": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-esra-afsar-10599510": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-esra-afsar-10611113": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "pexels-esteban-amaro-4747925": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 133
+   }
+  },
+  "pexels-eva-elijas-5766434": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-eva-elijas-5949792": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "pexels-eva-elijas-6073904": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-eva-elijas-6419376": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-eva-elijas-6419670": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-eva-elijas-6419854": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-fahad-alani-1721675": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 56
+   }
+  },
+  "pexels-fatih-turan-10027612": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 49
+   }
+  },
+  "pexels-fatih-turan-9435389": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-ferran-perez-4124989": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-francesco-ungaro-4715754": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-francesco-ungaro-4924199": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-franco-molina-2283134": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-frans-van-heerden-632421": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-free-nature-stock-167830": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-gamze-nur-10864194": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 6
+   }
+  },
+  "pexels-gantas-vaiciulenas-4133338": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "pexels-hakan-tahmaz-2612045": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 63
+   }
+  },
+  "pexels-harun-guclu-10176997": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-hemin-suthar-6704111": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-hilary-halliwell-5193717": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-jakub-sadowski-8771052": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-jakub-sadowski-8771054": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-jess-bailey-designs-929773": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 2,
+   "boxes": {
+    "bird": 6
+   }
+  },
+  "pexels-jess-loiterton-4322401": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 3
+   }
+  },
+  "pexels-jiawei-cui-2344865": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-jimmy-ramirez-7557049": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-joao-jesus-875858": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-johannes-plenio-1136459": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-julia-volk-5877916": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-kate-trifo-3835301": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "pexels-kathleen-lamb-4609236": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-kindel-media-7863126": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 91
+   }
+  },
+  "pexels-kindel-media-7863127": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 95
+   }
+  },
+  "pexels-kindel-media-7863129": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 84
+   }
+  },
+  "pexels-kindel-media-7863130": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 18
+   }
+  },
+  "pexels-kindel-media-7863143": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 104
+   }
+  },
+  "pexels-kseniya-kopna-7723312": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-landiva-weber-11041221": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-lelani-badenhorst-6790317": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-lena-shekhovtsova-9990942": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-leonid-danilov-10883294": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-lisa-fotios-1921336": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 5
+   }
+  },
+  "pexels-luis-zheji-2184212": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 14,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-lukas-296344": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-magda-ehlers-787746": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-manideep-karne-1553463": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-marcos-gabriel-moreira-7899785": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "pexels-martin-lopez-2314308": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matheus-bertelli-4558367": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matheus-bertelli-4558378": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matheus-bertelli-4558379": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-matheus-bertelli-4558381": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matheus-bertelli-4558550": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matheus-bertelli-4558702": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-matheus-bertelli-4558708": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matheus-bertelli-4558719": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-matheus-bertelli-799494": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-mathias-pr-reding-4393961": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-mathias-pr-reding-4393974": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-mathias-pr-reding-5331897": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-matt-hardy-2567957": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 4
+   }
+  },
+  "pexels-matthis-2351081": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-max-ravier-8540878": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-mohamed-abdelsadig-2341862": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-morgan-whitney-891096": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-mumtahina-tanni-7008937": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "pexels-nadine-giza-7057545": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 119
+   }
+  },
+  "pexels-nandkumar-patel-2566791": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-naresh-babu-8455049": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-naresh-babu-8514074": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-nur-7841825": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "pexels-ofir-eliav-7952775": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-olenka-sergienko-3883860": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-omar-ramadan-9673903": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-petr-ganaj-4129953": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-phil-desforges-7822707": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-phil-mitchell-10825953": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-pixabay-207237": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-pixabay-53155": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-pixabay-532548": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-pixabay-55817": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-pixabay-62678": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "pexels-pixabay-65646": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-pixabay-69949": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 56
+   }
+  },
+  "pexels-radovan-zierik-5732150": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-rahmi-aksoz-7826875": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-rajukhan-pathan-6401270": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 8
+   }
+  },
+  "pexels-rajukhan-pathan-6453158": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-rob-slavenburg-634643": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 154
+   }
+  },
+  "pexels-rodnae-productions-8438005": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "pexels-rodnae-productions-8438008": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-rodnae-productions-8438009": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-rodnae-productions-8438014": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-rodnae-productions-8438017": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-rodnae-productions-8438018": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-roman-odintsov-5336404": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "pexels-roman-odintsov-5855934": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-roman-odintsov-5855935": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "pexels-roman-odintsov-5855936": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-roman-odintsov-6332407": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-rudolf-kirchner-831076": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-rui-chaves-1632037": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-ruvim-miksanskiy-1526894": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-samrat-maharjan-897719": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-sanndy-anghan-10304816": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-sazi-akdeniz-8740629": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-sikes-photos-11096841": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-simon-berger-10361600": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "pexels-sindre-strom-1106416": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-skitterphoto-60249": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-skitterphoto-633892": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-skyler-ewing-5455755": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-skyler-ewing-5562780": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-sonya-borovaya-8667488": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-sudheer-reddy-8224855": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "pexels-suzy-hazelwood-5895319": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-taryn-elliott-5614628": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-taryn-elliott-9206075": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-tatiana-2147454": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-tejas-prajapati-797917": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-tholaal-mohamed-7832680": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-tim-mossholder-3213357": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-tobias-bjorkli-2230446": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 8,
+   "boxes": {
+    "bird": 16
+   }
+  },
+  "pexels-tom-cordner-1423684": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-torsten-dettlaff-70913": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-uncoated-60086": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-upendra-chahar-8011045": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 77
+   }
+  },
+  "pexels-valeriia-miller-3798098": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 21
+   }
+  },
+  "pexels-vilnis-husko-11106590": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-vilnis-husko-11106593": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "pexels-vilnis-husko-11106594": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 5
+   }
+  },
+  "pexels-vlad-papst-9137537": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "pexels-vladimir-srajber-7018003": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 2
+   }
+  },
+  "pexels-wendy-wei-3000260": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 56
+   }
+  },
+  "pexels-xbx-9960983": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "pexels-yaroslava-borz-10049788": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "pexels-yonaldi-malin-basa-8565964": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "philippe-oursel-i_5KLZJh3h4-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "phillip-flores-AziIlwfY6aA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "photo-sung-sakNzMKvkxY-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "rachel-mcdermott-D17j_v2EDb0-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "rafael-garcin-6uEPRczk15s-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 49
+   }
+  },
+  "rahmadiyono-widodo-tVxCAWlJjlU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 4
+   }
+  },
+  "ray-hennessy-iJLKLJzT1A4-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "richard-lee-FixxdTqC8zg-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 49
+   }
+  },
+  "rinke-dohmen-CSupnTL9dzk-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "robbie-palmer-Jz8nyKm-Yu0-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "robin-spielmann-SYg338TVY4A-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 35
+   }
+  },
+  "sandip-kalal-oUXOURQzxGA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "sanni-sahil-zIh6GFr1o1M-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "santiago-lacarta-vkALZ1hDBic-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "santtu-perkio-XvioeBspBN0-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "sara-bach-ddZDAeXiZ4g-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "satyam-kapoor-B3vK67j_LXw-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "saurav-mahto-ijWb7URJQyo-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 4
+   }
+  },
+  "scott-evans-N4nm8sIw_L0-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "scott-serhat-duygun-o_9w42jsPs4-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "sebastian-herrmann-_ayNREDad1c-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "shay-cohen-AYMgXGXEZ6A-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 70
+   }
+  },
+  "silas-baisch-Mz0CNpfh7_M-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "simon-berger-ETaQWqsDkBk-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "simon-lee-1PUnz5GqXkk-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "siyan-ren-H2f9mcHVl2E-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "sun-hx-7FJhGkbRFZ0-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "tali-despins-HLwWOmGSdfI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "thanos-papazoglou-RJFwx0GWghY-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "theodor-vasile-eiXY3D5wf5c-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "thomas-kinto-ILK3HodMSVk-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "tim-hufner-MqWeiOCd6ms-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 105
+   }
+  },
+  "tomas-hertogh-BMomNo-gInI-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "traverse-davies-SX4FtxyidXU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "tri-wisnu-hadi-CsHsvAei-cU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 28
+   }
+  },
+  "vidar-nordli-mathisen-KSHk3-HbKSE-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "vidar-nordli-mathisen-bWl4Ggr4zpA-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "viktor-talashuk-peRBYv33AMM-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "vincent-van-zalinge-TtEqhAqy_GE-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "weston-mackinnon-wjjo1gHHXH0-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "willy-wong-CBSxOCWXwzA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 42
+   }
+  },
+  "wolfgang-hasselmann-2NoBR2S_NrA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "wolfgang-hasselmann-5Lq4STgc9y8-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "wolfgang-hasselmann-ETkClfFtpLw-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "wolfgang-hasselmann-YnKH6-mmANo-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "wolfgang-hasselmann-ZQrbgtS8O9A-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "wolfgang-hasselmann-_Byzbkdg8OI-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "wolfgang-hasselmann-h6kS9NPM5X8-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "wolfgang-hasselmann-sfgOzpNjB6g-unsplash": {
+   "split": "val",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  },
+  "yael-gonzalez-Lk6WffbohVQ-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "yogesh-pedamkar-9xgCdYZ2aTU-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 1,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "yt-09QP5xQhqD0": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 111,
+   "boxes": {
+    "helicopter": 111
+   }
+  },
+  "yt-0BFf4YWpzHM": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 602,
+   "boxes": {
+    "airplane": 605
+   }
+  },
+  "yt-0Wd7ZhGSkRo": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 15,
+   "boxes": {
+    "drone": 15
+   }
+  },
+  "yt-5KOIhxSH7lw": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 675,
+   "boxes": {
+    "airplane": 96,
+    "helicopter": 603
+   }
+  },
+  "yt-5eq0auuni1g": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 58,
+   "boxes": {
+    "bird": 58
+   }
+  },
+  "yt-7huquZeqPKk": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 40,
+   "boxes": {
+    "helicopter": 101
+   }
+  },
+  "yt-89wsWEa1nJU": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 358,
+   "boxes": {
+    "airplane": 1,
+    "helicopter": 960
+   }
+  },
+  "yt-8SKDbTxZwl0": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 22,
+   "boxes": {
+    "helicopter": 22
+   }
+  },
+  "yt-8w3hfMOQo34": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 210,
+   "boxes": {
+    "airplane": 2,
+    "helicopter": 213
+   }
+  },
+  "yt-9XNkOEdAvbo": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 480,
+   "boxes": {
+    "airplane": 480
+   }
+  },
+  "yt-CwqG3k5FKFU": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 64,
+   "boxes": {
+    "drone": 190
+   }
+  },
+  "yt-DHnviIET3Uk": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 49,
+   "boxes": {
+    "bird": 297,
+    "helicopter": 1
+   }
+  },
+  "yt-FA7tylomWQg": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 90,
+   "boxes": {
+    "bird": 90
+   }
+  },
+  "yt-G5l18EmWgdk": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 78,
+   "boxes": {
+    "helicopter": 78
+   }
+  },
+  "yt-GN4oVZxDOOw": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 120,
+   "boxes": {
+    "helicopter": 120
+   }
+  },
+  "yt-GP8TaY4rgPw": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 27,
+   "boxes": {
+    "airplane": 27
+   }
+  },
+  "yt-HPJzQpwqZ4s": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 1,
+   "boxes": {
+    "bird": 1
+   }
+  },
+  "yt-HPsRKk_iYys": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 32,
+   "boxes": {
+    "drone": 32
+   }
+  },
+  "yt-K2kVdKb8gco": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 159,
+   "boxes": {
+    "bird": 378
+   }
+  },
+  "yt-L840nZvIQ3E": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 19,
+   "boxes": {
+    "helicopter": 19
+   }
+  },
+  "yt-Np93N_oHT-8": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 1,
+   "boxes": {
+    "bird": 36
+   }
+  },
+  "yt-O_v2XE4CbCQ": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 79,
+   "boxes": {
+    "bird": 86
+   }
+  },
+  "yt-Ov1O5AzpMB0": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 15,
+   "boxes": {
+    "drone": 260
+   }
+  },
+  "yt-Qzh6eLILW_s": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 29,
+   "boxes": {
+    "airplane": 29
+   }
+  },
+  "yt-RPLOJyjeP9g": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 71,
+   "boxes": {
+    "airplane": 55,
+    "helicopter": 18
+   }
+  },
+  "yt-RplQS6Y7qJA": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 52,
+   "boxes": {
+    "airplane": 12,
+    "bird": 2,
+    "helicopter": 172
+   }
+  },
+  "yt-SET4h4qtHMA": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 49,
+   "boxes": {
+    "airplane": 49
+   }
+  },
+  "yt-Sm87F_SF9kg": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 216,
+   "boxes": {
+    "bird": 5,
+    "drone": 234
+   }
+  },
+  "yt-Sxllj6Q8kis": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 16,
+   "boxes": {
+    "bird": 79
+   }
+  },
+  "yt-UZ9oqprZ7tE": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 180,
+   "boxes": {
+    "helicopter": 180
+   }
+  },
+  "yt-Urauz3XF1II": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 32,
+   "boxes": {
+    "airplane": 32
+   }
+  },
+  "yt-V4TZcEtB5U4": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 224,
+   "boxes": {
+    "airplane": 224
+   }
+  },
+  "yt-VI-NYlw2EXo": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 36,
+   "boxes": {
+    "helicopter": 36
+   }
+  },
+  "yt-WqLL0-xBF8g": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 729,
+   "boxes": {
+    "airplane": 730
+   }
+  },
+  "yt-XHnupCDM2A": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 328,
+   "boxes": {
+    "airplane": 11,
+    "helicopter": 352
+   }
+  },
+  "yt-XUbwmtjSQ2k": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 30,
+   "boxes": {
+    "drone": 30
+   }
+  },
+  "yt-Y4jvy5q_PXg": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 13,
+   "boxes": {
+    "drone": 51
+   }
+  },
+  "yt-ZSUytGRHdXQ": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 67,
+   "boxes": {
+    "bird": 67
+   }
+  },
+  "yt-Zr6c2cABRZI": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 61,
+   "boxes": {
+    "airplane": 11,
+    "bird": 1,
+    "helicopter": 49
+   }
+  },
+  "yt-_njkyvZ5Bz4": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 57,
+   "boxes": {
+    "airplane": 136,
+    "drone": 9,
+    "helicopter": 39
+   }
+  },
+  "yt-_xpX0X8Ie84": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 32,
+   "boxes": {
+    "helicopter": 32
+   }
+  },
+  "yt-aEpAALj4Cw4": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 40,
+   "boxes": {
+    "bird": 40
+   }
+  },
+  "yt-bwGKBfCw0kc": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 146,
+   "boxes": {
+    "airplane": 146
+   }
+  },
+  "yt-cDIM2IhFnHU": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 10,
+   "boxes": {
+    "helicopter": 28
+   }
+  },
+  "yt-cL9ZDp-SK3E": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 38,
+   "boxes": {
+    "helicopter": 38
+   }
+  },
+  "yt-eKSZtbSEmwg": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 70,
+   "boxes": {
+    "bird": 390
+   }
+  },
+  "yt-false": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 64,
+   "boxes": {
+    "airplane": 11,
+    "bird": 46,
+    "drone": 7
+   }
+  },
+  "yt-hSCB8z2_o00": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 200,
+   "boxes": {
+    "airplane": 219
+   }
+  },
+  "yt-iOtLHadUyis": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 201,
+   "boxes": {
+    "helicopter": 659
+   }
+  },
+  "yt-i_lbpNjx0CI": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 163,
+   "boxes": {
+    "airplane": 310
+   }
+  },
+  "yt-nL_ZU6LZnAc": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 271,
+   "boxes": {
+    "airplane": 295
+   }
+  },
+  "yt-nVpFkgKwNhg": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 19,
+   "boxes": {
+    "drone": 19
+   }
+  },
+  "yt-nu7Q2ICBISs": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 120,
+   "boxes": {
+    "airplane": 1,
+    "helicopter": 130
+   }
+  },
+  "yt-p3D6KUgZ1ns": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 144,
+   "boxes": {
+    "helicopter": 281
+   }
+  },
+  "yt-qTVAsHvkIZE": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 164,
+   "boxes": {
+    "airplane": 20,
+    "helicopter": 162
+   }
+  },
+  "yt-sdq-6gAdNtE": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 205,
+   "boxes": {
+    "bird": 208
+   }
+  },
+  "yt-t2SZawBVSrQ": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 82,
+   "boxes": {
+    "airplane": 82
+   }
+  },
+  "yt-uq15Whp8pDY": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 102,
+   "boxes": {
+    "bird": 136
+   }
+  },
+  "yt-vB1rz9EBhP8": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 189,
+   "boxes": {
+    "airplane": 8,
+    "helicopter": 189
+   }
+  },
+  "yt-vpQEQ81cfoA": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 831,
+   "boxes": {
+    "airplane": 1954,
+    "bird": 1
+   }
+  },
+  "yt-wZVbPe5HVvg": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 123,
+   "boxes": {
+    "bird": 242
+   }
+  },
+  "yt-wto6hvycqU8": {
+   "split": "test",
+   "family": "youtube8m",
+   "n_images": 128,
+   "boxes": {
+    "helicopter": 128
+   }
+  },
+  "yt-xckm6y5lAM4": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 100,
+   "boxes": {
+    "helicopter": 100
+   }
+  },
+  "yt-yYCWG5RrinY": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 21,
+   "boxes": {
+    "airplane": 1,
+    "drone": 20
+   }
+  },
+  "yt-ywf2fmnNIgw": {
+   "split": "val",
+   "family": "youtube8m",
+   "n_images": 386,
+   "boxes": {
+    "airplane": 1159,
+    "bird": 5,
+    "helicopter": 681
+   }
+  },
+  "yt-zaL4gZiUlYo": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 24,
+   "boxes": {
+    "helicopter": 24
+   }
+  },
+  "yt-zkAFUazoFbM": {
+   "split": "train",
+   "family": "youtube8m",
+   "n_images": 220,
+   "boxes": {
+    "airplane": 220
+   }
+  },
+  "yukari-harada-hm2bxLglQRA-unsplash": {
+   "split": "test",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "zach-key-8jGk4a0CrvM-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 7
+   }
+  },
+  "zdenek-machacek-lf0_ZqMI0ZA-unsplash": {
+   "split": "train",
+   "family": "stock_photo",
+   "n_images": 7,
+   "boxes": {
+    "bird": 14
+   }
+  }
+ }
+}
