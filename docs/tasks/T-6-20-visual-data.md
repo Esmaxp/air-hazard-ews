@@ -36,11 +36,32 @@ crops can be cut the same way as Halmstad.
    - whether the scenes are sky / air-to-air / ground-to-air;
    - a recommendation.
 
-   Candidates to check include (do not assume any of them is suitable or open):
-   - Open Images V7 subsets (Bird, Airplane, Helicopter; check for any drone/UAV class);
-   - Amazon Airborne Object Tracking (AOT);
-   - drone-vs-bird datasets (check access terms);
-   - any other dataset you find.
+   Candidates, in the lead's priority order (2026-12-01 web search; **licences were read only in
+   search-result snippets, none verified on the page — verifying them is your job**, CLAUDE.md rule 8):
+
+   1. **AOD-4** — Mendeley Data DOI 10.17632/cd5z895tr2.1 (v1, 2024-06-11), 22,516 images / 31,600 boxes,
+      exactly our four classes (airplane, helicopter, drone, bird). Companion Data in Brief paper is
+      CC BY 4.0; the Mendeley record's own licence field was blank in the snippet. **Caution:** the paper
+      says it was compiled from YouTube-8M, Anti-UAV and a Roboflow dataset, so the upstream rights of the
+      images may be unclear — record that explicitly, the way `halmstad_drone.md` records its YouTube
+      caveat.
+   2. **MBAOD** — Mendeley Data DOI 10.17632/zfc8hndczp.1, C-MBAOD 35,106 clean images, six classes
+      (airplane, bird, helicopter, kite, parachute, UAV). Use only the **clean** version and only the four
+      classes we map; the WA-MBAOD variant adds synthetic adverse-weather images, which are a smoke test
+      only (CLAUDE.md), never training data.
+   3. **Amazon Airborne Object Tracking** — https://registry.opendata.aws/airborne-object-tracking/,
+      listed CDLA-Permissive-1.0 (the cleanest licence of the three). Full training set ~13 TB, so only a
+      small subset is in scope; check whether its classes and its very small, air-to-air targets are
+      useful for us at all before downloading anything.
+   4. Lower priority, only if the above fail: Open Images V7 (annotations CC BY 4.0, images CC BY 2.0 with
+      per-image verification), Roboflow Universe sets (user uploads, upstream rights unclear),
+      Drone-vs-Bird challenge data (no licence or official download page found).
+   The goal is a training set that is **diverse**, not merely larger: several cameras, ranges, lighting
+   conditions and sky backgrounds, and in particular dark bird silhouettes against bright sky, which
+   Halmstad does not contain. Report per-class counts so the lead can judge the class balance before
+   retraining (Halmstad training counts today: airplane 1,247, bird 1,309, drone 2,608, helicopter 1,353,
+   background 6,287).
+
 2. For the **best one or two verified, openly licensed** candidates:
    - download a subset of at most ~5 GB into `data/visual_extra/<name>/` (gitignored);
    - record URL, date, version, licence and checksum in a new data card;
