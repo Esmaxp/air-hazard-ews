@@ -22,3 +22,4 @@
 | Video #18 (9011099) | https://www.pexels.com/video/9011099/ | Pexels License | Kindel Media | docs/data_cards/video_set.md |
 | Video #19 (4562019) | https://www.pexels.com/video/4562019/ | Pexels License | Maksim Goncharenok | docs/data_cards/video_set.md |
 | Video #20 (15322657) | https://www.pexels.com/video/15322657/ | Pexels License | Matthias Groeneveld | docs/data_cards/video_set.md |
+| Halmstad drone-detection dataset v1.0.0 (visible videos; not committed) | https://doi.org/10.5281/zenodo.5500576 (GitHub DroneDetectionThesis/Drone-detection-dataset, tag v1.0.0) | CC0-1.0 per the `LICENSE` in the archive and the GitHub repo; Zenodo licence field says "Other (Open)" (discrepancy noted). 49 visible videos are marked as taken from a YouTube channel; upstream rights unverified | Svanström, Englund, Alonso-Fernández (Halmstad University); cite thesis or ICPR 2020 paper | docs/data_cards/halmstad_drone.md |
