@@ -15,13 +15,11 @@ exp:
 	@exit 1
 
 demo:
-	@echo "make demo: not implemented yet (Step 1 mini demo, Step 4 live)"
-	@exit 1
+	uv run python -m uvicorn airews.stream.app:app --host 127.0.0.1 --port 8000 --reload
 
 web:
-	@echo "make web: not implemented yet (Step 1)"
-	@exit 1
+	@echo "Open http://127.0.0.1:8000 in your browser after running 'make demo'"
 
 video:
-	@echo "make video: not implemented yet (Step 5, VIDEO=$(VIDEO))"
-	@exit 1
+	@test -n "$(VIDEO)" || (echo "usage: make video VIDEO=path/to/video.mp4" && exit 1)
+	uv run python -m uvicorn airews.stream.app:app --host 127.0.0.1 --port 8000

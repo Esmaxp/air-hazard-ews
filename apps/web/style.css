@@ -1,0 +1,116 @@
+/* Plain CSS, no framework, no CDN (bundled locally per the demo-web knowledge pack). */
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 1rem;
+  background: #111;
+  color: #eee;
+}
+
+header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.mode-label {
+  font-weight: bold;
+  color: #ffd166;
+}
+
+#source-labels p {
+  margin: 0.1rem 0;
+  font-size: 0.85rem;
+  color: #9ad1ff;
+}
+
+#controls label {
+  display: block;
+  margin: 0.4rem 0;
+}
+
+#controls input[type="text"],
+#controls input[type="number"] {
+  margin-left: 0.5rem;
+}
+
+#status {
+  font-style: italic;
+}
+
+#panels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.panel {
+  border: 1px solid #444;
+  padding: 0.5rem;
+  background: #1a1a1a;
+}
+
+.canvas-wrap {
+  position: relative;
+}
+
+#video-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+canvas {
+  background: #000;
+  max-width: 100%;
+}
+
+.stage-switcher button {
+  margin-right: 0.25rem;
+}
+
+.stage-switcher button.active {
+  background: #3b6fa0;
+  color: #fff;
+}
+
+.stage-status {
+  font-size: 0.8rem;
+  color: #999;
+}
+
+#alert-panel,
+#assumptions {
+  margin-top: 1rem;
+  border: 1px solid #444;
+  padding: 0.5rem;
+  background: #1a1a1a;
+}
+
+.alert-row {
+  padding: 0.3rem;
+  margin: 0.2rem 0;
+  border-radius: 4px;
+}
+
+.tier-advisory {
+  background: #2d4a86;
+}
+
+.tier-caution {
+  background: #8a6d1f;
+}
+
+.tier-warning {
+  background: #8a1f1f;
+}
+
+.tier-none {
+  background: #2a2a2a;
+  color: #888;
+}
+
+#assumptions-text {
+  font-size: 0.85rem;
+  color: #ccc;
+  white-space: pre-wrap;
+}

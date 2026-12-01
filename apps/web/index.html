@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>airews - fused video + radar demo</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>airews - fused video + radar demo (local only)</h1>
+  <p class="mode-label" id="mode-label-fallback">trajectory from video, radar simulated</p>
+  <div id="source-labels"></div>
+</header>
+
+<main>
+  <section id="controls">
+    <label>Local video path (read on the server at stream time; never uploaded, cached or committed - ADR-001 Section 4.4)
+      <input id="video-path" type="text" placeholder="C:\path\to\video.mp4 or /path/to/video.mp4" size="60" />
+    </label>
+    <button id="btn-preview" type="button">Load preview</button>
+
+    <fieldset id="zone-controls" disabled>
+      <legend>Protected zone (click the video panel to add points, double-click to close)</legend>
+      <button id="btn-clear-zone" type="button">Clear zone</button>
+      <span id="zone-status">0 points</span>
+    </fieldset>
+
+    <label>Max stream fps <input id="max-fps" type="number" value="15" min="1" max="60" /></label>
+    <label>Seed <input id="seed" type="number" value="0" min="0" /></label>
+    <label><input id="record-enable" type="checkbox" /> Record MP4 backup to
+      <input id="record-path" type="text" placeholder="apps/web/recordings/session.mp4" disabled size="40" />
+    </label>
+    <label><input id="realtime-enable" type="checkbox" checked /> Real-time pacing</label>
+
+    <button id="btn-start" type="button" disabled>Start stream</button>
+    <button id="btn-stop" type="button" disabled>Stop</button>
+    <p id="status">idle</p>
+  </section>
+
+  <section id="panels">
+    <div class="panel" id="video-panel-wrap">
+      <h2>Video panel - image-plane fallback</h2>
+      <div class="canvas-wrap">
+        <canvas id="video-canvas" width="640" height="480"></canvas>
+        <canvas id="video-overlay" width="640" height="480"></canvas>
+      </div>
+      <div class="stage-switcher" data-chain="video">
+        <span>Video stages:</span>
+        <button type="button" data-stage="gray">gray</button>
+        <button type="button" data-stage="fg_mask">fg mask</button>
+        <button type="button" data-stage="otsu">Otsu binary</button>
+        <button type="button" data-stage="opened">opened</button>
+        <button type="button" data-stage="closed">closed</button>
+        <button type="button" data-stage="labels">labelled</button>
+      </div>
+      <p class="stage-status" id="video-stage-status"></p>
+    </div>
+
+    <div class="panel" id="radar-panel-wrap">
+      <h2>Radar panel - simulated from the video trajectory (primary alert source)</h2>
+      <div class="canvas-wrap">
+        <canvas id="radar-canvas" width="480" height="240"></canvas>
+      </div>
+      <div class="stage-switcher" data-chain="radar">
+        <span>Radar stages:</span>
+        <button type="button" data-stage="raw">raw</button>
+        <button type="button" data-stage="cfar_mask">CFAR mask</button>
+        <button type="button" data-stage="opened">opened</button>
+        <button type="button" data-stage="closed">closed</button>
+        <button type="button" data-stage="labelled">labelled</button>
+      </div>
+      <p class="stage-status" id="radar-stage-status"></p>
+    </div>
+  </section>
+
+  <section id="alert-panel">
+    <h2>Alerts</h2>
+    <div id="alert-list"></div>
+  </section>
+
+  <section id="assumptions">
+    <h2>[A] assumptions shown on screen (CLAUDE.md rule 4 / ADR-005 Section 4)</h2>
+    <p id="assumptions-text"></p>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
