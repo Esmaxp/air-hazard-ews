@@ -1,5 +1,5 @@
 # Data (KTH and test videos are downloaded, never committed)
-data/
+/data/
 *.mat
 *.npy
 *.npz
