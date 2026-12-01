@@ -32,15 +32,9 @@ set to `"video_pinhole_estimate"` precisely so it is easy to detect and
 special-case (e.g. exclude from any "ground truth accuracy" statistic that
 assumes exact truth).
 
-Contracts note (read before touching this file). This worktree's
-`contracts/_base.py` / `contracts/video.py` still predate ADR-005 (contracts
-v0.3.0 is landed on the lead's `main` working tree but not yet committed /
-merged into this branch -- see docs/handoffs/T-1-02.md). `VisualClass` below
-is therefore a *local* alias with the identical value set, not an import from
-`contracts._base`. Once contracts v0.3.0 is merged into this branch, replace
-the local alias with `from contracts._base import VisualClass` (one line) and
-delete the alias; nothing else in this module needs to change, since the
-value set and semantics are identical by construction.
+Contracts note. Contracts v0.3.0 (ADR-005) is merged (lead, 2026-12-01); this
+module now imports `VisualClass` directly from `contracts._base` rather than
+the local alias T-1-02 originally shipped with (same four values either way).
 
 No randomness: this is a deterministic geometric conversion. It does not take
 a `numpy.random.Generator` (shared-rules.md rule 5 is about *stochastic*
@@ -52,20 +46,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 
-from contracts._base import EntityClass
+from contracts._base import EntityClass, VisualClass
 from contracts.scenario import ProtectedVolume, ScenarioSpec
 from contracts.truth import EntityTruth, HazardEvent, Scenario
 
 from airews.scenario.camera import CameraConfig, pinhole_range_m, pixel_to_enu
 from airews.scenario.hazards import first_intrusion_time_s
-
-# TODO(T-1-02 follow-up): replace with `from contracts._base import VisualClass`
-# once contracts v0.3.0 (ADR-005) is merged into this branch. Same four values.
-VisualClass = Literal["airplane", "helicopter", "drone", "bird"]
 
 # [A] ADR-005 Section 2's real-world characteristic-size table, used by the
 # pinhole range estimate (`camera.pinhole_range_m`). Shown on screen by the

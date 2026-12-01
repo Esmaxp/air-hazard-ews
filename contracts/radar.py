@@ -9,7 +9,7 @@ Assumptions:
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, final
 
 import numpy as np
 from pydantic import Field, field_validator, model_validator
@@ -26,6 +26,7 @@ from contracts._base import (
 )
 
 
+@final
 class RadarFrame(ContractModel):
     scan_id: int = Field(ge=0)
     t_s: float
@@ -37,6 +38,14 @@ class RadarFrame(ContractModel):
     azimuth_cell_rad: float = Field(gt=0)
     noise_floor: float  # same scale as image
     radar_config_ref: str
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        # ADR-004 amendment (qa-reviewer T-0-04 F-02): a subclass could add
+        # truth fields and still pass every firewall check at a boundary
+        # typed `RadarFrame`. Block subclassing outright.
+        raise TypeError(
+            "RadarFrame is a truth-firewall boundary (ADR-004) and must not be subclassed"
+        )
 
     @model_validator(mode="after")
     def _check(self) -> RadarFrame:
@@ -57,6 +66,7 @@ class RadarFrame(ContractModel):
         return self
 
 
+@final
 class Plot(ContractModel):
     plot_id: int = Field(ge=0)
     scan_id: int = Field(ge=0)
@@ -70,6 +80,12 @@ class Plot(ContractModel):
     class_likelihood: dict[ProjectClass, float] | None = None
     blob_area_cells: int | None = Field(default=None, ge=1)
     blob_extent_cells: tuple[int, int] | None = None  # (range cells, azimuth cells)
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        # ADR-004 amendment (qa-reviewer T-0-04 F-02): see RadarFrame.
+        raise TypeError(
+            "Plot is a truth-firewall boundary (ADR-004) and must not be subclassed"
+        )
 
     @field_validator("azimuth_rad")
     @classmethod
