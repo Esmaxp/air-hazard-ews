@@ -67,6 +67,15 @@ class DetectorConfig:
     """
 
     method: str = "mog2"  # "mog2" | "frame_diff"
+    # [A] What Otsu thresholds. "difference" (default): the graded image
+    # |frame - MOG2 learned background| (0-255), so Otsu picks a real
+    # threshold from its histogram. "mask": MOG2's own 0/255 mask (the T-5-00
+    # behaviour), on which Otsu is a no-op (it can only return 0).
+    otsu_input: str = "difference"  # "difference" | "mask"
+    # [A] Floor on the Otsu threshold, in gray levels. With no target in
+    # view the difference histogram is pure noise and Otsu would still split
+    # it in two; below this level a difference is treated as noise.
+    otsu_min_threshold: float = 25.0
     mog2_history: int = 200
     mog2_var_threshold: float = 16.0
     mog2_detect_shadows: bool = False
@@ -100,6 +109,12 @@ class TrackerConfig:
 
     max_association_distance_px: float = 80.0  # [A] gating radius
     min_hits_to_confirm: int = 3  # [A] consecutive matches before "confirmed"
+    # [A] A track built only from motion-chain detections must also have
+    # moved this far (pixels, processing resolution) from where it was born
+    # before it is confirmed: change that stays in place (an evolving cloud
+    # top, flicker) is not a moving object. Tracks with any appearance-
+    # detector match are exempt (a chase-camera target is static, ADR-007).
+    min_displacement_to_confirm_px: float = 20.0
     max_misses_before_drop: int = 10  # [A] consecutive misses before a track is dropped
     process_noise_accel_px_s2: float = 50.0  # [A] std of unmodelled acceleration
     measurement_noise_std_px: float = 5.0  # [A] centroid measurement noise

@@ -66,16 +66,28 @@ def _encode_rgb_image(
 
 def encode_scalar_field(arr: np.ndarray) -> dict[str, Any]:
     """Render any 2-D numeric array as an 8-bit grayscale PNG for display."""
-    finite = np.asarray(arr, dtype=np.float64)
-    mask = np.isfinite(finite)
-    vmin = float(finite[mask].min()) if mask.any() else 0.0
-    vmax = float(finite[mask].max()) if mask.any() else 1.0
-    if vmax <= vmin:
-        vmax = vmin + 1.0
-    normalized = np.zeros_like(finite, dtype=np.uint8)
-    normalized[mask] = np.clip(
-        (finite[mask] - vmin) / (vmax - vmin) * 255.0, 0, 255
-    ).astype(np.uint8)
+    arr = np.asarray(arr)
+    if np.issubdtype(arr.dtype, np.integer) or arr.dtype == np.bool_:
+        # Fast path (masks, label maps, gray frames): no NaN/inf possible.
+        vmin, vmax = float(arr.min()), float(arr.max())
+        if vmax <= vmin:
+            vmax = vmin + 1.0
+        if arr.dtype == np.uint8 and vmin == 0.0 and vmax == 255.0:
+            normalized = np.ascontiguousarray(arr)
+        else:
+            scaled = (arr.astype(np.float32) - vmin) * np.float32(255.0 / (vmax - vmin))
+            normalized = np.clip(scaled, 0, 255).astype(np.uint8)
+    else:
+        finite = np.asarray(arr, dtype=np.float64)
+        mask = np.isfinite(finite)
+        vmin = float(finite[mask].min()) if mask.any() else 0.0
+        vmax = float(finite[mask].max()) if mask.any() else 1.0
+        if vmax <= vmin:
+            vmax = vmin + 1.0
+        normalized = np.zeros_like(finite, dtype=np.uint8)
+        normalized[mask] = np.clip(
+            (finite[mask] - vmin) / (vmax - vmin) * 255.0, 0, 255
+        ).astype(np.uint8)
     ok, buf = cv2.imencode(".png", normalized)
     if not ok:
         raise ValueError("failed to encode scalar field array for the wire")
@@ -174,12 +186,17 @@ def encode_stage_image(value: Any, *, max_width_px: int | None = None) -> dict[s
     if value is None:
         return None
     arr = np.asarray(value)
-    if max_width_px is not None and arr.ndim == 3 and arr.shape[2] == 3:
+    if max_width_px is not None and arr.ndim in (2, 3) and arr.shape[1] > max_width_px:
         h, w = arr.shape[:2]
-        if w > max_width_px:
-            scale = max_width_px / w
-            new_size = (max_width_px, max(1, round(h * scale)))
+        scale = max_width_px / w
+        new_size = (max_width_px, max(1, round(h * scale)))
+        if arr.dtype == np.uint8:
             arr = cv2.resize(arr, new_size, interpolation=cv2.INTER_AREA)
+        else:
+            # Label maps / float fields: nearest keeps the values themselves.
+            if arr.dtype == np.bool_:
+                arr = arr.astype(np.uint8)
+            arr = cv2.resize(arr, new_size, interpolation=cv2.INTER_NEAREST)
     if _is_rgb_image(arr):
         return _encode_rgb_image(arr, "jpeg", 80)
     if _is_scalar_field(arr):

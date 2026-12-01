@@ -69,3 +69,43 @@ there were no boxes at about 0.9 s per frame.
 
 If the appearance detector causes more false boxes than it removes misses on the dev-split videos, disable
 it by default (`AppearanceConfig.enabled=False`). That change needs a new ADR.
+
+## 4. Amendment (2026-12-01, same day): Otsu on the difference image, motion tracks must move
+
+**Why.** Measured on the 178999 clip [V]: Otsu ran on MOG2's own 0/255 mask. On a two-valued image Otsu
+can only return threshold 0, so the course's Otsu step did nothing. Its output was identical to the MOG2
+mask on every frame.
+
+**Decision.**
+
+1. Otsu now thresholds the graded difference image `|frame - MOG2 learned background|` (0-255), using
+   `DetectorConfig.otsu_input = "difference"`, and selects a real threshold from its histogram. Median
+   thresholds measured: 38 on 854359, 65 on 4078248, 58 on 4562019.
+   - A floor of 25 gray levels (`otsu_min_threshold`) keeps a target-free frame from being split as well.
+   - The MOG2 mask stays a visible stage. The difference image is a new UI stage ("Fark"), and the threshold
+     actually applied is shown in the status line.
+   - The old behaviour is still available as `otsu_input = "mask"`.
+2. Side effect: more cloud-edge candidates on cloudy footage. On 178999, 90 frames: 15 false motion
+   detections versus 6 before; in the demo, 27 false "drone" boxes in 60 frames. These were cloud tops
+   changing shape in place. New rule (`TrackerConfig.min_displacement_to_confirm_px` = 20 px): a track built
+   only from motion-chain detections is confirmed only after it has moved 20 px from where it was born.
+   Tracks with an appearance-detector match are exempt. Result: 3 false boxes in 60 frames. Real targets on
+   854359 and 4078248 still form tracks.
+3. Tried and rejected: AND-ing the Otsu binary with the MOG2 mask. It gave the lowest recall (3 and 4
+   detections on 854359 and 4078248) and still 14 false detections on 178999.
+4. Speed:
+   - The classifier now runs once per frame on a batch of all crops (`VisualClassifier.predict_batch`).
+   - Stage images are encoded at display width; full-resolution encoding had cost about 35% of session
+     time.
+   - Measured on 178999, stride 2: about 0.9 s per emitted frame, against about 0.54 s with Otsu on the
+     mask. The difference mode yields more candidates.
+
+Comparison (first 60 frames, appearance detector off, motion chain only):
+
+| Clip | Otsu on mask: detections / tracks | Otsu on difference: detections / tracks |
+|---|---|---|
+| 854359 small airplane | 7 / 0 | 11 / 1 |
+| 4078248 drone | 21 / 3 | 36 / 2 |
+| 4562019 clouds only | 0 / 0 | 1 / 0 |
+
+Not a quantitative accuracy claim: SC8 hand labels are still open.

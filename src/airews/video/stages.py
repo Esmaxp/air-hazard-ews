@@ -26,7 +26,9 @@ class DetectionStages:
     - `labels`: connected-component label map, (H, W) int32 (0 = background).
     - `scene_cut`: True if this frame was flagged as a scene cut and detection
       was skipped for it (background model reset instead).
-    - `otsu_threshold`: the threshold value Otsu's method picked, for display.
+    - `otsu_threshold`: the threshold actually applied (Otsu's value, raised
+      to `DetectorConfig.otsu_min_threshold` if lower), for display.
+    - `difference`: see the field comment below.
     - `aligned_gray` (ADR-005): the ego-motion-compensated grayscale frame
       actually fed to the detector, or `None` if ego-motion compensation is
       disabled or was not applied this frame (e.g. the very first frame).
@@ -47,3 +49,6 @@ class DetectionStages:
     aligned_gray: np.ndarray | None = None
     ego_motion_ok: bool = True
     ego_motion_reason: str = ""
+    # Graded |frame - background| image Otsu actually thresholds (0-255),
+    # or None when Otsu runs on the 0/255 MOG2 mask (otsu_input="mask").
+    difference: np.ndarray | None = None

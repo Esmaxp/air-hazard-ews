@@ -341,6 +341,13 @@ class FusedSession:
     ) -> dict[str, object]:
         """Side channel for the stage switcher (ADR-005 Section 4)."""
         stage = self._latest_stages
+        w = self._max_width_px
+
+        def vid(name: str):
+            # Stage images are shown at display width: encoding them at full
+            # processing resolution cost ~35% of the session time.
+            return encode_stage_image(getattr(stage, name) if stage else None, max_width_px=w)
+
         return {
             "video_tracks": video_tracks or [],
             "classifier": {
@@ -353,14 +360,16 @@ class FusedSession:
             },
             "risk": self._risk_payload(radar),
             "video": {
-                "gray": encode_stage_image(stage.gray if stage else None),
-                "fg_mask": encode_stage_image(stage.fg_mask if stage else None),
-                "otsu": encode_stage_image(stage.otsu_binary if stage else None),
-                "opened": encode_stage_image(stage.opened if stage else None),
-                "closed": encode_stage_image(stage.closed if stage else None),
-                "labels": encode_stage_image(stage.labels if stage else None),
+                "gray": vid("gray"),
+                "fg_mask": vid("fg_mask"),
+                "difference": vid("difference"),
+                "otsu": vid("otsu_binary"),
+                "opened": vid("opened"),
+                "closed": vid("closed"),
+                "labels": vid("labels"),
                 "status": (
-                    f"ego_motion: {'ok' if stage.ego_motion_ok else stage.ego_motion_reason}"
+                    f"ego_motion: {'ok' if stage.ego_motion_ok else stage.ego_motion_reason}; "
+                    f"Otsu threshold: {stage.otsu_threshold:.0f}"
                     if stage else "unavailable (no frame processed yet)"
                 ),
             },

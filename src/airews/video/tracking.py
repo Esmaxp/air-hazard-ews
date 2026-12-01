@@ -25,6 +25,7 @@ from typing import Literal
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+from airews.video.appearance import is_appearance_detection
 from airews.video.config import TrackerConfig
 from contracts import VideoDetection
 
@@ -65,6 +66,9 @@ class PixelTrack:
     visual_class: str | None = None
     visual_class_confidence: float | None = None
     _class_votes: dict[str, int] = field(default_factory=dict, repr=False)
+    # True once any matched detection came from the appearance detector
+    # (ADR-007); such a track may be static in the image and still be real.
+    has_appearance_hit: bool = False
 
     @property
     def position_px(self) -> tuple[float, float]:
@@ -74,10 +78,20 @@ class PixelTrack:
     def velocity_px_s(self) -> tuple[float, float]:
         return float(self.state[2]), float(self.state[3])
 
+    @property
+    def displacement_px(self) -> float:
+        """Straight-line distance from the first to the latest observed position."""
+        if len(self.history_px) < 2:
+            return 0.0
+        (x0, y0), (x1, y1) = self.history_px[0], self.history_px[-1]
+        return float(np.hypot(x1 - x0, y1 - y0))
+
     def _observe(self, t_s: float, detection: VideoDetection) -> None:
         """Record one matched detection: trajectory point + class vote."""
         self.history_px.append(self.position_px)
         self.history_t_s.append(t_s)
+        if is_appearance_detection(detection):
+            self.has_appearance_hit = True
         if detection.visual_class is not None:
             self._class_votes[detection.visual_class] = (
                 self._class_votes.get(detection.visual_class, 0) + 1
@@ -160,7 +174,14 @@ class PixelTracker:
             tr.last_t_s = t_s
             tr.last_detection = det
             tr._observe(t_s, det)
-            if tr.status == "tentative" and tr.hits >= c.min_hits_to_confirm:
+            if (
+                tr.status == "tentative"
+                and tr.hits >= c.min_hits_to_confirm
+                and (
+                    tr.has_appearance_hit
+                    or tr.displacement_px >= c.min_displacement_to_confirm_px
+                )
+            ):
                 tr.status = "confirmed"
             elif tr.status == "coasting":
                 tr.status = "confirmed"

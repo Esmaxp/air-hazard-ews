@@ -38,7 +38,9 @@ def test_track_confirms_and_has_correct_velocity_sign():
 
 
 def test_track_drops_after_too_many_misses():
-    cfg = TrackerConfig(min_hits_to_confirm=2, max_misses_before_drop=3)
+    cfg = TrackerConfig(
+        min_hits_to_confirm=2, max_misses_before_drop=3, min_displacement_to_confirm_px=0.0
+    )
     tracker = PixelTracker(cfg)
     tracker.update((_det(0, 0.0, 20.0, 20.0),), 0.0)
     tracker.update((_det(1, 1.0, 25.0, 20.0),), 1.0)
@@ -61,7 +63,7 @@ def test_build_trajectories_only_includes_confirmed_or_coasting():
 
 
 def test_trajectory_positions_and_timestamps_grow_with_observations():
-    cfg = TrackerConfig(min_hits_to_confirm=2)
+    cfg = TrackerConfig(min_hits_to_confirm=2, min_displacement_to_confirm_px=0.0)
     tracker = PixelTracker(cfg)
     tracks = []
     for i in range(4):
@@ -70,3 +72,36 @@ def test_trajectory_positions_and_timestamps_grow_with_observations():
     assert len(traj.positions_px) == 4
     assert len(traj.timestamps_s) == 4
     assert traj.timestamps_s == (0.0, 1.0, 2.0, 3.0)
+
+
+_MOVE_CFG = TrackerConfig(min_hits_to_confirm=3, min_displacement_to_confirm_px=20.0)
+
+
+def test_motion_only_track_that_stays_in_place_is_not_confirmed():
+    """ADR-007: change that stays in place (an evolving cloud top) is not a
+    moving object, however many frames it persists."""
+    tracker = PixelTracker(_MOVE_CFG)
+    for i in range(8):
+        tracks = tracker.update((_det(i, float(i), 100.0 + (i % 2), 50.0),), float(i))
+    assert tracks[0].status == "tentative"
+    assert build_trajectories(tracks) == ()
+
+
+def test_motion_only_track_confirms_once_it_has_moved_far_enough():
+    tracker = PixelTracker(_MOVE_CFG)
+    statuses = []
+    for i in range(6):
+        tracks = tracker.update((_det(i, float(i), 100.0 + i * 6.0, 50.0),), float(i))
+        statuses.append(tracks[0].status)
+    # 3 hits reached at frame 2 (moved 12 px): still tentative; 24 px at frame 4.
+    assert statuses[2] == "tentative"
+    assert statuses[4] == "confirmed"
+
+
+def test_static_track_with_appearance_hit_is_confirmed():
+    """A chase-camera target is static in the image but real (ADR-007)."""
+    tracker = PixelTracker(_MOVE_CFG)
+    for i in range(4):
+        det = _det(i, float(i), 100.0, 50.0).model_copy(update={"method_id": "appearance-coco-x"})
+        tracks = tracker.update((det,), float(i))
+    assert tracks[0].status == "confirmed"

@@ -54,3 +54,19 @@ def test_encode_stage_image_2d():
     result = encode_stage_image(arr)
     assert result is not None
     assert result["__kind__"] == "scalar_field_image"
+
+
+def test_stage_images_are_downscaled_to_display_width():
+    import numpy as np
+
+    from airews.stream.wire import encode_stage_image
+
+    labels = np.zeros((720, 1280), dtype=np.int32)
+    labels[100:200, 100:300] = 7
+    enc = encode_stage_image(labels, max_width_px=640)
+    assert enc["shape"] == [360, 640]
+    assert enc["vmax"] == 7.0  # nearest-neighbour keeps label values
+
+    mask = np.zeros((720, 1280), dtype=np.uint8)
+    assert encode_stage_image(mask, max_width_px=640)["shape"] == [360, 640]
+    assert encode_stage_image(mask)["shape"] == [720, 1280]

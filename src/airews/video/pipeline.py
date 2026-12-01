@@ -244,6 +244,7 @@ def run_video_front_end(
             aligned_gray=aligned_gray_for_stage,
             ego_motion_ok=ego_result.ok,
             ego_motion_reason=ego_result.reason,
+            difference=stages.difference,
         )
         if stage_sink is not None:
             stage_sink(frame.frame_idx, stages)
@@ -253,18 +254,24 @@ def run_video_front_end(
             candidates = appearance.detect(frame)
             detections, candidates = merge_detections(detections, candidates)
 
+        # One batched classifier pass per frame over every crop (appearance
+        # boxes first, then motion blobs); far cheaper on CPU than per crop.
+        boxes = [c.detection.bbox_xywh_px for c in candidates] + [
+            d.bbox_xywh_px for d in detections
+        ]
+        outcomes = classifier.predict_batch(
+            [VideoDetector.crop_rgb_for_classifier(frame, b) for b in boxes]
+        )
+        cand_outcomes, det_outcomes = outcomes[: len(candidates)], outcomes[len(candidates) :]
+
         classified: list[VideoDetection] = []
-        for cand in candidates:
-            crop = VideoDetector.crop_rgb_for_classifier(frame, cand.detection.bbox_xywh_px)
-            outcome = classifier.predict(crop)
+        for cand, outcome in zip(candidates, cand_outcomes, strict=True):
             vc, conf = _resolve_appearance_class(cand, outcome)
             classified.append(_with_visual_class(cand.detection, vc, conf))
-        for det in detections:
+        for det, outcome in zip(detections, det_outcomes, strict=True):
             if not classifier.available:
                 classified.append(det)  # unclassified, still a valid detection
                 continue
-            crop = VideoDetector.crop_rgb_for_classifier(frame, det.bbox_xywh_px)
-            outcome = classifier.predict(crop)
             if outcome.status == "background":
                 continue  # second line of defense: drop, e.g. a cloud
             if outcome.status == "classified":

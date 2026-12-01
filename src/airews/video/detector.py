@@ -98,6 +98,7 @@ class VideoDetector:
                 if self._mog2 is not None:
                     self._mog2 = self._new_mog2()  # background changed; relearn from scratch
 
+        difference: np.ndarray | None = None
         if self._mog2 is not None:
             raw_fg = self._mog2.apply(detect_gray)
             if c.mog2_detect_shadows:
@@ -105,12 +106,27 @@ class VideoDetector:
                 fg_mask = np.where(raw_fg >= 200, np.uint8(255), np.uint8(0))
             else:
                 fg_mask = raw_fg
+            if c.otsu_input == "difference":
+                background = self._mog2.getBackgroundImage()
+                if background is not None and background.shape == detect_gray.shape:
+                    difference = cv2.absdiff(detect_gray, background)
         else:
             prev = self._prev_detect_gray if self._prev_detect_gray is not None else detect_gray
             fg_mask = cv2.absdiff(detect_gray, prev)
+            difference = fg_mask  # frame differencing is already a graded image
 
-        _, otsu_binary = cv2.threshold(fg_mask, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        otsu_threshold = float(_)
+        if difference is not None:
+            # Otsu picks the threshold that best separates the difference
+            # histogram into "background noise" and "changed" pixels; the
+            # [A] floor keeps a target-free frame from being split as well.
+            otsu_value, _ = cv2.threshold(difference, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            otsu_threshold = max(float(otsu_value), c.otsu_min_threshold)
+            _, otsu_binary = cv2.threshold(difference, otsu_threshold, 255, cv2.THRESH_BINARY)
+        else:
+            value, otsu_binary = cv2.threshold(
+                fg_mask, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
+            )
+            otsu_threshold = float(value)
 
         warming_up = self._frame_count < c.warmup_frames
         skip_detection = scene_cut or warming_up
@@ -143,6 +159,7 @@ class VideoDetector:
             scene_cut=scene_cut,
             otsu_threshold=otsu_threshold,
             aligned_gray=aligned_gray,
+            difference=difference,
         )
         return detections, stages
 

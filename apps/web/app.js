@@ -73,8 +73,9 @@ const STAGE_INFO = {
   video: {
     "": "Canlı kare. Amber kutular en az 3 karedir izlenen nesneleri (sınıf iz boyunca çoğunluk oyuyla), kesikli çizgi iz geçmişini, macenta alan koruma bölgesini gösterir. Etiketteki 'hareket' nesneyi klasik zincirin (arka plan çıkarma) bulduğunu, 'görünüm' ise kameranın takip ettiği nesneleri de bulan ikinci dedektörün bulduğunu belirtir.",
     gray: "Renkli kare gri tona çevrilir; sonraki adımlar tek kanal üzerinde çalışır.",
-    fg_mask: "Arka plan çıkarma (MOG2) hareket eden pikselleri işaretler. Kamera hareketi önce ORB + RANSAC ile telafi edilir.",
-    otsu: "Otsu yöntemi histogramdan en uygun eşiği kendisi seçer ve maskeyi siyah-beyaza çevirir.",
+    fg_mask: "Arka plan çıkarma (MOG2) her piksel için bir arka plan modeli öğrenir; bu kendi ikili maskesidir. Kamera hareketi önce ORB + RANSAC ile telafi edilir. Kameranın takip ettiği, görüntüde duran bir nesne arka plana karışır ve burada görünmez.",
+    difference: "Fark görüntüsü: karenin MOG2'nin öğrendiği arka plandan mutlak farkı (0-255 gri ton). Parlak yerler arka plandan en çok ayrılan pikseller. Otsu bu görüntünün histogramına uygulanır.",
+    otsu: "Otsu yöntemi fark görüntüsünün histogramını iki gruba (arka plan gürültüsü / değişen pikseller) en iyi ayıran eşiği seçer. Hedef yokken gürültüyü bölmesin diye eşik en az 25 gri seviyedir. Seçilen eşik panel altında yazar.",
     opened: "Morfolojik açma (aşındırma, sonra genişletme) küçük gürültü noktalarını siler.",
     closed: "Morfolojik kapama (genişletme, sonra aşındırma) nesne içindeki boşlukları doldurur.",
     labels: "Bağlı bileşen etiketleme her ayrı lekeyi bir aday nesne yapar. Sınıflandırıcı sonra bulutları eler.",
@@ -252,7 +253,7 @@ function drawThumb(chain, stage, tagged) {
 
 function updateFilmstrips(message) {
   drawThumb("video", "", message.video_frame ? message.video_frame.image : null);
-  ["gray", "fg_mask", "otsu", "opened", "closed", "labels"].forEach(function(k) {
+  ["gray", "fg_mask", "difference", "otsu", "opened", "closed", "labels"].forEach(function(k) {
     drawThumb("video", k, latestStages.video[k]);
   });
   drawThumb("radar", "", message.frame ? message.frame.image : null);

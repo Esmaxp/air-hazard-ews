@@ -92,3 +92,30 @@ def test_detection_contract_fields_are_valid(tmp_path):
             assert det.visual_class is None
             assert det.visual_class_confidence is None
     assert any_det
+
+
+def _otsu_run(tmp_path, otsu_input, **kw):
+    clip = tmp_path / f"moving_{otsu_input}.mp4"
+    write_moving_blob_clip(clip, n_frames=20, width=120, height=90, moving=True)
+    cfg = DetectorConfig(warmup_frames=3, min_area_px=4, otsu_input=otsu_input, **kw)
+    detector = VideoDetector(cfg)
+    return [detector.detect(f)[1] for f in iter_video_frames(clip, source_id="t")]
+
+
+def test_otsu_on_difference_image_picks_a_real_threshold(tmp_path):
+    """Otsu runs on the graded |frame - background| image and selects a
+    threshold from its histogram; on MOG2's 0/255 mask it can only return 0."""
+    diff = _otsu_run(tmp_path, "difference", otsu_min_threshold=0.0)
+    assert all(s.difference is not None and s.difference.dtype == np.uint8 for s in diff)
+    assert max(s.otsu_threshold for s in diff[3:]) > 0.0
+
+    mask = _otsu_run(tmp_path, "mask")
+    assert all(s.difference is None for s in mask)
+    assert all(s.otsu_threshold == 0.0 for s in mask)
+
+
+def test_otsu_threshold_never_below_the_noise_floor(tmp_path):
+    stages = _otsu_run(tmp_path, "difference", otsu_min_threshold=40.0)
+    assert all(s.otsu_threshold >= 40.0 for s in stages)
+    for s in stages:  # the binary is the difference image cut at that threshold
+        assert not np.any((s.otsu_binary > 0) & (s.difference < s.otsu_threshold))

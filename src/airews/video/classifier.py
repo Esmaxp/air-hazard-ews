@@ -201,20 +201,36 @@ class VisualClassifier:
 
     def predict(self, crop_rgb: np.ndarray) -> ClassifierOutcome:
         """Classify one detection crop. Never raises."""
+        return self.predict_batch([crop_rgb])[0]
+
+    def predict_batch(self, crops_rgb: list[np.ndarray]) -> list[ClassifierOutcome]:
+        """Classify several crops in one forward pass (one per frame is far
+        cheaper on CPU than one pass per crop). Same rules as `predict`,
+        same output order. Never raises."""
+        unavailable = ClassifierOutcome("unavailable", None, None)
         if not self._available or self._model is None:
-            return ClassifierOutcome("unavailable", None, None)
-        if crop_rgb.size == 0 or crop_rgb.shape[0] < 2 or crop_rgb.shape[1] < 2:
-            return ClassifierOutcome("unavailable", None, None)
+            return [unavailable] * len(crops_rgb)
+        valid = [
+            i for i, c in enumerate(crops_rgb)
+            if c.size > 0 and c.shape[0] >= 2 and c.shape[1] >= 2
+        ]
+        outcomes = [unavailable] * len(crops_rgb)
+        if not valid:
+            return outcomes
 
         torch, _nn, _tv = _lazy_import_torch()
-        tensor = _preprocess(crop_rgb, self._config.input_size_px).to(self._config.device)
+        batch = torch.cat(
+            [_preprocess(crops_rgb[i], self._config.input_size_px) for i in valid]
+        ).to(self._config.device)
         with torch.no_grad():
-            logits = self._model(tensor)
-            probs = torch.softmax(logits, dim=1)[0]
-        top_idx = int(torch.argmax(probs).item())
-        top_prob = float(probs[top_idx].item())
-        top_name = self._class_names[top_idx]
+            probs = torch.softmax(self._model(batch), dim=1)
+        for row, i in enumerate(valid):
+            top_idx = int(torch.argmax(probs[row]).item())
+            outcomes[i] = self._decide(top_idx, float(probs[row, top_idx].item()))
+        return outcomes
 
+    def _decide(self, top_idx: int, top_prob: float) -> ClassifierOutcome:
+        top_name = self._class_names[top_idx]
         if top_name == BACKGROUND_CLASS or top_prob < self._config.background_rejection_threshold:
             return ClassifierOutcome("background", None, top_prob)
         # Validate the predicted class name is a valid VisualClass value from
