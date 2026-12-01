@@ -13,8 +13,9 @@
 *.mkv
 !docs/**/*.mp4
 
-# Experiment outputs and models
+# Experiment outputs and models (weights are never committed; see CLAUDE.md)
 experiments/**/outputs/
+/models/
 *.pt
 *.pth
 *.onnx
@@ -49,3 +50,5 @@ Thumbs.db
 # Secrets and local Claude settings
 .env
 .claude/settings.local.json
+# Per-agent worktrees: scratch checkouts, their branches carry the real history
+.claude/worktrees/
