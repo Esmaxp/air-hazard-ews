@@ -31,12 +31,26 @@
     <li class="step" id="step-1">
       <span class="step-num">1</span>
       <div class="step-body">
-        <label for="video-path" class="step-title">Video dosyasını seçin</label>
+        <span class="step-title">Video seçin</span>
         <div class="row">
-          <input id="video-path" type="text" placeholder="C:\klasör\video.mp4" spellcheck="false" />
-          <button id="btn-preview" type="button">Önizlemeyi yükle</button>
+          <button id="btn-pick-video" type="button">Video seç…</button>
+          <input id="video-file" type="file" accept="video/*,.mp4,.avi,.mov,.mkv,.webm,.m4v" hidden />
+          <select id="video-library" aria-label="Hazır klipler">
+            <option value="">Hazır klipler…</option>
+          </select>
         </div>
-        <p class="hint">Dosya sunucuda okunur; hiçbir yere yüklenmez.</p>
+        <div id="upload-progress" class="upload-progress" hidden>
+          <progress id="upload-bar" max="100" value="0"></progress>
+          <span id="upload-label" class="counter">0%</span>
+        </div>
+        <p id="video-chosen" class="hint">Bilgisayarınızdan bir video seçin ya da listeden hazır bir klip açın. Seçilen video yalnızca bu bilgisayardaki yerel sunucuya kopyalanır (data/uploads/).</p>
+        <details class="advanced">
+          <summary>Dosya yolunu elle yaz</summary>
+          <div class="row path-row">
+            <input id="video-path" type="text" placeholder="C:\klasör\video.mp4" spellcheck="false" />
+            <button id="btn-preview" type="button" class="quiet">Önizlemeyi yükle</button>
+          </div>
+        </details>
       </div>
     </li>
     <li class="step" id="step-2">

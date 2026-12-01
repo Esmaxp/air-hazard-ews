@@ -117,7 +117,7 @@ button.quiet { border-color: var(--rule); color: var(--ink); font-weight: 500; }
 button.quiet:hover:not(:disabled) { background: var(--paper); border-color: var(--muted); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 
-input[type="text"], input[type="number"] {
+input[type="text"], input[type="number"], select {
   font: inherit;
   font-size: 0.9rem;
   padding: 0.48rem 0.6rem;
@@ -126,7 +126,7 @@ input[type="text"], input[type="number"] {
   background: var(--sheet);
   color: var(--ink);
 }
-input[type="text"]:focus, input[type="number"]:focus { border-color: var(--chart); outline: none; box-shadow: 0 0 0 3px var(--chart-wash); }
+input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: var(--chart); outline: none; box-shadow: 0 0 0 3px var(--chart-wash); }
 input[type="number"] { width: 5.5rem; }
 input[type="checkbox"] { accent-color: var(--chart); }
 
@@ -167,6 +167,11 @@ input[type="checkbox"] { accent-color: var(--chart); }
 fieldset.step-body:disabled { opacity: 0.5; }
 .step-title { display: block; padding: 0; font-family: var(--din); font-weight: 600; font-size: 1.05rem; line-height: 2rem; }
 #video-path { flex: 1 1 12rem; min-width: 0; }
+#video-library { flex: 1 1 10rem; min-width: 0; }
+.path-row { margin-top: 0.5rem; }
+.upload-progress { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; }
+.upload-progress progress { flex: 1; height: 0.55rem; accent-color: var(--chart); }
+#video-chosen { overflow-wrap: anywhere; }
 
 .advanced { margin-top: 0.6rem; font-size: 0.88rem; }
 .advanced summary { cursor: pointer; color: var(--muted); width: max-content; }

@@ -11,6 +11,7 @@ dependencies = [
     "opencv-python-headless>=4.9",
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +23,7 @@ video-classifier = [
 [dependency-groups]
 dev = [
     "pytest>=8.0",
+    "httpx>=0.27",
     "ruff>=0.6",
 ]
 

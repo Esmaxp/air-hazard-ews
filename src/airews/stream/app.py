@@ -3,6 +3,9 @@ ADR-005). Local-only: no auth, no external hosting.
 
 Endpoints:
 - `GET  /api/health`                  liveness check.
+- `POST /api/video/upload`            stores a video picked in the browser's
+  file dialog under `data/uploads/` and returns its path.
+- `GET  /api/videos`                  lists `data/video/` and `data/uploads/`.
 - `GET  /api/video/preview?path=...`  opens the given local video just long
   enough to read its first frame and report fps/resolution.
 - `WS   /ws/video`                    streams fused `StreamMessage`s.
@@ -19,11 +22,12 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import cv2
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
@@ -36,7 +40,13 @@ from airews.video.errors import VideoFrontEndError
 
 logger = logging.getLogger("airews.stream")
 
-APPS_WEB_DIR = Path(__file__).resolve().parents[3] / "apps" / "web"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+APPS_WEB_DIR = REPO_ROOT / "apps" / "web"
+# Both under the gitignored /data/ folder.
+VIDEO_LIBRARY_DIR = REPO_ROOT / "data" / "video"
+UPLOAD_DIR = REPO_ROOT / "data" / "uploads"
+VIDEO_EXTENSIONS = frozenset({".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"})
+UPLOAD_CHUNK_BYTES = 1 << 20
 
 app = FastAPI(title="airews video+radar fused demo (local only)")
 
@@ -44,6 +54,63 @@ app = FastAPI(title="airews video+radar fused demo (local only)")
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+def _safe_upload_name(filename: str) -> str:
+    """Basename only, with unsafe characters replaced. Rejects names that
+    would escape the upload folder or carry a non-video extension."""
+    base = Path(filename.replace("\\", "/")).name
+    stem = re.sub(r"[^A-Za-z0-9._ ()-]", "_", Path(base).stem).strip(" .")
+    ext = Path(base).suffix.lower()
+    if ext not in VIDEO_EXTENSIONS:
+        allowed = ", ".join(sorted(VIDEO_EXTENSIONS))
+        raise ValueError(f"unsupported file type '{ext or '(none)'}'; allowed: {allowed}")
+    if not stem:
+        raise ValueError("empty file name")
+    return stem + ext
+
+
+@app.post("/api/video/upload")
+async def video_upload(file: Annotated[UploadFile, File()]) -> JSONResponse:
+    """Store a video picked in the browser's file dialog under
+    `data/uploads/` (gitignored: instructor videos are used live only and
+    never committed, CLAUDE.md rule 8) and return its server-side path."""
+    try:
+        name = _safe_upload_name(file.filename or "")
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    dest = UPLOAD_DIR / name
+    tmp = dest.with_name(dest.stem + ".part" + dest.suffix)  # keep the video extension for OpenCV
+    try:
+        with tmp.open("wb") as fh:
+            while chunk := await file.read(UPLOAD_CHUNK_BYTES):
+                fh.write(chunk)
+        try:
+            VideoSource(tmp).close()  # must decode as a video before we keep it
+        except VideoSourceError as exc:
+            return JSONResponse({"error": f"not a readable video: {exc}"}, status_code=400)
+        tmp.replace(dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+        await file.close()
+    return JSONResponse({"path": str(dest), "name": name})
+
+
+@app.get("/api/videos")
+def list_videos() -> JSONResponse:
+    """Ready-made clips (`data/video/`) and earlier uploads (`data/uploads/`)."""
+    items = []
+    for group, folder in (("clips", VIDEO_LIBRARY_DIR), ("uploads", UPLOAD_DIR)):
+        if not folder.is_dir():
+            continue
+        for p in sorted(folder.iterdir(), key=lambda q: q.name.lower()):
+            if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS:
+                items.append(
+                    {"group": group, "name": p.name, "path": str(p),
+                     "size_mb": round(p.stat().st_size / 1e6, 1)}
+                )
+    return JSONResponse({"videos": items})
 
 
 @app.get("/api/video/preview")

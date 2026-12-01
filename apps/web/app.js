@@ -8,6 +8,13 @@ const $ = (id) => document.getElementById(id);
 
 const videoPathInput = $("video-path");
 const btnPreview = $("btn-preview");
+const btnPickVideo = $("btn-pick-video");
+const videoFileInput = $("video-file");
+const videoLibrarySelect = $("video-library");
+const uploadProgressEl = $("upload-progress");
+const uploadBarEl = $("upload-bar");
+const uploadLabelEl = $("upload-label");
+const videoChosenEl = $("video-chosen");
 const zoneControls = $("zone-controls");
 const btnClearZone = $("btn-clear-zone");
 const zoneStatus = $("zone-status");
@@ -298,7 +305,12 @@ function drawTag(ctx, text, x, y, scale) {
 }
 
 function trackLabel(tr) {
-  var cls = tr.visual_class ? (CLASS_TR[tr.visual_class] || tr.visual_class) : "sınıfsız";
+  // No class yet: "sınıflanıyor…" while the classifier runs (first frames of a
+  // track), "sınıfsız" only when the classifier itself is unavailable.
+  var clfOk = latestStages.classifier ? latestStages.classifier.available : true;
+  var cls = tr.visual_class
+    ? (CLASS_TR[tr.visual_class] || tr.visual_class)
+    : (clfOk ? "sınıflanıyor…" : "sınıfsız");
   var conf = tr.visual_class && tr.visual_class_confidence != null
     ? " %" + Math.round(tr.visual_class_confidence * 100) : "";
   return "#" + tr.track_id + " " + cls + conf;
@@ -640,12 +652,21 @@ function renderAlerts(alerts) {
 function renderSourceLabels(labels) {
   sourceLabelsEl.innerHTML = "";
   if (!labels) return;
-  if (labels.classifier) {
-    var loaded = labels.classifier.indexOf("loaded") === 0 || labels.classifier.indexOf("trained") === 0;
-    classifierLineEl.textContent = loaded
+  var clf = latestStages.classifier;
+  if (clf) {
+    var reasonTr = {
+      "torch not installed":
+        "torch kurulu değil. Kurmak için: uv sync --extra video-classifier, sonra demoyu yeniden başlatın",
+      "weights missing": "models/visual_classifier.pth bulunamadı",
+      "disabled": "sınıflandırıcı kapalı",
+    };
+    var reason = clf.reason || "";
+    var reasonText = reasonTr[reason] ||
+      (reason.indexOf("weights unreadable") === 0 ? "model dosyası okunamadı (" + reason + ")" : reason);
+    classifierLineEl.textContent = clf.available
       ? "Sınıflandırıcı: eğitilmiş MobileNetV2 yüklü (uçak, helikopter, drone, kuş; bulutlar elenir)."
-      : "Sınıflandırıcı yüklenemedi: nesneler sınıfsız gösteriliyor (models/visual_classifier.pth eksik).";
-    classifierLineEl.classList.toggle("is-missing", !loaded);
+      : "Sınıflandırıcı yüklenemedi, nesneler sınıfsız gösteriliyor: " + reasonText + ".";
+    classifierLineEl.classList.toggle("is-missing", !clf.available);
   }
   for (var k in labels) {
     if (k === "radar_sim_assumptions") {
@@ -679,8 +700,8 @@ function renderMessage(message, stages) {
 btnPreview.addEventListener("click", function() {
   var path = videoPathInput.value.trim();
   if (!path) {
-    setStatus("Önce bir video dosyası yolu girin.", "error");
-    videoPathInput.focus();
+    setStatus("Önce bir video seçin.", "error");
+    btnPickVideo.focus();
     return;
   }
   setStatus("Önizleme yükleniyor…", "idle");
@@ -720,6 +741,97 @@ btnPreview.addEventListener("click", function() {
 videoPathInput.addEventListener("keydown", function(ev) {
   if (ev.key === "Enter") btnPreview.click();
 });
+
+// ------------------------------------------------------------ video picker ---
+// Browsers never reveal a picked file's real path, so the picked video is
+// uploaded to the local server (data/uploads/, gitignored) and its server
+// path then drives preview + stream exactly like a typed path.
+
+function useServerVideo(path, name) {
+  videoPathInput.value = path;
+  videoChosenEl.textContent = "Seçilen video: " + name;
+  btnPreview.click();
+}
+
+function loadVideoLibrary(selectPath) {
+  fetch("/api/videos")
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      var groups = { clips: "Hazır klipler (data/video)", uploads: "Yüklenenler (data/uploads)" };
+      videoLibrarySelect.innerHTML = '<option value="">Hazır klipler…</option>';
+      Object.keys(groups).forEach(function(g) {
+        var items = (data.videos || []).filter(function(v) { return v.group === g; });
+        if (!items.length) return;
+        var og = document.createElement("optgroup");
+        og.label = groups[g];
+        items.forEach(function(v) {
+          var opt = document.createElement("option");
+          opt.value = v.path;
+          opt.textContent = v.name + " (" + v.size_mb + " MB)";
+          og.appendChild(opt);
+        });
+        videoLibrarySelect.appendChild(og);
+      });
+      if (selectPath) videoLibrarySelect.value = selectPath;
+    })
+    .catch(function() { /* list is a convenience; picker still works */ });
+}
+
+btnPickVideo.addEventListener("click", function() {
+  videoFileInput.value = "";
+  videoFileInput.click();
+});
+
+videoFileInput.addEventListener("change", function() {
+  var file = videoFileInput.files && videoFileInput.files[0];
+  if (!file) return;
+  var form = new FormData();
+  form.append("file", file, file.name);
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/video/upload");
+  uploadProgressEl.hidden = false;
+  uploadBarEl.value = 0;
+  uploadLabelEl.textContent = "0%";
+  btnPickVideo.disabled = true;
+  setStatus("Video yükleniyor: " + file.name, "idle");
+  xhr.upload.onprogress = function(ev) {
+    if (!ev.lengthComputable) return;
+    var pct = Math.round((ev.loaded / ev.total) * 100);
+    uploadBarEl.value = pct;
+    uploadLabelEl.textContent = pct + "%";
+  };
+  xhr.onload = function() {
+    btnPickVideo.disabled = false;
+    uploadProgressEl.hidden = true;
+    var data = {};
+    try { data = JSON.parse(xhr.responseText); } catch (e) { /* handled below */ }
+    if (xhr.status !== 200 || !data.path) {
+      var err = data.error || ("HTTP " + xhr.status);
+      if (err.indexOf("unsupported file type") === 0) err = "desteklenmeyen dosya türü (mp4, avi, mov, mkv, webm)";
+      else if (err.indexOf("not a readable video") === 0) err = "dosya video olarak açılamadı";
+      setStatus("Video yüklenemedi: " + err, "error");
+      markStep(1, false);
+      return;
+    }
+    loadVideoLibrary(data.path);
+    useServerVideo(data.path, data.name);
+  };
+  xhr.onerror = function() {
+    btnPickVideo.disabled = false;
+    uploadProgressEl.hidden = true;
+    setStatus("Video yüklenemedi: sunucuya ulaşılamadı.", "error");
+  };
+  xhr.send(form);
+});
+
+videoLibrarySelect.addEventListener("change", function() {
+  var path = videoLibrarySelect.value;
+  if (!path) return;
+  var name = videoLibrarySelect.options[videoLibrarySelect.selectedIndex].textContent;
+  useServerVideo(path, name);
+});
+
+loadVideoLibrary();
 
 function updateZoneStatus() {
   zoneStatus.textContent = zonePoints.length + " nokta" + (zoneClosed ? ", kapalı" : "");
