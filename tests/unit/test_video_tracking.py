@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+from airews.video.config import TrackerConfig
+from airews.video.tracking import PixelTracker
+from airews.video.trajectory import build_trajectories
+from contracts import VideoDetection
+
+
+def _det(frame_idx: int, t_s: float, cx: float, cy: float, visual_class=None, conf=None):
+    return VideoDetection(
+        frame_idx=frame_idx,
+        t_s=t_s,
+        bbox_xywh_px=(cx - 2, cy - 2, 4, 4),
+        centroid_xy_px=(cx, cy),
+        area_px=16.0,
+        confidence=0.9,
+        method_id="test",
+        visual_class=visual_class,
+        visual_class_confidence=conf,
+    )
+
+
+def test_track_confirms_and_has_correct_velocity_sign():
+    cfg = TrackerConfig(min_hits_to_confirm=3, max_association_distance_px=50)
+    tracker = PixelTracker(cfg)
+    tracks = []
+    for i in range(6):
+        det = _det(i, float(i), 10.0 + i * 5.0, 10.0, visual_class="drone", conf=0.8)
+        tracks = tracker.update((det,), float(i))
+
+    assert len(tracks) == 1
+    tr = tracks[0]
+    assert tr.status == "confirmed"
+    vx, _vy = tr.velocity_px_s
+    assert vx > 0  # moving in +x, matches the detections above
+    assert tr.visual_class == "drone"
+    assert tr.visual_class_confidence == 0.8
+
+
+def test_track_drops_after_too_many_misses():
+    cfg = TrackerConfig(min_hits_to_confirm=2, max_misses_before_drop=3)
+    tracker = PixelTracker(cfg)
+    tracker.update((_det(0, 0.0, 20.0, 20.0),), 0.0)
+    tracker.update((_det(1, 1.0, 25.0, 20.0),), 1.0)
+    tracks = tracker.update((_det(2, 2.0, 30.0, 20.0),), 2.0)
+    assert len(tracks) == 1 and tracks[0].status == "confirmed"
+
+    # No detections for enough frames: the track must be dropped, not kept forever.
+    for t in range(3, 10):
+        tracks = tracker.update((), float(t))
+    assert tracks == []
+
+
+def test_build_trajectories_only_includes_confirmed_or_coasting():
+    cfg = TrackerConfig(min_hits_to_confirm=10)  # never confirms in this short test
+    tracker = PixelTracker(cfg)
+    tracks = tracker.update((_det(0, 0.0, 10.0, 10.0),), 0.0)
+    assert tracks[0].status == "tentative"
+    assert build_trajectories(tracks) == ()
+    assert len(build_trajectories(tracks, include_tentative=True)) == 1
+
+
+def test_trajectory_positions_and_timestamps_grow_with_observations():
+    cfg = TrackerConfig(min_hits_to_confirm=2)
+    tracker = PixelTracker(cfg)
+    tracks = []
+    for i in range(4):
+        tracks = tracker.update((_det(i, float(i), 10.0 + i * 2.0, 10.0),), float(i))
+    traj = build_trajectories(tracks)[0]
+    assert len(traj.positions_px) == 4
+    assert len(traj.timestamps_s) == 4
+    assert traj.timestamps_s == (0.0, 1.0, 2.0, 3.0)

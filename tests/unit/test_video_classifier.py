@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+from typing import get_args
+
+import numpy as np
+import pytest
+
+from airews.video.classifier import (
+    BACKGROUND_CLASS,
+    TARGET_CLASSES,
+    VisualClassifier,
+    _VALID_VISUAL_CLASSES,
+    make_synthetic_crop_dataset,
+)
+from airews.video.config import ClassifierConfig
+from contracts._base import VisualClass
+
+
+def test_disabled_or_unweighted_classifier_is_unavailable_and_never_raises():
+    clf = VisualClassifier(ClassifierConfig(enabled=True, weights_path=None))
+    assert not clf.available
+    crop = np.zeros((32, 32, 3), dtype=np.uint8)
+    outcome = clf.predict(crop)
+    assert outcome.status == "unavailable"
+    assert outcome.visual_class is None
+
+
+def test_explicitly_disabled_classifier_is_unavailable():
+    clf = VisualClassifier(ClassifierConfig(enabled=False))
+    assert not clf.available
+
+
+def test_degenerate_crop_is_unavailable_not_a_crash():
+    clf = VisualClassifier(ClassifierConfig(enabled=True, weights_path=None))
+    outcome = clf.predict(np.zeros((0, 0, 3), dtype=np.uint8))
+    assert outcome.status == "unavailable"
+
+
+def test_make_synthetic_crop_dataset_builds_expected_folders(tmp_path):
+    rng = np.random.default_rng(0)
+    make_synthetic_crop_dataset(tmp_path, rng, n_per_class=3, size=32)
+    expected_classes = {*TARGET_CLASSES, BACKGROUND_CLASS}
+    found_classes = {p.name for p in tmp_path.iterdir() if p.is_dir()}
+    assert found_classes == expected_classes
+    for cls in expected_classes:
+        files = list((tmp_path / cls).glob("*.png"))
+        assert len(files) == 3
+
+
+def test_torchvision_build_model_smoke():
+    """Only runs if torch/torchvision are actually importable in this
+    environment; skipped otherwise (airews.video.classifier is designed to
+    degrade gracefully without them -- see its module docstring)."""
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from airews.video.classifier import build_model
+
+    model = build_model(num_classes=5, backbone="mobilenet_v2", pretrained=False)
+    x = torch.zeros(1, 3, 96, 96)
+    with torch.no_grad():
+        out = model(x)
+    assert out.shape == (1, 5)
+
+
+def test_train_then_predict_end_to_end_on_synthetic_placeholder(tmp_path):
+    """Full train -> save -> load -> predict loop on the synthetic
+    placeholder dataset. This is a *code-path* smoke test only -- the
+    dataset is hand-drawn shapes, not real imagery, so no accuracy number
+    from this test may ever be reported as a validation result (module
+    docstring / CLAUDE.md rule on self-described synthetic sets)."""
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from airews.video.classifier import train_classifier
+
+    data_dir = tmp_path / "data"
+    rng = np.random.default_rng(0)
+    make_synthetic_crop_dataset(data_dir, rng, n_per_class=6, size=48)
+
+    cfg = ClassifierConfig(backbone="mobilenet_v2", input_size_px=48, device="cpu")
+    weights_path = tmp_path / "model" / "visual_classifier.pt"
+    metrics = train_classifier(
+        data_dir,
+        config=cfg,
+        epochs=1,
+        batch_size=4,
+        val_fraction=0.3,
+        rng=np.random.default_rng(1),
+        output_path=weights_path,
+    )
+    assert weights_path.exists()
+    assert 0.0 <= metrics["train_accuracy"] <= 1.0
+    assert 0.0 <= metrics["val_accuracy"] <= 1.0
+
+    clf = VisualClassifier(ClassifierConfig(weights_path=str(weights_path), device="cpu",
+                                             input_size_px=48, backbone="mobilenet_v2"))
+    assert clf.available
+    crop = np.zeros((48, 48, 3), dtype=np.uint8)
+    outcome = clf.predict(crop)
+    assert outcome.status in ("classified", "background")
+    # When classified, the visual_class must be a valid VisualClass contract value.
+    if outcome.status == "classified":
+        assert outcome.visual_class in get_args(VisualClass)
+
+
+def test_target_classes_match_visual_class_contract():
+    """TARGET_CLASSES in the classifier must exactly equal the VisualClass
+    literal values from contracts._base, so the classifier can only emit
+    contract-valid class names."""
+    assert set(TARGET_CLASSES) == set(get_args(VisualClass))
+    assert _VALID_VISUAL_CLASSES == frozenset(get_args(VisualClass))
