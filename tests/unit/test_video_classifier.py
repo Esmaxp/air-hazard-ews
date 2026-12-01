@@ -30,6 +30,41 @@ def test_explicitly_disabled_classifier_is_unavailable():
     assert not clf.available
 
 
+def test_unavailable_reason_disabled():
+    clf = VisualClassifier(ClassifierConfig(enabled=False))
+    assert clf.unavailable_reason == "disabled"
+
+
+def test_unavailable_reason_torch_missing(monkeypatch):
+    import airews.video.classifier as mod
+
+    def _no_torch():
+        raise ImportError("no torch")
+
+    monkeypatch.setattr(mod, "_lazy_import_torch", _no_torch)
+    clf = VisualClassifier(ClassifierConfig(enabled=True, weights_path="whatever.pth"))
+    assert not clf.available
+    assert clf.unavailable_reason == "torch not installed"
+
+
+def test_unavailable_reason_weights_missing(tmp_path):
+    pytest.importorskip("torch")
+    clf = VisualClassifier(
+        ClassifierConfig(enabled=True, weights_path=str(tmp_path / "missing.pth"))
+    )
+    assert not clf.available
+    assert clf.unavailable_reason == "weights missing"
+
+
+def test_unreadable_weights_degrade_not_crash(tmp_path):
+    pytest.importorskip("torch")
+    bad = tmp_path / "bad.pth"
+    bad.write_bytes(b"not a checkpoint")
+    clf = VisualClassifier(ClassifierConfig(enabled=True, weights_path=str(bad)))
+    assert not clf.available
+    assert clf.unavailable_reason.startswith("weights unreadable")
+
+
 def test_degenerate_crop_is_unavailable_not_a_crash():
     clf = VisualClassifier(ClassifierConfig(enabled=True, weights_path=None))
     outcome = clf.predict(np.zeros((0, 0, 3), dtype=np.uint8))

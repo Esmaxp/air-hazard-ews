@@ -37,6 +37,7 @@ from airews.stream.video_source import (
 )
 from airews.stream.wire import encode_stage_image
 from airews.stream.zone import ZonePolygon
+from airews.video.classifier import VisualClassifier
 from airews.video.config import ClassifierConfig, VideoFrontEndConfig
 from airews.video.errors import VideoFrontEndError
 from airews.video.stages import DetectionStages
@@ -128,8 +129,15 @@ class FusedSession:
     ) -> None:
         self._video_path = str(video_path)
         weights = Path(classifier_weights) if classifier_weights else None
-        self._classifier_loaded = weights is not None and weights.is_file()
         self._front_end_config = _front_end_config(weights)
+        # Probe the real classifier state (torch importable, weights readable)
+        # instead of trusting the weights file's existence: a missing torch
+        # would otherwise leave every box unclassified while the UI says
+        # "loaded".
+        probe = VisualClassifier(self._front_end_config.classifier)
+        self._classifier_loaded = probe.available
+        self._classifier_reason = probe.unavailable_reason
+        del probe
         self._zone_display = zone_display_px or ZonePolygon()
         self._rng = np.random.default_rng(seed)
         self._max_fps = max_fps
@@ -174,7 +182,7 @@ class FusedSession:
             "classifier": (
                 "trained MobileNetV2 loaded (E-visual-v1, Halmstad + cloud clips)"
                 if self._classifier_loaded
-                else "not loaded: models/visual_classifier.pth missing, detections stay unclassified"
+                else f"not loaded ({self._classifier_reason}): detections stay unclassified"
             ),
             "radar_chain_status": radar_chain.status_label(),
             "radar_sim_assumptions": format_assumptions_label(),
@@ -307,6 +315,10 @@ class FusedSession:
         stage = self._latest_stages
         return {
             "video_tracks": video_tracks or [],
+            "classifier": {
+                "available": self._classifier_loaded,
+                "reason": self._classifier_reason,
+            },
             "risk": self._risk_payload(radar),
             "video": {
                 "gray": encode_stage_image(stage.gray if stage else None),

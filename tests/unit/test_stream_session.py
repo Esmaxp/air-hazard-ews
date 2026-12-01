@@ -56,6 +56,17 @@ def test_mp4_recording_is_written_and_nonempty(make_synthetic_clip, tmp_path: Pa
     assert record_path.stat().st_size > 0
 
 
+def test_classifier_status_reflects_real_availability(make_synthetic_clip, tmp_path) -> None:
+    path = make_synthetic_clip(n_frames=2, moving=True)
+    session = FusedSession(
+        path, realtime=False, max_fps=30, classifier_weights=tmp_path / "missing.pth"
+    )
+    message, stages = next(iter(session.run()))
+    assert stages["classifier"]["available"] is False
+    assert stages["classifier"]["reason"] in ("weights missing", "torch not installed")
+    assert message.source_labels["classifier"].startswith("not loaded (")
+
+
 def test_stage_payload_has_video_and_radar_keys(make_synthetic_clip) -> None:
     path = make_synthetic_clip(n_frames=3, moving=True)
     zone = ZonePolygon(points_xy_px=((0.0, 0.0), (80.0, 0.0), (80.0, 60.0), (0.0, 60.0)))

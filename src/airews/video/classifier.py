@@ -145,6 +145,7 @@ class VisualClassifier:
     def __init__(self, config: ClassifierConfig | None = None) -> None:
         self._config = config or ClassifierConfig()
         self._available = False
+        self._unavailable_reason: str | None = "disabled"
         self._model = None
         self._class_names: list[str] = []
         if self._config.enabled:
@@ -154,30 +155,49 @@ class VisualClassifier:
     def available(self) -> bool:
         return self._available
 
+    @property
+    def unavailable_reason(self) -> str | None:
+        """Why the classifier is not available, or `None` when it is.
+
+        One of `"disabled"`, `"torch not installed"`, `"weights missing"`,
+        `"weights unreadable: <error>"`. Lets a UI say exactly why detections
+        stay unclassified instead of guessing from the weights file alone.
+        """
+        return self._unavailable_reason
+
     def _try_load(self) -> None:
         try:
             torch, _nn, _tv = _lazy_import_torch()
         except ImportError:
             self._available = False
+            self._unavailable_reason = "torch not installed"
             return
 
-        if self._config.weights_path is None:
+        weights = self._config.weights_path
+        if weights is None or not Path(weights).is_file():
             # [A] No trained weights: do not pretend an untrained head is a
             # real classifier. Stay "unavailable" until weights are supplied,
             # per ADR-005 Section 6's documented fallback state.
             self._available = False
+            self._unavailable_reason = "weights missing"
             return
 
-        checkpoint = torch.load(self._config.weights_path, map_location=self._config.device)
-        self._class_names = list(checkpoint["class_names"])
-        model = build_model(
-            num_classes=len(self._class_names), backbone=self._config.backbone, pretrained=False
-        )
-        model.load_state_dict(checkpoint["state_dict"])
+        try:
+            checkpoint = torch.load(weights, map_location=self._config.device)
+            self._class_names = list(checkpoint["class_names"])
+            model = build_model(
+                num_classes=len(self._class_names), backbone=self._config.backbone, pretrained=False
+            )
+            model.load_state_dict(checkpoint["state_dict"])
+        except Exception as exc:  # noqa: BLE001 - a bad checkpoint degrades, never crashes
+            self._available = False
+            self._unavailable_reason = f"weights unreadable: {exc}"
+            return
         model.eval()
         model.to(self._config.device)
         self._model = model
         self._available = True
+        self._unavailable_reason = None
 
     def predict(self, crop_rgb: np.ndarray) -> ClassifierOutcome:
         """Classify one detection crop. Never raises."""
