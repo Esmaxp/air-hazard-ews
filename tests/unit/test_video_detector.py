@@ -127,8 +127,12 @@ def test_context_window_matches_training_crop_geometry():
     from airews.data.halmstad import Box, square_crop_window
     from airews.video.detector import square_context_window
 
-    cases = [((100.0, 50.0, 12.0, 8.0), (1280, 720)), ((5.0, 3.0, 40.0, 90.0), (640, 512)),
-             ((1260.0, 700.0, 30.0, 30.0), (1280, 720)), ((300.0, 200.0, 600.0, 500.0), (1280, 720))]
+    cases = [
+        ((100.0, 50.0, 12.0, 8.0), (1280, 720)),
+        ((5.0, 3.0, 40.0, 90.0), (640, 512)),
+        ((1260.0, 700.0, 30.0, 30.0), (1280, 720)),
+        ((300.0, 200.0, 600.0, 500.0), (1280, 720)),
+    ]
     for (x, y, w, h), wh in cases:
         expected = square_crop_window(Box("bird", x, y, w, h), wh, context=1.5, min_side_px=32)
         assert square_context_window((x, y, w, h), wh, context=1.5, min_side_px=32) == expected
