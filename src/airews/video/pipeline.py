@@ -7,6 +7,12 @@ classifier (torchvision CNN, background rejection) -> `VideoDetection` ->
 pixel tracker (Kalman + Hungarian) -> trajectory + visual class -> image-
 plane protected-zone risk -> `HazardAssessment` / `Alert`.
 
+ADR-007 adds, beside the classical detector, a second appearance-based
+detector (`appearance.py`, COCO-pretrained Faster R-CNN, every Nth frame) for
+targets the camera follows (static in the image, invisible to background
+subtraction), and downscales frames wider than
+`VideoFrontEndConfig.processing_max_width_px` before any processing.
+
 [A] Scope: this module builds and runs the *video-side* chain end to end,
 including the image-plane risk heuristic (`risk.py`) as a self-contained
 fallback. It does **not** build the radar-conversion chain's downstream
@@ -31,7 +37,8 @@ from pathlib import Path
 
 import cv2
 
-from airews.video.classifier import VisualClassifier
+from airews.video.appearance import AppearanceCandidate, AppearanceDetector, merge_detections
+from airews.video.classifier import ClassifierOutcome, VisualClassifier
 from airews.video.config import VideoFrontEndConfig
 from airews.video.detector import VideoDetector
 from airews.video.ego_motion import EgoMotionCompensator
@@ -94,6 +101,45 @@ def _with_visual_class(
     )
 
 
+# [A] Which of our visual classes agree with each kept COCO label. COCO has
+# no helicopter or drone class: helicopters are usually scored "airplane",
+# small drones "kite" (or "bird").
+_COCO_COMPATIBLE: dict[str, frozenset[str]] = {
+    "airplane": frozenset({"airplane", "helicopter"}),
+    "bird": frozenset({"bird"}),
+    "kite": frozenset({"drone", "bird"}),
+}
+# [A] COCO label -> our class when our classifier cannot decide. "kite" has
+# no safe mapping, so it stays unclassified rather than guessed as drone.
+_COCO_TO_VISUAL: dict[str, str | None] = {"airplane": "airplane", "bird": "bird", "kite": None}
+# [A] Above this COCO score, a contradicting classifier answer is overruled
+# (our classifier is trained on small Halmstad crops, COCO on whole objects).
+_COCO_TRUSTED_SCORE = 0.8
+
+
+def _resolve_appearance_class(
+    cand: AppearanceCandidate, outcome: ClassifierOutcome
+) -> tuple[VisualClass | None, float | None]:
+    """Final visual class of an appearance-detector box (ADR-007).
+
+    Our visual classifier decides when it gives a real class that agrees with
+    the COCO label, or when the COCO score is not high enough to overrule
+    it. Otherwise (classifier says background/unavailable, or a confident
+    COCO label contradicts it) the COCO label maps to our class with the
+    COCO score as confidence. An appearance box is never dropped as
+    background: the detector already scored it >= its threshold.
+    """
+    compatible = _COCO_COMPATIBLE.get(cand.coco_label, frozenset())
+    if outcome.status == "classified" and (
+        outcome.visual_class in compatible or cand.coco_score < _COCO_TRUSTED_SCORE
+    ):
+        return outcome.visual_class, outcome.confidence
+    mapped = _COCO_TO_VISUAL.get(cand.coco_label)
+    if mapped is None:
+        return None, None
+    return mapped, cand.coco_score  # type: ignore[return-value]
+
+
 def run_video_front_end(
     video_path: str | Path,
     zone_px: list[tuple[float, float]],
@@ -102,6 +148,7 @@ def run_video_front_end(
     config: VideoFrontEndConfig | None = None,
     stage_sink: Callable[[int, DetectionStages], None] | None = None,
     track_sink: Callable[[int, tuple[TrackTrajectory, ...]], None] | None = None,
+    frame_stride: int = 1,
 ) -> Iterator[VideoFrontEndStep]:
     """Run the full video front end and yield one step per decoded frame.
 
@@ -130,6 +177,9 @@ def run_video_front_end(
             trajectory and dominant visual class so far -- the clean read
             side of the radar-bridge handoff (ADR-005 Section 2); see
             `trajectory.py`.
+        frame_stride: process every Nth source frame only (e.g. a 60 fps
+            video shown at 15 fps needs only every 4th frame). `frame_idx`
+            and `t_s` keep the source numbering.
 
     Yields:
         `(frame, detections, hazard_assessments, alerts)` per decoded video
@@ -162,10 +212,19 @@ def run_video_front_end(
     ego_motion = EgoMotionCompensator(cfg.ego_motion)
     detector = VideoDetector(cfg.detector)
     classifier = VisualClassifier(cfg.classifier)
+    appearance = AppearanceDetector(cfg.appearance)
+    every_n = max(1, cfg.appearance.every_n_frames)
     tracker = PixelTracker(cfg.tracker)
     risk_engine = ZoneRiskEngine(zone, cfg.risk) if zone else None
 
-    for frame in iter_video_frames(video_path, source_id=source_id):
+    processed = 0
+    for frame in iter_video_frames(
+        video_path,
+        source_id=source_id,
+        max_width_px=cfg.processing_max_width_px,
+        frame_stride=frame_stride,
+    ):
+        processed += 1
         raw_gray = cv2.cvtColor(frame.image, cv2.COLOR_RGB2GRAY)
         ego_result = ego_motion.compensate(raw_gray)
         aligned_gray_for_stage = ego_result.aligned_gray if cfg.ego_motion.enabled else None
@@ -189,7 +248,17 @@ def run_video_front_end(
         if stage_sink is not None:
             stage_sink(frame.frame_idx, stages)
 
+        candidates: tuple[AppearanceCandidate, ...] = ()
+        if appearance.available and (processed - 1) % every_n == 0:
+            candidates = appearance.detect(frame)
+            detections, candidates = merge_detections(detections, candidates)
+
         classified: list[VideoDetection] = []
+        for cand in candidates:
+            crop = VideoDetector.crop_rgb_for_classifier(frame, cand.detection.bbox_xywh_px)
+            outcome = classifier.predict(crop)
+            vc, conf = _resolve_appearance_class(cand, outcome)
+            classified.append(_with_visual_class(cand.detection, vc, conf))
         for det in detections:
             if not classifier.available:
                 classified.append(det)  # unclassified, still a valid detection

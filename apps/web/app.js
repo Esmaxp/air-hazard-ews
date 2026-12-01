@@ -71,7 +71,7 @@ const CLASS_TR = { airplane: "uçak", helicopter: "helikopter", drone: "drone", 
 
 const STAGE_INFO = {
   video: {
-    "": "Canlı kare. Amber kutular en az 3 karedir izlenen nesneleri (sınıf iz boyunca çoğunluk oyuyla), kesikli çizgi iz geçmişini, macenta alan koruma bölgesini gösterir.",
+    "": "Canlı kare. Amber kutular en az 3 karedir izlenen nesneleri (sınıf iz boyunca çoğunluk oyuyla), kesikli çizgi iz geçmişini, macenta alan koruma bölgesini gösterir. Etiketteki 'hareket' nesneyi klasik zincirin (arka plan çıkarma) bulduğunu, 'görünüm' ise kameranın takip ettiği nesneleri de bulan ikinci dedektörün bulduğunu belirtir.",
     gray: "Renkli kare gri tona çevrilir; sonraki adımlar tek kanal üzerinde çalışır.",
     fg_mask: "Arka plan çıkarma (MOG2) hareket eden pikselleri işaretler. Kamera hareketi önce ORB + RANSAC ile telafi edilir.",
     otsu: "Otsu yöntemi histogramdan en uygun eşiği kendisi seçer ve maskeyi siyah-beyaza çevirir.",
@@ -93,6 +93,7 @@ const SOURCE_LABEL_TR = {
   mode: "Mod",
   video_detector: "Video dedektörü",
   classifier: "Sınıflandırıcı",
+  appearance_detector: "Görünüm dedektörü",
   radar_chain_status: "Radar zinciri durumu",
   image_plane_fallback: "Görüntü düzlemi yedeği",
 };
@@ -313,7 +314,10 @@ function trackLabel(tr) {
     : (clfOk ? "sınıflanıyor…" : "sınıfsız");
   var conf = tr.visual_class && tr.visual_class_confidence != null
     ? " %" + Math.round(tr.visual_class_confidence * 100) : "";
-  return "#" + tr.track_id + " " + cls + conf;
+  // Which detector found the object this frame: motion chain (classical
+  // image processing) or the appearance detector (ADR-007).
+  var src = tr.detector === "appearance" ? " · görünüm" : tr.detector === "motion" ? " · hareket" : "";
+  return "#" + tr.track_id + " " + cls + conf + src;
 }
 
 // Tracked objects (confirmed over >= 3 frames, class = majority vote along

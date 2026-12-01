@@ -128,9 +128,37 @@ class RiskConfig:
 
 
 @dataclass(frozen=True)
+class AppearanceConfig:
+    """Second, appearance-based detector (ADR-007): a COCO-pretrained
+    torchvision Faster R-CNN that finds airplanes/birds by how they look, not
+    by how they move. It covers the case the motion chain cannot: a camera
+    that follows the target, so the target is static in the image.
+
+    [A] `every_n_frames`: run on every Nth frame only (CPU cost ~0.14 s per
+    1280-px frame for the 320 variant); the pixel tracker coasts between runs.
+    [A] `coco_labels`: COCO category names kept as candidates. "kite" is kept
+    because COCO has no drone class and small drones are often scored as kite.
+    """
+
+    enabled: bool = True
+    # or "fasterrcnn_mobilenet_v3_large_fpn": ~5x slower, finds smaller objects
+    model: str = "fasterrcnn_mobilenet_v3_large_320_fpn"
+    score_threshold: float = 0.5
+    every_n_frames: int = 2
+    coco_labels: tuple[str, ...] = ("airplane", "bird", "kite")
+    device: str = "cpu"
+
+
+@dataclass(frozen=True)
 class VideoFrontEndConfig:
     ego_motion: EgoMotionConfig = field(default_factory=EgoMotionConfig)
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     classifier: ClassifierConfig = field(default_factory=ClassifierConfig)
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
+    appearance: AppearanceConfig = field(default_factory=AppearanceConfig)
+    # [A] frames wider than this are downscaled before any processing (4K at
+    # full size costs ~0.9 s/frame on CPU and pushes whole aircraft past
+    # `max_area_px`). All front-end outputs are in this processing resolution.
+    # None = process at the source resolution.
+    processing_max_width_px: int | None = 1280

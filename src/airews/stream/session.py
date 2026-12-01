@@ -37,9 +37,11 @@ from airews.stream.video_source import (
 )
 from airews.stream.wire import encode_stage_image
 from airews.stream.zone import ZonePolygon
+from airews.video.appearance import AppearanceDetector, is_appearance_detection
 from airews.video.classifier import VisualClassifier
 from airews.video.config import ClassifierConfig, VideoFrontEndConfig
 from airews.video.errors import VideoFrontEndError
+from airews.video.loader import processing_size
 from airews.video.stages import DetectionStages
 from airews.video.trajectory import TrackTrajectory
 from contracts.stream import AlertView, StreamMessage
@@ -55,6 +57,9 @@ DEFAULT_MAX_WIDTH_PX = 960
 # without it the front end runs unclassified (ADR-005 Section 6 fallback).
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CLASSIFIER_WEIGHTS = REPO_ROOT / "models" / "visual_classifier.pth"
+
+# [A] Largest source-frame skip for the video front end (see run()).
+MAX_FRAME_STRIDE = 2
 
 # [A] Points of each tracked object's trail sent to the UI.
 TRAIL_POINTS = 30
@@ -138,6 +143,10 @@ class FusedSession:
         self._classifier_loaded = probe.available
         self._classifier_reason = probe.unavailable_reason
         del probe
+        app_probe = AppearanceDetector(self._front_end_config.appearance)
+        self._appearance_loaded = app_probe.available
+        self._appearance_reason = app_probe.unavailable_reason
+        del app_probe
         self._zone_display = zone_display_px or ZonePolygon()
         self._rng = np.random.default_rng(seed)
         self._max_fps = max_fps
@@ -148,9 +157,15 @@ class FusedSession:
         self._stop_requested = False
         self._latest_stages: DetectionStages | None = None
         self._latest_trajectories: tuple[TrackTrajectory, ...] = ()
+        self._last_box: dict[int, tuple[list[float], str]] = {}
 
         with VideoSource(self._video_path) as probe:
-            self._original_wh = probe.info.resolution_wh
+            # The front end works at the processing resolution (frames wider
+            # than processing_max_width_px are downscaled first, ADR-007), so
+            # every "original" coordinate below means processing coordinates.
+            self._original_wh = processing_size(
+                *probe.info.resolution_wh, self._front_end_config.processing_max_width_px
+            )
             self._fps = probe.info.fps
         self._display_wh = compute_display_size(*self._original_wh, max_width_px)
         scale = self._display_wh[0] / self._original_wh[0]
@@ -183,6 +198,12 @@ class FusedSession:
                 "trained MobileNetV2 loaded (E-visual-v1, Halmstad + cloud clips)"
                 if self._classifier_loaded
                 else f"not loaded ({self._classifier_reason}): detections stay unclassified"
+            ),
+            "appearance_detector": (
+                "COCO-pretrained Faster R-CNN (MobileNetV3) loaded: finds airplanes/birds "
+                "the camera follows, beside the motion chain (ADR-007)"
+                if self._appearance_loaded
+                else f"not loaded ({self._appearance_reason}): motion chain only"
             ),
             "radar_chain_status": radar_chain.status_label(),
             "radar_sim_assumptions": format_assumptions_label(),
@@ -271,10 +292,14 @@ class FusedSession:
         out: list[dict[str, object]] = []
         for traj in self._latest_trajectories:
             det = matched.get(traj.track_id)
-            bbox = None
             if det is not None:
+                source = "appearance" if is_appearance_detection(det) else "motion"
                 x, y, w, h = det.bbox_xywh_px
-                bbox = [x * s, y * s, w * s, h * s]
+                self._last_box[traj.track_id] = ([x * s, y * s, w * s, h * s], source)
+            # [A] A live track keeps its last box on frames without a matching
+            # detection (the appearance detector runs every Nth frame only),
+            # so boxes do not flicker.
+            bbox, source = self._last_box.get(traj.track_id, (None, None))
             out.append(
                 {
                     "track_id": traj.track_id,
@@ -282,11 +307,14 @@ class FusedSession:
                     "visual_class": traj.visual_class,
                     "visual_class_confidence": traj.visual_class_confidence,
                     "bbox_xywh_px": bbox,
+                    "detector": source,
                     "trail_xy_px": [[px * s, py * s] for px, py in traj.positions_px[-TRAIL_POINTS:]],
                     "n_observations": len(traj.timestamps_s),
                     "is_primary": traj.track_id == primary_id,
                 }
             )
+        live = {t.track_id for t in self._latest_trajectories}
+        self._last_box = {k: v for k, v in self._last_box.items() if k in live}
         return out
 
     @staticmethod
@@ -318,6 +346,10 @@ class FusedSession:
             "classifier": {
                 "available": self._classifier_loaded,
                 "reason": self._classifier_reason,
+            },
+            "appearance": {
+                "available": self._appearance_loaded,
+                "reason": self._appearance_reason,
             },
             "risk": self._risk_payload(radar),
             "video": {
@@ -365,6 +397,13 @@ class FusedSession:
                 config=self._front_end_config,
                 stage_sink=self._on_stage,
                 track_sink=self._on_track,
+                # [A] Skip source frames that cannot be shown, but at most
+                # every 2nd: with larger gaps MOG2 sees cloud drift as motion
+                # (178999 clip, stride 4: 22 false "drone" boxes on cloud
+                # edges; stride 2: none).
+                frame_stride=min(
+                    MAX_FRAME_STRIDE, max(1, int(self._fps // max(self._max_fps, 1e-6)))
+                ),
             )
             for video_frame, detections, ip_hazards, image_plane_alerts in front_end_iter:
                 if self._stop_requested:

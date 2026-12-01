@@ -23,8 +23,28 @@ from airews.video.errors import EmptyVideoError, VideoUnreadableError
 from contracts import VideoFrame
 
 
-def iter_video_frames(video_path: str | Path, *, source_id: str) -> Iterator[VideoFrame]:
+def processing_size(width_px: int, height_px: int, max_width_px: int | None) -> tuple[int, int]:
+    """Frame size after the optional downscale (aspect kept, never upscaled)."""
+    if max_width_px is None or width_px <= max_width_px:
+        return width_px, height_px
+    scale = max_width_px / width_px
+    return max_width_px, max(1, round(height_px * scale))
+
+
+def iter_video_frames(
+    video_path: str | Path,
+    *,
+    source_id: str,
+    max_width_px: int | None = None,
+    frame_stride: int = 1,
+) -> Iterator[VideoFrame]:
     """Yield `VideoFrame`s from a video file, in order, starting at `frame_idx=0`.
+
+    `max_width_px`: if set, wider frames are downscaled (INTER_AREA) to this
+    width before being wrapped; `resolution_wh` reports the downscaled size.
+    `frame_stride`: yield every Nth frame only (the others are grabbed but
+    not decoded). `frame_idx` and `t_s` keep the source numbering, so
+    `t_s = frame_idx / fps` stays true.
 
     Raises:
         VideoUnreadableError: the file cannot be opened/decoded at all.
@@ -44,12 +64,24 @@ def iter_video_frames(video_path: str | Path, *, source_id: str) -> Iterator[Vid
     if not np.isfinite(fps) or fps <= 0:
         fps = 25.0  # [A] fallback for containers with no/garbage fps metadata
 
+    stride = max(1, int(frame_stride))
     frame_idx = 0
+    yielded = 0
     try:
         while True:
+            if frame_idx % stride != 0:
+                if not cap.grab():  # skip without decoding
+                    break
+                frame_idx += 1
+                continue
             ok, frame_bgr = cap.read()
             if not ok:
                 break
+            yielded += 1
+            h0, w0 = frame_bgr.shape[:2]
+            pw, ph = processing_size(w0, h0, max_width_px)
+            if (pw, ph) != (w0, h0):
+                frame_bgr = cv2.resize(frame_bgr, (pw, ph), interpolation=cv2.INTER_AREA)
             frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
             h, w = frame_rgb.shape[:2]
             yield VideoFrame(
@@ -64,5 +96,5 @@ def iter_video_frames(video_path: str | Path, *, source_id: str) -> Iterator[Vid
     finally:
         cap.release()
 
-    if frame_idx == 0:
+    if yielded == 0:
         raise EmptyVideoError(str(path))

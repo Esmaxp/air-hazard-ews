@@ -48,6 +48,7 @@ def run_chain1(
     config: Any = None,
     stage_sink: StageSink | None = None,
     track_sink: TrackSink | None = None,
+    frame_stride: int = 1,
 ) -> Iterator[FrontEndYield]:
     """Run the real video front end (chain 1). Wraps `run_video_front_end`
     from `airews.video.pipeline`.
@@ -60,6 +61,7 @@ def run_chain1(
         config: optional `VideoFrontEndConfig`.
         stage_sink: callback `(frame_idx, DetectionStages) -> None`.
         track_sink: callback `(frame_idx, tuple[TrackTrajectory, ...]) -> None`.
+        frame_stride: process every Nth source frame only.
 
     Yields:
         (VideoFrame, detections, hazard_assessments, alerts) per frame.
@@ -74,4 +76,5 @@ def run_chain1(
         config=config,
         stage_sink=stage_sink,
         track_sink=track_sink,
+        frame_stride=frame_stride,
     )
