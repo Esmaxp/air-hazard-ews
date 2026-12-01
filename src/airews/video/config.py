@@ -73,7 +73,17 @@ class DetectorConfig:
     open_ksize: int = 3  # morphological opening: remove speckle
     close_ksize: int = 7  # morphological closing: join a split target
     min_area_px: float = 12.0  # [A] smallest plausible target blob, ~ a few px across
+    # [A] resolution-scaled minimum: effective min area is
+    # max(min_area_px, min_area_frac * W * H). 12 / (640 * 512) keeps the
+    # Halmstad-resolution floor at 12 px and grows it with frame size
+    # (720p ~34 px, 1080p ~76 px, 4K ~304 px), so texture speckle on HD/4K
+    # footage is not passed on as targets.
+    min_area_frac: float = 12.0 / (640 * 512)
     max_area_px: float = 50_000.0  # [A] reject blobs this large as scene-level change
+    # [A] keep at most this many candidates per frame (largest first). Textured
+    # scenes (trees, grass) can otherwise yield hundreds of blobs per frame,
+    # each costing a classifier forward pass (~13 ms on CPU).
+    max_candidates: int = 25
     min_aspect_ratio: float = 0.1  # [A] reject extreme slivers (thin cloud edges, wires)
     max_aspect_ratio: float = 10.0
     scene_cut_mean_abs_diff: float = 40.0  # [A] 0-255 scale; above this, treat as a cut

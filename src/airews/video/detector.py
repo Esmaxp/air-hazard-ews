@@ -150,14 +150,24 @@ class VideoDetector:
         from contracts import VideoDetection  # local import: keep module import light
 
         c = self._config
-        out = []
+        frame_h, frame_w = detect_gray.shape[:2]
+        min_area = max(c.min_area_px, c.min_area_frac * frame_w * frame_h)
+        # Size/aspect filter first, then keep the `max_candidates` largest blobs.
+        kept = []
         for i in range(1, num_labels):  # label 0 is background
             x, y, w, h, area = (int(v) for v in stats[i])
-            if area < c.min_area_px or area > c.max_area_px:
+            if area < min_area or area > c.max_area_px:
                 continue
             aspect = w / h if h > 0 else 0.0
             if aspect < c.min_aspect_ratio or aspect > c.max_aspect_ratio:
                 continue
+            kept.append(i)
+        kept.sort(key=lambda i: int(stats[i][4]), reverse=True)
+        kept = kept[: max(0, c.max_candidates)]
+        kept.sort()  # back to label order: deterministic, independent of ties
+        out = []
+        for i in kept:
+            x, y, w, h, area = (int(v) for v in stats[i])
             cx, cy = centroids[i]
             cx = float(np.clip(cx, x, x + w))
             cy = float(np.clip(cy, y, y + h))
