@@ -1,0 +1,110 @@
+{
+  "experiment_id": "E-video-pipeline-v1",
+  "git_commit": "45dda1f",
+  "classifier_weights_config_hash": "a71373159dc0",
+  "note": "Full pipeline check with t_s alignment fix applied (vf.t_s used instead of frame_count/fps)",
+  "max_frames": 30,
+  "n_clips_tested": 5,
+  "n_clips_success": 5,
+  "clips": [
+    {
+      "clip_name": "854359-hd_1280_720_24fps.mp4",
+      "topic": "small",
+      "split": "test",
+      "seen_in_training": false,
+      "frames_processed": 30,
+      "video_detections_total": 8,
+      "radar_plots_total": 4,
+      "radar_tracks_total": 4,
+      "forecasts_total": 4,
+      "alerts_total": 0,
+      "alert_tiers": {},
+      "visual_classes_seen": {
+        "airplane": 2,
+        "drone": 6
+      },
+      "total_time_s": 197.41,
+      "success": true,
+      "errors": []
+    },
+    {
+      "clip_name": "4078248-hd_1920_1080_30fps (1).mp4",
+      "topic": "drone",
+      "split": "test",
+      "seen_in_training": false,
+      "frames_processed": 30,
+      "video_detections_total": 13,
+      "radar_plots_total": 7,
+      "radar_tracks_total": 7,
+      "forecasts_total": 7,
+      "alerts_total": 0,
+      "alert_tiers": {},
+      "visual_classes_seen": {
+        "airplane": 11,
+        "drone": 2
+      },
+      "total_time_s": 18.09,
+      "success": true,
+      "errors": []
+    },
+    {
+      "clip_name": "9239761-uhd_3840_2160_25fps.mp4",
+      "topic": "bird",
+      "split": "test",
+      "seen_in_training": false,
+      "frames_processed": 30,
+      "video_detections_total": 12,
+      "radar_plots_total": 5,
+      "radar_tracks_total": 5,
+      "forecasts_total": 5,
+      "alerts_total": 0,
+      "alert_tiers": {},
+      "visual_classes_seen": {
+        "airplane": 10,
+        "bird": 2
+      },
+      "total_time_s": 35.64,
+      "success": true,
+      "errors": []
+    },
+    {
+      "clip_name": "4562019-hd_1080_1920_30fps.mp4",
+      "topic": "cloud",
+      "split": "test",
+      "seen_in_training": false,
+      "frames_processed": 30,
+      "video_detections_total": 1,
+      "radar_plots_total": 1,
+      "radar_tracks_total": 1,
+      "forecasts_total": 1,
+      "alerts_total": 0,
+      "alert_tiers": {},
+      "visual_classes_seen": {
+        "bird": 1
+      },
+      "total_time_s": 109.67,
+      "success": true,
+      "errors": []
+    },
+    {
+      "clip_name": "9623271-hd_1920_1080_30fps.mp4",
+      "topic": "passenger",
+      "split": "dev",
+      "seen_in_training": false,
+      "frames_processed": 30,
+      "video_detections_total": 149,
+      "radar_plots_total": 6,
+      "radar_tracks_total": 6,
+      "forecasts_total": 6,
+      "alerts_total": 0,
+      "alert_tiers": {},
+      "visual_classes_seen": {
+        "airplane": 73,
+        "drone": 76
+      },
+      "total_time_s": 42.86,
+      "success": true,
+      "errors": []
+    }
+  ]
+}

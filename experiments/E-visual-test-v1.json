@@ -1,0 +1,228 @@
+{
+  "experiment_id": "E-visual-test-v1",
+  "split": "test",
+  "training_config_hash": "a71373159dc0",
+  "training_experiment_id": "E-visual-v1",
+  "git_commit": "45dda1f",
+  "weights_path": "C:\\Users\\esma nur\\Desktop\\PROJELER\\air-hazard-ews\\.claude\\worktrees\\agent-af3321ad221a6b06f\\models\\visual_classifier.pth",
+  "seed": 42,
+  "frame_step": 10,
+  "device": "cpu",
+  "n_test_crops": 3495,
+  "test_counts": {
+    "airplane": 321,
+    "background": 1874,
+    "bird": 436,
+    "drone": 544,
+    "helicopter": 320
+  },
+  "load_time_s": 36.4,
+  "eval_time_s": 21.4,
+  "cpu_latency_ms": 12.77,
+  "test_metrics": {
+    "accuracy": 0.8715,
+    "balanced_accuracy": 0.7801,
+    "macro_precision": 0.8155,
+    "macro_recall": 0.7801,
+    "macro_f1": 0.7893,
+    "per_class": {
+      "airplane": {
+        "precision": 0.7213,
+        "recall": 0.6854,
+        "f1": 0.7029,
+        "support": 321
+      },
+      "background": {
+        "precision": 0.975,
+        "recall": 0.9787,
+        "f1": 0.9768,
+        "support": 1874
+      },
+      "bird": {
+        "precision": 0.6742,
+        "recall": 0.8165,
+        "f1": 0.7386,
+        "support": 436
+      },
+      "drone": {
+        "precision": 0.7696,
+        "recall": 0.8107,
+        "f1": 0.7896,
+        "support": 544
+      },
+      "helicopter": {
+        "precision": 0.9375,
+        "recall": 0.6094,
+        "f1": 0.7386,
+        "support": 320
+      }
+    },
+    "confusion_matrix": [
+      [
+        220,
+        1,
+        37,
+        57,
+        6
+      ],
+      [
+        2,
+        1834,
+        5,
+        32,
+        1
+      ],
+      [
+        11,
+        42,
+        356,
+        21,
+        6
+      ],
+      [
+        43,
+        4,
+        56,
+        441,
+        0
+      ],
+      [
+        29,
+        0,
+        74,
+        22,
+        195
+      ]
+    ],
+    "confusion_labels": [
+      "airplane",
+      "background",
+      "bird",
+      "drone",
+      "helicopter"
+    ],
+    "n_total": 3495
+  },
+  "trivial_baseline": {
+    "strategy": "always predict 'background'",
+    "majority_class": "background",
+    "accuracy": 0.5362,
+    "macro_f1": 0.1396,
+    "per_class": {
+      "airplane": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 321
+      },
+      "background": {
+        "precision": 0.5362,
+        "recall": 1.0,
+        "f1": 0.6981,
+        "support": 1874
+      },
+      "bird": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 436
+      },
+      "drone": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 544
+      },
+      "helicopter": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 320
+      }
+    }
+  },
+  "val_metrics_from_checkpoint": {
+    "accuracy": 0.8498,
+    "balanced_accuracy": 0.769,
+    "macro_precision": 0.7932,
+    "macro_recall": 0.769,
+    "macro_f1": 0.7771,
+    "per_class": {
+      "airplane": {
+        "precision": 0.6905,
+        "recall": 0.6364,
+        "f1": 0.6623,
+        "support": 319
+      },
+      "background": {
+        "precision": 0.9881,
+        "recall": 0.979,
+        "f1": 0.9835,
+        "support": 1521
+      },
+      "bird": {
+        "precision": 0.7586,
+        "recall": 0.7051,
+        "f1": 0.7309,
+        "support": 468
+      },
+      "drone": {
+        "precision": 0.6627,
+        "recall": 0.8259,
+        "f1": 0.7354,
+        "support": 540
+      },
+      "helicopter": {
+        "precision": 0.8661,
+        "recall": 0.6984,
+        "f1": 0.7733,
+        "support": 315
+      }
+    },
+    "confusion_matrix": [
+      [
+        203,
+        1,
+        46,
+        66,
+        3
+      ],
+      [
+        6,
+        1489,
+        2,
+        22,
+        2
+      ],
+      [
+        8,
+        5,
+        330,
+        100,
+        25
+      ],
+      [
+        47,
+        0,
+        43,
+        446,
+        4
+      ],
+      [
+        30,
+        12,
+        14,
+        39,
+        220
+      ]
+    ],
+    "confusion_labels": [
+      "airplane",
+      "background",
+      "bird",
+      "drone",
+      "helicopter"
+    ],
+    "n_total": 3163
+  }
+}
