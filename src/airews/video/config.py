@@ -1,0 +1,126 @@
+"""Tunable parameters for the video front end.
+
+These are plain (non-pydantic) dataclasses: they are internal configuration,
+not a cross-module contract, so they are free to change without an ADR.
+
+All default values are [A] assumptions, chosen for a sky background with a
+single small visible target filmed by a fixed or very slowly moving camera
+at 720p/24-30 fps (ADR-003 Section 4). Per ADR-003 Section 3, on the licensed
+video set these defaults are only ever tuned on dev videos, then frozen
+before measuring accuracy once on test videos; nothing in this module reads
+or depends on hand labels.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class EgoMotionConfig:
+    """ORB + RANSAC homography frame-to-frame alignment (ADR-005 Section 1).
+
+    [A] Frame-to-previous-frame registration (not frame-to-fixed-anchor): good
+    enough for a camera that pans/tilts/zooms slowly to moderately between
+    consecutive frames; not a full 3D ego-motion model. Disabled by default
+    per-video fallback behaviour lives in `ego_motion.py`, not here.
+    """
+
+    enabled: bool = True
+    orb_features: int = 800  # [A] ORB keypoints per frame
+    min_matches: int = 15  # [A] below this, the match set is too thin to trust
+    ransac_reproj_threshold_px: float = 3.0  # [A] RANSAC inlier distance gate
+    min_inlier_ratio: float = 0.5  # [A] below this, treat the homography as unreliable
+    max_consecutive_failures: int = 10  # [A] after this many bad frames in a row,
+    # permanently fall back to un-warped (fixed-camera-equivalent) frames for the
+    # rest of the stream rather than retrying forever.
+
+
+@dataclass(frozen=True)
+class ClassifierConfig:
+    """Visual (RGB) classifier over crops (ADR-005 Section 3).
+
+    [A] `background_rejection_threshold`: a detection is dropped (never
+    becomes a `VideoDetection`) if the classifier's top class is the internal
+    background class, or if its confidence in any real class is below this
+    threshold -- "not confident enough to call it a target" is treated the
+    same as "it's background", both are a second line of defense behind the
+    detector's own size/aspect/motion filtering.
+    """
+
+    enabled: bool = True
+    backbone: str = "mobilenet_v2"  # [A] "mobilenet_v2" | "resnet18"
+    input_size_px: int = 96  # [A] small, matches typical small-target crop size
+    background_rejection_threshold: float = 0.5
+    device: str = "cpu"  # [A] "cpu" | "cuda"; caller chooses based on availability
+    weights_path: str | None = None  # None = randomly initialized (smoke-test only)
+
+
+@dataclass(frozen=True)
+class DetectorConfig:
+    """Background subtraction + Otsu + morphology + connected components.
+
+    [A] `method="mog2"` (OpenCV `BackgroundSubtractorMOG2`) is the default;
+    `method="frame_diff"` (plain |frame_t - frame_{t-1}| difference) is a
+    lighter fallback for very short clips where MOG2 has no time to learn a
+    background model.
+    """
+
+    method: str = "mog2"  # "mog2" | "frame_diff"
+    mog2_history: int = 200
+    mog2_var_threshold: float = 16.0
+    mog2_detect_shadows: bool = False
+    open_ksize: int = 3  # morphological opening: remove speckle
+    close_ksize: int = 7  # morphological closing: join a split target
+    min_area_px: float = 12.0  # [A] smallest plausible target blob, ~ a few px across
+    max_area_px: float = 50_000.0  # [A] reject blobs this large as scene-level change
+    min_aspect_ratio: float = 0.1  # [A] reject extreme slivers (thin cloud edges, wires)
+    max_aspect_ratio: float = 10.0
+    scene_cut_mean_abs_diff: float = 40.0  # [A] 0-255 scale; above this, treat as a cut
+    warmup_frames: int = 5  # [A] MOG2 needs a few frames before its mask is meaningful
+
+
+@dataclass(frozen=True)
+class TrackerConfig:
+    """Kalman (constant-velocity) pixel tracker with Hungarian association.
+
+    State is `[x, y, vx, vy]` in pixels and pixels/second; `vy` measured
+    image-down-positive per `contracts.video` pixel convention.
+    """
+
+    max_association_distance_px: float = 80.0  # [A] gating radius
+    min_hits_to_confirm: int = 3  # [A] consecutive matches before "confirmed"
+    max_misses_before_drop: int = 10  # [A] consecutive misses before a track is dropped
+    process_noise_accel_px_s2: float = 50.0  # [A] std of unmodelled acceleration
+    measurement_noise_std_px: float = 5.0  # [A] centroid measurement noise
+    init_velocity_var_px_s2: float = 1.0e4  # [A] large initial velocity uncertainty
+
+
+@dataclass(frozen=True)
+class RiskConfig:
+    """Image-plane protected-zone intrusion risk (H1 analogue, pixel domain).
+
+    [A] This is a deliberately simple, uncalibrated heuristic: it is not the
+    calibrated `risk-engine` module and must never be presented as such. It
+    linearly extrapolates each track's current pixel velocity, estimates the
+    time-to-intersection with the user-drawn polygon, and maps that
+    time-to-event (TTE) through a decaying exponential to a `p_event` that is
+    guaranteed non-decreasing with horizon (contract requirement).
+    """
+
+    horizons_s: tuple[float, ...] = (10.0, 30.0, 60.0)
+    tte_decay_s: float = 15.0  # [A] controls how fast p_event rises as TTE -> horizon
+    warning_s: float = 10.0
+    caution_s: float = 30.0
+    advisory_s: float = 60.0
+    hysteresis_factor: float = 1.5  # [A] must clear 1.5x the tier threshold to downgrade
+    min_speed_px_s: float = 1.0  # below this, treat the track as stationary (TTE = inf)
+
+
+@dataclass(frozen=True)
+class VideoFrontEndConfig:
+    ego_motion: EgoMotionConfig = field(default_factory=EgoMotionConfig)
+    detector: DetectorConfig = field(default_factory=DetectorConfig)
+    classifier: ClassifierConfig = field(default_factory=ClassifierConfig)
+    tracker: TrackerConfig = field(default_factory=TrackerConfig)
+    risk: RiskConfig = field(default_factory=RiskConfig)
