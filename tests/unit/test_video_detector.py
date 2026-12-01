@@ -119,3 +119,28 @@ def test_otsu_threshold_never_below_the_noise_floor(tmp_path):
     assert all(s.otsu_threshold >= 40.0 for s in stages)
     for s in stages:  # the binary is the difference image cut at that threshold
         assert not np.any((s.otsu_binary > 0) & (s.difference < s.otsu_threshold))
+
+
+def test_context_window_matches_training_crop_geometry():
+    """Inference crops must use the same geometry as the Halmstad training
+    crops (airews.data.halmstad.square_crop_window)."""
+    from airews.data.halmstad import Box, square_crop_window
+    from airews.video.detector import square_context_window
+
+    cases = [((100.0, 50.0, 12.0, 8.0), (1280, 720)), ((5.0, 3.0, 40.0, 90.0), (640, 512)),
+             ((1260.0, 700.0, 30.0, 30.0), (1280, 720)), ((300.0, 200.0, 600.0, 500.0), (1280, 720))]
+    for (x, y, w, h), wh in cases:
+        expected = square_crop_window(Box("bird", x, y, w, h), wh, context=1.5, min_side_px=32)
+        assert square_context_window((x, y, w, h), wh, context=1.5, min_side_px=32) == expected
+
+
+def test_context_crop_is_square_and_contains_the_box():
+    frame_img = np.zeros((720, 1280, 3), dtype=np.uint8)
+    from contracts import VideoFrame
+
+    frame = VideoFrame(frame_idx=0, t_s=0.0, image=frame_img, source_id="t", fps=25.0,
+                       resolution_wh=(1280, 720))
+    crop = VideoDetector.crop_rgb_for_classifier(frame, (100, 100, 10, 20), context=1.5)
+    assert crop.shape[0] == crop.shape[1] == 32  # max(32, 1.5 * 20)
+    tight = VideoDetector.crop_rgb_for_classifier(frame, (100, 100, 10, 20))
+    assert tight.shape[:2] == (20, 10)

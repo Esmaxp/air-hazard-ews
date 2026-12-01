@@ -260,7 +260,15 @@ def run_video_front_end(
             d.bbox_xywh_px for d in detections
         ]
         outcomes = classifier.predict_batch(
-            [VideoDetector.crop_rgb_for_classifier(frame, b) for b in boxes]
+            [
+                VideoDetector.crop_rgb_for_classifier(
+                    frame,
+                    b,
+                    context=cfg.classifier.crop_context,
+                    min_side_px=cfg.classifier.crop_min_side_px,
+                )
+                for b in boxes
+            ]
         )
         cand_outcomes, det_outcomes = outcomes[: len(candidates)], outcomes[len(candidates) :]
 

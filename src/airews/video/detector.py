@@ -206,13 +206,24 @@ class VideoDetector:
 
     @staticmethod
     def crop_rgb_for_classifier(
-        frame: VideoFrame, bbox_xywh_px: tuple[float, float, float, float]
+        frame: VideoFrame,
+        bbox_xywh_px: tuple[float, float, float, float],
+        *,
+        context: float | None = None,
+        min_side_px: float = 32.0,
     ) -> np.ndarray:
         """Extract the RGB crop (matches `VideoFrame.image`'s RGB convention)
         for a detection's bounding box, clamped to the frame bounds (used by
-        `pipeline.py` to feed `classifier.py`)."""
+        `pipeline.py` to feed `classifier.py`).
+
+        `context=None`: the tight box. Otherwise the same square window the
+        visual classifier was trained on (`square_context_window`)."""
         h_img, w_img = frame.image.shape[:2]
         x, y, w, h = bbox_xywh_px
+        if context is not None:
+            x, y, w, h = square_context_window(
+                (x, y, w, h), (w_img, h_img), context=context, min_side_px=min_side_px
+            )
         x0 = max(0, int(x))
         y0 = max(0, int(y))
         x1 = min(w_img, int(x + w))
@@ -220,3 +231,30 @@ class VideoDetector:
         if x1 <= x0 or y1 <= y0:
             return np.zeros((1, 1, 3), dtype=np.uint8)
         return frame.image[y0:y1, x0:x1]
+
+
+def square_context_window(
+    bbox_xywh_px: tuple[float, float, float, float],
+    frame_wh: tuple[int, int],
+    *,
+    context: float = 1.5,
+    min_side_px: float = 32.0,
+) -> tuple[int, int, int, int]:
+    """Square window centred on a box, side `max(min_side_px, context *
+    max(w, h))`, shifted to stay inside the frame.
+
+    Mirrors `airews.data.halmstad.square_crop_window`, the crop geometry the
+    visual classifier was trained on (T-5-03/T-5-04), so inference sees the
+    object with the same amount of surrounding sky and undistorted aspect.
+    A unit test keeps the two in step; it is re-implemented here rather than
+    imported so the video front end does not depend on the dataset loader.
+    """
+    fw, fh = frame_wh
+    x, y, w, h = bbox_xywh_px
+    side = max(float(min_side_px), context * max(w, h))
+    side = min(side, float(fw), float(fh))
+    cx, cy = x + w / 2.0, y + h / 2.0
+    x0 = int(round(min(max(cx - side / 2.0, 0.0), fw - side)))
+    y0 = int(round(min(max(cy - side / 2.0, 0.0), fh - side)))
+    s_ = int(round(side))
+    return x0, y0, min(s_, fw - x0), min(s_, fh - y0)

@@ -58,6 +58,11 @@ class ClassifierConfig:
     background_rejection_threshold: float = 0.5
     device: str = "cpu"  # [A] "cpu" | "cuda"; caller chooses based on availability
     weights_path: str | None = None  # None = randomly initialized (smoke-test only)
+    # [A] Crop geometry fed to the classifier. None = the detector's tight
+    # box (T-5-00 behaviour). A number = the square window the classifier was
+    # trained on (Halmstad crops: side = max(min side, 1.5 x box), centred).
+    crop_context: float | None = 1.5
+    crop_min_side_px: float = 32.0
 
 
 @dataclass(frozen=True)
