@@ -270,7 +270,7 @@ def train(
 
     # Reproducibility
     torch.manual_seed(config.seed)
-    np.random.seed(config.seed)  # only for DataLoader shuffling
+    np.random.seed(config.seed)  # noqa: NPY002 - as-is for E-visual-v1 reproducibility
     git_commit = _get_git_commit()
     cfg_hash = config.config_hash()
 
@@ -298,7 +298,8 @@ def train(
 
     # Class weights
     weights = compute_class_weights(train_items, CLASS_NAMES, config.class_weight_cap)
-    logger.info("Class weights: %s", {c: f"{w:.2f}" for c, w in zip(CLASS_NAMES, weights)})
+    logger.info("Class weights: %s",
+                {c: f"{w:.2f}" for c, w in zip(CLASS_NAMES, weights, strict=True)})
     weight_tensor = torch.tensor(weights, dtype=torch.float32, device=config.device)
 
     # Model
@@ -446,7 +447,7 @@ def evaluate(model, loader, class_names: tuple[str, ...], device: str) -> dict[s
 
     n_classes = len(class_names)
     cm = [[0] * n_classes for _ in range(n_classes)]
-    for true, pred in zip(all_labels, all_preds):
+    for true, pred in zip(all_labels, all_preds, strict=True):
         cm[true][pred] += 1
 
     # Per-class metrics
@@ -671,7 +672,7 @@ def train_handcrafted_baseline(
     # Confusion matrix
     n_classes = len(class_names)
     cm = [[0] * n_classes for _ in range(n_classes)]
-    for true, pred in zip(y_val, y_pred):
+    for true, pred in zip(y_val, y_pred, strict=True):
         cm[true][pred] += 1
 
     per_class: dict[str, dict[str, float]] = {}
@@ -728,7 +729,7 @@ def label_shuffle_control(
     shuffled_train = []
     all_labels = [item.label for item in train_items]
     rng.shuffle(all_labels)
-    for item, lbl in zip(train_items, all_labels):
+    for item, lbl in zip(train_items, all_labels, strict=True):
         shuffled_train.append(CropItem(image=item.image, label=lbl,
                                        video_id=item.video_id, frame_idx=item.frame_idx))
 
@@ -748,7 +749,7 @@ def label_shuffle_control(
     optimizer = torch.optim.Adam(model.parameters(), lr=config.lr)
     criterion = nn.CrossEntropyLoss()
 
-    for epoch in range(min(5, config.epochs)):
+    for _epoch in range(min(5, config.epochs)):
         model.train()
         for images, labels in train_loader:
             images, labels = images.to(config.device), labels.to(config.device)
@@ -797,7 +798,7 @@ def format_report(result: TrainResult, handcrafted: dict | None = None,
                   shuffle_ctrl: dict | None = None) -> str:
     """Format a human-readable experiment report."""
     lines = []
-    lines.append(f"=== Visual Classifier Training Report ===")
+    lines.append("=== Visual Classifier Training Report ===")
     lines.append(f"Experiment ID: {result.experiment_id}")
     lines.append(f"Config hash:   {result.config_hash}")
     lines.append(f"Git commit:    {result.git_commit}")
@@ -874,9 +875,11 @@ def format_report(result: TrainResult, handcrafted: dict | None = None,
     cnn_macro_f1 = vm["macro_f1"]
     trivial_f1 = tb["macro_f1"]
     if cnn_macro_f1 > trivial_f1:
-        lines.append(f"CNN macro-F1 ({cnn_macro_f1:.4f}) > trivial baseline ({trivial_f1:.4f}): PASS")
+        lines.append(f"CNN macro-F1 ({cnn_macro_f1:.4f}) > trivial "
+                     f"baseline ({trivial_f1:.4f}): PASS")
     else:
-        lines.append(f"CNN macro-F1 ({cnn_macro_f1:.4f}) <= trivial baseline ({trivial_f1:.4f}): FAIL")
+        lines.append(f"CNN macro-F1 ({cnn_macro_f1:.4f}) <= trivial "
+                     f"baseline ({trivial_f1:.4f}): FAIL")
         lines.append("Kill criterion met: ship with classification disabled (ADR-005 s6).")
 
     if handcrafted:
@@ -887,6 +890,7 @@ def format_report(result: TrainResult, handcrafted: dict | None = None,
     if shuffle_ctrl:
         lines.append(f"Label-shuffle accuracy ({shuffle_ctrl['val_accuracy']:.4f}) "
                      f"vs chance ({shuffle_ctrl['chance_level']:.4f}): "
-                     f"{'near chance (expected)' if shuffle_ctrl['val_accuracy'] < 0.35 else 'above chance (unexpected)'}")
+                     f"{'near chance (expected)' if shuffle_ctrl['val_accuracy'] < 0.35
+                        else 'above chance (unexpected)'}")
 
     return "\n".join(lines)
