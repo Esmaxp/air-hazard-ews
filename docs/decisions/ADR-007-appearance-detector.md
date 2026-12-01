@@ -109,3 +109,36 @@ Comparison (first 60 frames, appearance detector off, motion chain only):
 | 4562019 clouds only | 0 / 0 | 1 / 0 |
 
 Not a quantitative accuracy claim: SC8 hand labels are still open.
+
+## 5. Amendment (2026-12-01): speed changes, measured one at a time
+
+Method: `FusedSession` with `max_fps=30` (stride 2), 60 emitted frames after the first, so model loading is
+excluded. Note: the earlier "~0.9 s per frame" figure in Section 4 included one-off model loading; the
+comparable steady-state baseline is the first row below.
+
+| Step | 178999 (s/frame) | 854359 | 4078248 |
+|---|---|---|---|
+| Baseline (Section 4 state) | 0.411 | 0.371 | 0.252 |
+| A. ORB on a 640-px copy, features reused as the next reference (they were computed twice per frame) | 0.416 | 0.320 | 0.203 |
+| B. Appearance detector every 3rd processed frame instead of every 2nd | 0.328 | 0.283 | 0.168 |
+| C. Reuse a track's class instead of a CNN pass (tried, **reverted**) | 0.307 | 0.293 | 0.170 |
+| Kept: A + B, final run | **0.304** | **0.278** | **0.166** |
+
+Decisions:
+
+- **A and B are kept** (`EgoMotionConfig.feature_max_width_px` = 640, `AppearanceConfig.every_n_frames` = 3).
+  A test checks that the homography found on the downscaled copy and scaled back still aligns a 1280-px
+  frame shifted by a known amount.
+- **C is reverted.** It gave no clear gain, because the classifier was already batched. It also bypassed
+  the classifier's background rejection for detections near a classified track: 49 cloud-edge blobs near
+  the airliner were labelled "airplane", and 12 "helicopter" boxes appeared on 854359.
+
+Box counts in the final run (tracked boxes over 60 frames):
+
+| Clip | Before (baseline) | After (A + B) |
+|---|---|---|
+| 178999 | 57 appearance + 4 false motion "drone" | 55 appearance, 0 false |
+| 854359 | 113 appearance + 11 motion "helicopter" | 88 appearance + 5 motion "airplane" |
+| 4078248 | 71 motion | 50 motion |
+
+The drop on 4078248 is a possible recall loss from A. It is not measured against labels; SC8 is still open.

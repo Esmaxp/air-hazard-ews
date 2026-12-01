@@ -31,6 +31,10 @@ class EgoMotionConfig:
     min_matches: int = 15  # [A] below this, the match set is too thin to trust
     ransac_reproj_threshold_px: float = 3.0  # [A] RANSAC inlier distance gate
     min_inlier_ratio: float = 0.5  # [A] below this, treat the homography as unreliable
+    # [A] ORB features are found on a copy downscaled to this width; the
+    # homography is then scaled back and the warp is applied at full
+    # processing resolution. Cuts ORB cost ~4x at 1280 px. None = full size.
+    feature_max_width_px: int | None = 640
     max_consecutive_failures: int = 10  # [A] after this many bad frames in a row,
     # permanently fall back to un-warped (fixed-camera-equivalent) frames for the
     # rest of the stream rather than retrying forever.
@@ -149,7 +153,7 @@ class AppearanceConfig:
     by how they move. It covers the case the motion chain cannot: a camera
     that follows the target, so the target is static in the image.
 
-    [A] `every_n_frames`: run on every Nth frame only (CPU cost ~0.14 s per
+    [A] `every_n_frames`: run on every Nth processed frame only (CPU cost ~0.14 s per
     1280-px frame for the 320 variant); the pixel tracker coasts between runs.
     [A] `coco_labels`: COCO category names kept as candidates. "kite" is kept
     because COCO has no drone class and small drones are often scored as kite.
@@ -159,7 +163,7 @@ class AppearanceConfig:
     # or "fasterrcnn_mobilenet_v3_large_fpn": ~5x slower, finds smaller objects
     model: str = "fasterrcnn_mobilenet_v3_large_320_fpn"
     score_threshold: float = 0.5
-    every_n_frames: int = 2
+    every_n_frames: int = 3
     coco_labels: tuple[str, ...] = ("airplane", "bird", "kite")
     device: str = "cpu"
 

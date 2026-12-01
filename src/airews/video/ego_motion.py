@@ -58,6 +58,7 @@ class EgoMotionCompensator:
         self._consecutive_failures = 0
         self._disabled = False
         self._disabled_reason = ""
+        self._last_features: tuple = (None, None)
 
     @property
     def disabled(self) -> bool:
@@ -109,18 +110,37 @@ class EgoMotionCompensator:
             return EgoMotionResult(gray, False, reason, 0.0, 0)
 
         self._consecutive_failures = 0
-        self._set_reference(gray)
+        # Reuse this frame's features as the next reference (computing them
+        # again on the same frame doubled the ORB cost).
+        self._reference_gray = gray
+        self._reference_kp, self._reference_desc = self._last_features
         return EgoMotionResult(aligned, True, "", inlier_ratio, num_matches)
 
+    def _feature_scale(self, gray: np.ndarray) -> float:
+        """Factor from processing pixels to the (smaller) feature image."""
+        max_w = self._config.feature_max_width_px
+        w = gray.shape[1]
+        return 1.0 if max_w is None or w <= max_w else max_w / w
+
+    def _features(self, gray: np.ndarray) -> tuple:
+        s = self._feature_scale(gray)
+        small = gray
+        if s != 1.0:
+            h, w = gray.shape[:2]
+            small = cv2.resize(gray, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
+        return self._orb.detectAndCompute(small, None)
+
     def _set_reference(self, gray: np.ndarray) -> None:
-        kp, desc = self._orb.detectAndCompute(gray, None)
+        kp, desc = self._features(gray)
         self._reference_gray = gray
         self._reference_kp = kp
         self._reference_desc = desc
 
     def _align(self, gray: np.ndarray) -> tuple[np.ndarray, float, int]:
         c = self._config
-        kp2, desc2 = self._orb.detectAndCompute(gray, None)
+        kp2, desc2 = self._features(gray)
+        self._last_features = (kp2, desc2)
+        scale = self._feature_scale(gray)
         if (
             self._reference_desc is None
             or desc2 is None
@@ -143,9 +163,15 @@ class EgoMotionCompensator:
             [self._reference_kp[m.queryIdx].pt for m in matches]
         ).reshape(-1, 1, 2)
         dst_pts = np.float32([kp2[m.trainIdx].pt for m in matches]).reshape(-1, 1, 2)
-        h_mat, inlier_mask = cv2.findHomography(
-            dst_pts, src_pts, cv2.RANSAC, c.ransac_reproj_threshold_px
+        h_small, inlier_mask = cv2.findHomography(
+            dst_pts, src_pts, cv2.RANSAC, c.ransac_reproj_threshold_px * scale
         )
+        h_mat = None
+        if h_small is not None:
+            # Homography found on the feature image -> processing pixels:
+            # H = S^-1 * H_small * S, with S = diag(scale, scale, 1).
+            s_mat = np.diag([scale, scale, 1.0])
+            h_mat = np.linalg.inv(s_mat) @ h_small @ s_mat
         if h_mat is None:
             raise CameraMotionTooFastError(
                 "RANSAC could not fit a homography to the matched features"
