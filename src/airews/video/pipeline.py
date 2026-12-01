@@ -111,8 +111,11 @@ def run_video_front_end(
             own getting the path at run time.
         zone_px: the user-drawn protected zone, >= 3 points, image-plane
             pixel coordinates (x right, y down), in frame units (not
-            normalized 0-1). Checked eagerly: raises `InvalidZoneError`
-            before any frame is read if degenerate.
+            normalized 0-1). An empty list means "no zone" -- the pipeline
+            still runs but the image-plane risk engine is disabled (no
+            HazardAssessment or Alert produced). A non-empty list with
+            fewer than 3 points or a degenerate polygon raises
+            `InvalidZoneError`.
         source_id: free-text tag stored on every `VideoFrame.source_id`.
         config: ego-motion/detector/classifier/tracker/risk parameters; see
             `config.py` for all `[A]` defaults.
@@ -142,7 +145,8 @@ def run_video_front_end(
         the current video (ADR-005 Section 2).
 
     Raises:
-        InvalidZoneError: `zone_px` has fewer than 3 points or is degenerate.
+        InvalidZoneError: `zone_px` has fewer than 3 points (but not zero)
+            or is degenerate.
         VideoUnreadableError: the video file cannot be opened/decoded.
         EmptyVideoError: the video opens but has zero frames.
         No other exception should escape this function for a video file
@@ -152,14 +156,14 @@ def run_video_front_end(
         fallback / unclassified detections respectively), never propagate
         here. If one does escape, that is a bug, not expected behaviour.
     """
-    zone = _validate_zone(zone_px)
+    zone = _validate_zone(zone_px) if zone_px else []
     cfg = config or VideoFrontEndConfig()
 
     ego_motion = EgoMotionCompensator(cfg.ego_motion)
     detector = VideoDetector(cfg.detector)
     classifier = VisualClassifier(cfg.classifier)
     tracker = PixelTracker(cfg.tracker)
-    risk_engine = ZoneRiskEngine(zone, cfg.risk)
+    risk_engine = ZoneRiskEngine(zone, cfg.risk) if zone else None
 
     for frame in iter_video_frames(video_path, source_id=source_id):
         raw_gray = cv2.cvtColor(frame.image, cv2.COLOR_RGB2GRAY)
@@ -204,6 +208,9 @@ def run_video_front_end(
         if track_sink is not None:
             track_sink(frame.frame_idx, build_trajectories(tracks))
 
-        assessments, alerts = risk_engine.update(tracks, frame.t_s, frame.frame_idx)
+        if risk_engine is not None:
+            assessments, alerts = risk_engine.update(tracks, frame.t_s, frame.frame_idx)
+        else:
+            assessments, alerts = (), ()
 
         yield frame, detections, assessments, alerts
