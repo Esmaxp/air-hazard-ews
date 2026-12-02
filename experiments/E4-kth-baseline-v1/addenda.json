@@ -1,0 +1,100 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "a4275edae05b0480aa30645f5d474fd8d1dc89b0",
+  "config_hash": "95bcefef9918c8ca154cdedb3df847fb75071baab6f704d293ae29d5c582c79c",
+  "frozen_config": {
+    "experiment_id": "E4-kth-baseline-v1",
+    "split_manifest": "src/airews/data/manifests/kth_split_v1.json",
+    "train_split": "train",
+    "selection_split": "val",
+    "max_per_recording": 200,
+    "decision_threshold": 0.5,
+    "calibration": "CalibratedClassifierCV(method=sigmoid, cv=GroupKFold(5) by recording_id)",
+    "scaler": "StandardScaler fitted on train only",
+    "class_weight": "balanced",
+    "include_edge_segments": false,
+    "feature_set": "airews.imgproc.features.FEATURE_NAMES (15, T-6-12)",
+    "recording_decision_rule": "mean of per-segment P(drone) >= threshold",
+    "seeds": [
+      11,
+      22,
+      33,
+      42,
+      7
+    ],
+    "bootstrap_resamples": 2000,
+    "bootstrap_unit": "recording"
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "created_utc": "2026-12-02T13:31:21Z",
+  "question": "end-to-end latency, an honest interval for a 15/15 recording-level result, and a real seed spread",
+  "model": "hist_gb",
+  "end_to_end_cpu_latency": {
+    "recording_used": 110,
+    "n_segments": 60,
+    "image_chain_ms_per_segment": 5.742703333332126,
+    "classifier_ms_per_segment_batch1": 72.25213166651277,
+    "classifier_ms_per_segment_batched": 1.2957733333072006,
+    "total_ms_per_segment_batch1": 77.9948349998449,
+    "total_ms_per_segment_batched": 7.038476666639326,
+    "note": "at batch 1 the classifier dominates, and that cost is per-call overhead of the 5-member calibrated ensemble rather than arithmetic: batching the same rows drops it by a factor of ~40, below the image chain's cost. A demo that classifies one segment at a time pays the batch-1 figure; one that classifies a dwell's worth of segments pays the batched figure"
+  },
+  "recording_level_binomial": {
+    "correct": 15,
+    "n_recordings": 15,
+    "accuracy": 1.0,
+    "clopper_pearson_95": [
+      0.781980639089466,
+      1.0
+    ],
+    "note": "the recording-level bootstrap returns [1.0, 1.0] because every resample of an all-correct sample is all-correct; this binomial interval is what 15/15 actually supports"
+  },
+  "stochastic_model_seed_spread": {
+    "model": "random_forest",
+    "runs": [
+      {
+        "seed": 11,
+        "segment_macro_f1": 0.8968377867915329,
+        "recording_macro_f1": 1.0,
+        "ece": 0.02751270875426303,
+        "bird_recall": 0.8873015873015873
+      },
+      {
+        "seed": 22,
+        "segment_macro_f1": 0.8975208587205442,
+        "recording_macro_f1": 1.0,
+        "ece": 0.026996386276207516,
+        "bird_recall": 0.8841269841269841
+      },
+      {
+        "seed": 33,
+        "segment_macro_f1": 0.8988069526315816,
+        "recording_macro_f1": 1.0,
+        "ece": 0.02734287298712461,
+        "bird_recall": 0.8841269841269841
+      },
+      {
+        "seed": 42,
+        "segment_macro_f1": 0.8989434140738488,
+        "recording_macro_f1": 1.0,
+        "ece": 0.028168710868809906,
+        "bird_recall": 0.8857142857142857
+      },
+      {
+        "seed": 7,
+        "segment_macro_f1": 0.899964345487375,
+        "recording_macro_f1": 1.0,
+        "ece": 0.02756545508909078,
+        "bird_recall": 0.8825396825396825
+      }
+    ],
+    "segment_macro_f1_mean": 0.8984146715409767,
+    "segment_macro_f1_std": 0.0011063823327636623
+  }
+}

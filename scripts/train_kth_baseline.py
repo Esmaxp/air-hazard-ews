@@ -568,9 +568,13 @@ def stage_addenda(work: Path, results: Path, model_name: str) -> None:
                 "total_ms_per_segment_batch1": chain_ms + predict_ms,
                 "total_ms_per_segment_batched": chain_ms + predict_batch_ms,
                 "note": (
-                    "the image chain dominates; the batch-1 classifier cost is "
-                    "mostly per-call overhead of the 5-member calibrated "
-                    "ensemble, not arithmetic"
+                    "at batch 1 the classifier dominates, and that cost is "
+                    "per-call overhead of the 5-member calibrated ensemble "
+                    "rather than arithmetic: batching the same rows drops it "
+                    "by a factor of ~40, below the image chain's cost. A demo "
+                    "that classifies one segment at a time pays the batch-1 "
+                    "figure; one that classifies a dwell's worth of segments "
+                    "pays the batched figure"
                 ),
             },
             "recording_level_binomial": {
