@@ -93,8 +93,38 @@ and change anything upstream, the number stops meaning what the report will clai
   after the single scoring run is spent is the expensive order. If the audit finds a test/train
   collision, report the metric with and without the affected segments, the way recording 3 is
   already handled.
-- Do not retrain, re-fit, re-threshold or re-select a feature. If you believe the model should
-  change, write it in the handoff for the owner; do not change it.
+- **Re-fit the frozen configuration unchanged; do not re-select, re-tune or re-threshold.** (Reworded
+  2026-12-02 after qa-reviewer T-6-13: the earlier "do not re-fit" forbade the only available path,
+  because **no model artefact was ever exported** - fitting the frozen configuration from scratch
+  takes about 21 s and is the intended route.) If you believe the model should change, write it in
+  the handoff for the owner; do not change it.
+- **The frozen config hash is NOT a configuration check, so do not use it as one** (qa-reviewer
+  T-6-13, F-13-03). It covers only the human-readable `FROZEN` dict: it does **not** pin
+  `max_iter=200`, the spectrogram / t-Doppler configuration, or the calibration splitter. Two of the
+  ten baseline evidence JSONs carry no hash at all, and `overlap_impact.json` carries a *different*
+  hash over `{model, seed, cap}` - so the handoff's "printed in every `*.json`" is false. Instead:
+  assert the frozen table **item by item**, and record the git commits of `src/airews/classify/`,
+  `src/airews/imgproc/features.py` and `src/airews/dsp/spectrogram.py`. Note also that
+  `FROZEN["calibration"]`'s `GroupKFold(5)` string **is wrong** - the code uses
+  `StratifiedGroupKFold` (`kth_baseline.py:502-506`). Trust the code, not the string; the owner has
+  decided not to re-freeze over it.
+- **Pass `--results-dir` (your own experiment directory) and `--model hist_gb` explicitly on every
+  invocation.** `scripts/train_kth_baseline.py:731-732` defaults `--results-dir` to
+  `experiments/E4-kth-baseline-v1` and `--model` to `random_forest`, so a bare `… final --work-dir
+  <w>` silently overwrites the committed `final.json` with a different model, in place, under the
+  frozen experiment id (qa-reviewer T-6-13, F-13-13).
+- **Three facts you are owed before you start**, so you do not spend the scoring run discovering them:
+  (a) the test recordings' **raw labels, segment counts and edge counts are already committed** in
+  `src/airews/data/manifests/kth_split_v1.json`, so this run is not blind and the report must not
+  imply it is; (b) **test recording 92 is the mixed-gull recording**, which closes the gap report
+  Section 8.3 flags; (c) qa-reviewer T-6-10/T-6-11 hashed every non-edge segment of all 130
+  recordings and found that **no test recording shares a single segment with any other recording**,
+  so your mandatory pre-scoring audit should find **zero** collisions - if it finds one, something
+  has changed since 2026-12-02 and you should stop and hand back rather than score.
+- **Carry two upstream findings into the test report**, not as pointers but as stated results:
+  report Section 9.2 (the baseline calls 91% of target-free noise `drone` at mean confidence 0.83,
+  so **detection must gate classification**) and Section 11 (the content-level duplicates). The test
+  report is what a reader will quote.
 - Do not touch `src/airews/classify/`, `dsp/`, `imgproc/` or `data/`. You own `eval/`,
   `experiments/` and `docs/reports/`.
 - Pass a `numpy.random.Generator` explicitly; no global seeds.
