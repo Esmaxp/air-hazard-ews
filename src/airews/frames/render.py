@@ -51,9 +51,6 @@ import math
 
 import numpy as np
 
-from contracts import RadarFrame
-from contracts.truth import EntityTruth, Scenario
-
 from airews.frames.config import RadarRenderConfig, default_radar_config
 from airews.frames.grid import (
     build_axes,
@@ -62,6 +59,8 @@ from airews.frames.grid import (
     snr_linear_from_radar_equation,
     target_power_grid,
 )
+from contracts import RadarFrame
+from contracts.truth import EntityTruth, Scenario
 
 
 def _interpolate_enu_position(entity: EntityTruth, t_s: float) -> tuple[float, float, float] | None:

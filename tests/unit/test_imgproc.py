@@ -14,11 +14,11 @@ import numpy as np
 import pytest
 
 from airews.imgproc import (
+    STAGE_NAMES,
     CFARConfig,
     ComponentConfig,
     ImageProcChainConfig,
     MorphologyConfig,
-    STAGE_NAMES,
     apply_closing,
     apply_opening,
     ca_cfar,

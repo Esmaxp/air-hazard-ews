@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from airews.scenario.hazards import first_intrusion_time_s, point_in_volume
 from contracts.scenario import ProtectedVolume
 from contracts.truth import EntityTruth
-from airews.scenario.hazards import first_intrusion_time_s, point_in_volume
 
 
 def make_cylinder(**kw):

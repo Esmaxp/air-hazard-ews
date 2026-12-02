@@ -12,14 +12,10 @@ import time
 
 import numpy as np
 import pytest
-from contracts import RadarFrame
-from contracts.truth import EntityTruth, Scenario
-from contracts.scenario import ScenarioSpec
 
 from airews.frames.config import RadarRenderConfig, default_radar_config
 from airews.frames.grid import (
     build_axes,
-    generate_noise_floor,
     snr_linear_from_radar_equation,
     target_power_grid,
     wrap_angle_rad,
@@ -27,6 +23,9 @@ from airews.frames.grid import (
 from airews.frames.render import make_noise_only_frame, render_radar_frame
 from airews.sensor import make_noise_only_frame as sensor_make_noise_only_frame
 from airews.sensor import render_radar_frame as sensor_render_radar_frame
+from contracts import RadarFrame
+from contracts.scenario import ScenarioSpec
+from contracts.truth import EntityTruth, Scenario
 
 # ---------- helpers ----------
 

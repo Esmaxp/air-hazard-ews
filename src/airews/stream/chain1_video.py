@@ -21,7 +21,6 @@ import logging
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from airews.video.errors import VideoFrontEndError
 from airews.video.pipeline import run_video_front_end
 from airews.video.stages import DetectionStages
 from airews.video.trajectory import TrackTrajectory

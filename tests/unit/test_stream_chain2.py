@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 from airews.stream.chain2_radar import (
-    CAMERA_FOV_RAD,
     RadarChain,
     RadarChainResult,
     format_assumptions_label,

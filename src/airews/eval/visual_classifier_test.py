@@ -17,17 +17,13 @@ Assumptions:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import subprocess
 import time
 from collections import Counter
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
-
-import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -262,7 +258,6 @@ def format_test_report(result: dict[str, Any]) -> str:
 
 if __name__ == "__main__":
     import argparse
-    import sys
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 

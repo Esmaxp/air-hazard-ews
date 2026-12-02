@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from airews.stream.session import MODE_LABEL, FusedSession
-from airews.stream.video_source import VideoSourceError
 from airews.stream.zone import ZonePolygon
 
 

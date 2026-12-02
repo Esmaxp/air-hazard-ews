@@ -23,7 +23,6 @@ import json
 import logging
 import subprocess
 import time
-from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -106,10 +105,10 @@ def run_pipeline_on_clip(
         if not cap.isOpened():
             result.errors.append(f"Cannot open video: {clip_path}")
             return result
-        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        # Only the frame size is needed here (for the full-frame zone below);
+        # frame count and fps come from the front end's own `VideoFrame`s.
         w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        fps = cap.get(cv2.CAP_PROP_FPS)
         cap.release()
     except Exception as e:
         result.errors.append(f"Cannot probe video: {e}")
@@ -126,8 +125,12 @@ def run_pipeline_on_clip(
 
     # Configure the video front end
     try:
-        from airews.video.config import VideoFrontEndConfig, ClassifierConfig
-        from airews.video.config import DetectorConfig, EgoMotionConfig
+        from airews.video.config import (
+            ClassifierConfig,
+            DetectorConfig,
+            EgoMotionConfig,
+            VideoFrontEndConfig,
+        )
         from airews.video.config import TrackerConfig as VTrackerConfig
 
         vfe_config = VideoFrontEndConfig(
@@ -420,7 +423,6 @@ def format_full_report(report: dict[str, Any], clip_results: list[ClipResult]) -
 
 if __name__ == "__main__":
     import argparse
-    import sys
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 

@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 
 from airews.video.classifier import (
+    _VALID_VISUAL_CLASSES,
     BACKGROUND_CLASS,
     TARGET_CLASSES,
     VisualClassifier,
-    _VALID_VISUAL_CLASSES,
     make_synthetic_crop_dataset,
 )
 from airews.video.config import ClassifierConfig

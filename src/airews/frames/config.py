@@ -28,8 +28,9 @@ Assumptions (all [A], ROADMAP 8.4 "Plot-level radar model" / "Frame model"):
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal, Mapping
+from typing import Literal
 
 from contracts._base import EntityClass
 

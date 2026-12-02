@@ -49,12 +49,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from airews.scenario.camera import CameraConfig, pinhole_range_m, pixel_to_enu
+from airews.scenario.hazards import first_intrusion_time_s
 from contracts._base import EntityClass, VisualClass
 from contracts.scenario import ProtectedVolume, ScenarioSpec
 from contracts.truth import EntityTruth, HazardEvent, Scenario
-
-from airews.scenario.camera import CameraConfig, pinhole_range_m, pixel_to_enu
-from airews.scenario.hazards import first_intrusion_time_s
 
 # [A] ADR-005 Section 2's real-world characteristic-size table, used by the
 # pinhole range estimate (`camera.pinhole_range_m`). Shown on screen by the

@@ -6,15 +6,14 @@ import math
 
 import pytest
 
-from contracts.scenario import ProtectedVolume
-from contracts.truth import Scenario
-
 from airews.scenario.camera import CameraConfig
 from airews.scenario.video_adapter import (
     DEFAULT_TARGET_SIZE_M,
     PixelObservation,
     video_trajectory_to_scenario,
 )
+from contracts.scenario import ProtectedVolume
+from contracts.truth import Scenario
 
 
 def make_camera(**kw):

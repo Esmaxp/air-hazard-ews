@@ -144,7 +144,6 @@ class TestHandcraftedFeatures:
 
 class TestEvaluate:
     def test_evaluate_returns_metrics(self):
-        import torch
         from torch.utils.data import DataLoader
 
         items = _make_dummy_items(5)
