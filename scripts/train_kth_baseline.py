@@ -9,6 +9,8 @@ Stages (each writes one JSON under `--results-dir`, which is
     controls  label shuffle, leave-one-drone-type-out, mixed-gull sensitivity
     sweep     the SNR sweep over the pre-extracted noisy validation tables
     noise     the pure-noise rejection control
+    addenda   end-to-end latency, the binomial interval for the per-recording
+              result, and the seed spread of a stochastic model
 
 Feature tables come from `scripts/extract_kth_features.py` and live in
 `--work-dir` (an artefact directory, never committed, never under `data/`).
@@ -461,10 +463,142 @@ def stage_noise(work: Path, results: Path, model_name: str) -> None:
     )
 
 
+def stage_addenda(work: Path, results: Path, model_name: str) -> None:
+    """Three numbers the other stages cannot produce on their own.
+
+    1. End-to-end CPU latency on real segments: the spectrogram + CFAR +
+       morphology + feature chain **plus** the classifier, which is what the
+       demo would pay. `final.json`'s latency is the classifier alone.
+    2. A Clopper-Pearson interval for the per-recording result. A bootstrap
+       over 15 recordings that are all correct returns the degenerate
+       [1.0, 1.0]; the binomial interval is the honest statement of what
+       15/15 supports.
+    3. The seed spread of a **stochastic** model. The chosen
+       `HistGradientBoostingClassifier` is deterministic at this training size
+       (its automatic early-stopping split only switches on above 10,000
+       samples, and the capped train split has 9,511), so its 5-seed std of
+       0.0 measures determinism rather than robustness. The random forest is
+       genuinely stochastic, so its spread is a real seed-variance number for
+       the same features and the same split.
+    """
+    import numpy as np
+
+    from airews.data.kth import (
+        cache_dir_for,
+        iter_segments,
+        load_index,
+        resolve_data_root,
+    )
+    from airews.eval.metrics import clopper_pearson_interval
+    from airews.imgproc.features import analyze_segment, feature_vector
+
+    train, val = _tables(work)
+    seed0 = FROZEN["seeds"][0]
+    model = kb.fit_model(kb.build_model(model_name, seed0), train)
+
+    # --- 1. end-to-end latency on real validation segments ----------------- #
+    cache_dir = cache_dir_for(resolve_data_root())
+    index = load_index(cache_dir)
+    rid = val.recordings[-1]
+    segments = []
+    for seg in iter_segments(rid, cache_dir, index=index, include_edge=False):
+        segments.append(seg)
+        if len(segments) >= 60:
+            break
+    analyze_segment(segments[0])  # warm up
+    t0 = time.perf_counter()
+    for seg in segments:
+        feature_vector(analyze_segment(seg).features)
+    chain_ms = (time.perf_counter() - t0) / len(segments) * 1000.0
+    vectors = np.vstack(
+        [feature_vector(analyze_segment(s).features) for s in segments]
+    )
+    t0 = time.perf_counter()
+    for i in range(len(segments)):
+        model.predict_proba(vectors[i : i + 1])
+    predict_ms = (time.perf_counter() - t0) / len(segments) * 1000.0
+    t0 = time.perf_counter()
+    model.predict_proba(vectors)
+    predict_batch_ms = (time.perf_counter() - t0) / len(segments) * 1000.0
+
+    # --- 2. binomial interval for the per-recording decision ---------------- #
+    p = kb.drone_probability(model, val.x)
+    rec = kb.recording_scores(val, p)
+    correct = int(np.sum(rec["y_pred_mean_proba"] == rec["y_true"]))
+    n_rec = len(rec["y_true"])
+    lo, hi = clopper_pearson_interval(correct, n_rec)
+
+    # --- 3. seed spread of a stochastic model ------------------------------- #
+    rf_runs = []
+    for seed in FROZEN["seeds"]:
+        m = kb.fit_model(kb.build_model("random_forest", seed), train)
+        ev = kb.evaluate(
+            "random_forest",
+            m,
+            val,
+            np.random.default_rng([seed, 11]),
+            n_resamples=500,
+        ).as_dict()
+        rf_runs.append(
+            {
+                "seed": seed,
+                "segment_macro_f1": ev["segment"]["macro_f1"],
+                "recording_macro_f1": ev["recording_mean_proba"]["macro_f1"],
+                "ece": ev["calibration"]["ece"],
+                "bird_recall": ev["segment"]["per_class"]["bird"]["recall"],
+            }
+        )
+        print(f"random_forest seed {seed}: {rf_runs[-1]['segment_macro_f1']:.4f}")
+    rf_vals = [r["segment_macro_f1"] for r in rf_runs]
+
+    _write(
+        results / "addenda.json",
+        {
+            "question": (
+                "end-to-end latency, an honest interval for a 15/15 "
+                "recording-level result, and a real seed spread"
+            ),
+            "model": model_name,
+            "end_to_end_cpu_latency": {
+                "recording_used": int(rid),
+                "n_segments": len(segments),
+                "image_chain_ms_per_segment": chain_ms,
+                "classifier_ms_per_segment_batch1": predict_ms,
+                "classifier_ms_per_segment_batched": predict_batch_ms,
+                "total_ms_per_segment_batch1": chain_ms + predict_ms,
+                "total_ms_per_segment_batched": chain_ms + predict_batch_ms,
+                "note": (
+                    "the image chain dominates; the batch-1 classifier cost is "
+                    "mostly per-call overhead of the 5-member calibrated "
+                    "ensemble, not arithmetic"
+                ),
+            },
+            "recording_level_binomial": {
+                "correct": correct,
+                "n_recordings": n_rec,
+                "accuracy": correct / n_rec,
+                "clopper_pearson_95": [lo, hi],
+                "note": (
+                    "the recording-level bootstrap returns [1.0, 1.0] because "
+                    "every resample of an all-correct sample is all-correct; "
+                    "this binomial interval is what 15/15 actually supports"
+                ),
+            },
+            "stochastic_model_seed_spread": {
+                "model": "random_forest",
+                "runs": rf_runs,
+                "segment_macro_f1_mean": float(np.mean(rf_vals)),
+                "segment_macro_f1_std": float(np.std(rf_vals)),
+            },
+        },
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
-        "stage", choices=["select", "final", "controls", "sweep", "noise"]
+        "stage",
+        choices=["select", "final", "controls", "sweep", "noise", "addenda"],
     )
     p.add_argument("--work-dir", required=True)
     p.add_argument("--results-dir", default=str(REPO_ROOT / "experiments" / EXPERIMENT_ID))
@@ -481,8 +615,10 @@ def main(argv: list[str] | None = None) -> int:
         stage_controls(work, results, args.model)
     elif args.stage == "sweep":
         stage_sweep(work, results, args.model)
-    else:
+    elif args.stage == "noise":
         stage_noise(work, results, args.model)
+    else:
+        stage_addenda(work, results, args.model)
     return 0
 
 
