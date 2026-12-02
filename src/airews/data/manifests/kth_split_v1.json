@@ -1,0 +1,1134 @@
+{
+ "manifest_version": "kth_split_v1",
+ "task": "T-6-11",
+ "experiment_ids": [
+  "E4"
+ ],
+ "created_utc": "2026-12-02T12:37:10Z",
+ "git_commit": "5e18561a0d6e8595476672ba292d16ca7406b9a9",
+ "frozen": true,
+ "source": {
+  "name": "KTH 77 GHz FMCW air-target radar recordings",
+  "doi": "10.5281/zenodo.5511912",
+  "version": "kth-77ghz-v1.0",
+  "licence": "CC BY 4.0 (cite Karlsson, Jansson, Hamalainen, RadarConf 2022)",
+  "file_name": "data_SAAB_SIRS_77GHz_FMCW.mat",
+  "size_bytes": 1500217675,
+  "md5": "5d4f212f27811a0b86049701894e1d46",
+  "card": "docs/data_cards/kth_77ghz.md",
+  "cache_version": "v1",
+  "source_md5_verified": true,
+  "n_recordings": 130,
+  "n_segments": 75868
+ },
+ "seed": 20261202,
+ "split_fractions": {
+  "train": 0.7,
+  "val": 0.15,
+  "test": 0.15
+ },
+ "split_unit": "recording_id",
+ "stratified_by": "project_class (drone|bird), ADR-002 S3",
+ "generator": "airews.eval.splits.split_kth_recordings",
+ "rules": [
+  "split unit is recording_id (row 0-129); never a segment-level split (ADR-002 S3, CLAUDE.md rule 6)",
+  "stratified by project class (drone|bird) with a largest-remainder apportionment; no recording appears in two splits (asserted)",
+  "human_walk/human_run are the frozen OOD set and CR is the calibration target; both stay outside train/val/test (ADR-002 S2b, S2c)",
+  "edge-flagged segments (column 6) are excluded from training; the split is unaffected because exclusion is per segment (ADR-002 S3)",
+  "raw labels with a single recording go to train and are reported absent from val/test (T-6-11 decision, not covered by ADR-002)",
+  "the paper split (column 5) is never our split; recorded here only for comparison, with its overlap test result",
+  "thresholds and model selection use val only; test recordings are read by eval-bench after configs are frozen (CLAUDE.md rule 11)",
+  "frozen: a change means a new _v2 manifest plus a handoff line, never an in-place edit"
+ ],
+ "eligible_groups": [
+  "drone",
+  "bird"
+ ],
+ "singleton_raw_labels_forced_to_split": {
+  "split": "train",
+  "labels": {
+   "pigeon": [
+    67
+   ],
+   "raven": [
+    68
+   ]
+  },
+  "reason": "one recording cannot be in two splits; train is the only assignment that cannot move a test number in either direction. Reported as absent from val/test. Not covered by ADR-002 S3; flagged for the owner in docs/handoffs/T-6-11.md."
+ },
+ "splits": {
+  "train": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   23,
+   25,
+   26,
+   27,
+   28,
+   29,
+   31,
+   32,
+   33,
+   37,
+   38,
+   41,
+   42,
+   43,
+   55,
+   56,
+   57,
+   58,
+   60,
+   62,
+   63,
+   64,
+   65,
+   66,
+   67,
+   68,
+   70,
+   71,
+   72,
+   73,
+   76,
+   78,
+   80,
+   81,
+   84,
+   85,
+   87,
+   88,
+   90,
+   91,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   106,
+   109
+  ],
+  "val": [
+   12,
+   14,
+   18,
+   24,
+   34,
+   35,
+   36,
+   59,
+   61,
+   69,
+   77,
+   89,
+   105,
+   108,
+   110
+  ],
+  "test": [
+   3,
+   5,
+   13,
+   30,
+   39,
+   40,
+   74,
+   75,
+   79,
+   82,
+   83,
+   86,
+   92,
+   107
+  ]
+ },
+ "counts": {
+  "train": {
+   "recordings": 71,
+   "segments": 50439,
+   "edge_segments": 62,
+   "segments_excluding_edge": 50377,
+   "by_class": {
+    "bird": 40,
+    "drone": 31
+   },
+   "by_raw_label": {
+    "D1": 6,
+    "D2": 6,
+    "D3": 3,
+    "D4": 3,
+    "D5": 4,
+    "D6": 9,
+    "black-headed gull": 10,
+    "heron": 2,
+    "pigeon": 1,
+    "raven": 1,
+    "seagull": 23,
+    "seagull and black-headed gull": 3
+   },
+   "segments_by_class": {
+    "bird": 6767,
+    "drone": 43672
+   }
+  },
+  "val": {
+   "recordings": 15,
+   "segments": 10109,
+   "edge_segments": 3,
+   "segments_excluding_edge": 10106,
+   "by_class": {
+    "bird": 8,
+    "drone": 7
+   },
+   "by_raw_label": {
+    "D2": 2,
+    "D3": 1,
+    "D4": 1,
+    "D6": 3,
+    "black-headed gull": 1,
+    "heron": 2,
+    "seagull": 5
+   },
+   "segments_by_class": {
+    "bird": 630,
+    "drone": 9479
+   }
+  },
+  "test": {
+   "recordings": 14,
+   "segments": 6012,
+   "edge_segments": 2,
+   "segments_excluding_edge": 6010,
+   "by_class": {
+    "bird": 8,
+    "drone": 6
+   },
+   "by_raw_label": {
+    "D1": 2,
+    "D2": 1,
+    "D6": 3,
+    "heron": 1,
+    "seagull": 6,
+    "seagull and black-headed gull": 1
+   },
+   "segments_by_class": {
+    "bird": 395,
+    "drone": 5617
+   }
+  }
+ },
+ "absent_raw_labels": {
+  "train": [],
+  "val": [
+   "D1",
+   "D5",
+   "pigeon",
+   "raven",
+   "seagull and black-headed gull"
+  ],
+  "test": [
+   "D3",
+   "D4",
+   "D5",
+   "black-headed gull",
+   "pigeon",
+   "raven"
+  ]
+ },
+ "absent_classes": {
+  "train": [],
+  "val": [],
+  "test": []
+ },
+ "excluded_recordings": {
+  "human_frozen_ood": {
+   "recording_ids": [
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54
+   ],
+   "raw_labels": {
+    "human_run": 4,
+    "human_walk": 7
+   },
+   "recordings": 11,
+   "segments": 6028,
+   "edge_segments": 0,
+   "segments_excluding_edge": 6028,
+   "reason": "human_walk/human_run are not a classifier class (ADR-002 S2b); they are the frozen OOD set for calibration and conformal coverage (SC4), read only by eval-bench and never used to fit temperatures or thresholds."
+  },
+  "reflector_calibration": {
+   "recording_ids": [
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129
+   ],
+   "raw_labels": {
+    "CR": 19
+   },
+   "recordings": 19,
+   "segments": 3280,
+   "edge_segments": 0,
+   "segments_excluding_edge": 3280,
+   "reason": "CR is the amplitude calibration target for the simulator (E3) and a spectrogram-pipeline sanity check, not a classifier class (ADR-002 S2c)."
+  }
+ },
+ "mixed_species_recordings": [
+  91,
+  92,
+  93,
+  94
+ ],
+ "raw_label_of_recording": {
+  "0": "D1",
+  "1": "D1",
+  "2": "D1",
+  "3": "D1",
+  "4": "D1",
+  "5": "D1",
+  "6": "D1",
+  "7": "D1",
+  "8": "D2",
+  "9": "D2",
+  "10": "D2",
+  "11": "D2",
+  "12": "D2",
+  "13": "D2",
+  "14": "D2",
+  "15": "D2",
+  "16": "D2",
+  "17": "D3",
+  "18": "D3",
+  "19": "D3",
+  "20": "D3",
+  "21": "D4",
+  "22": "D4",
+  "23": "D4",
+  "24": "D4",
+  "25": "D5",
+  "26": "D5",
+  "27": "D5",
+  "28": "D5",
+  "29": "D6",
+  "30": "D6",
+  "31": "D6",
+  "32": "D6",
+  "33": "D6",
+  "34": "D6",
+  "35": "D6",
+  "36": "D6",
+  "37": "D6",
+  "38": "D6",
+  "39": "D6",
+  "40": "D6",
+  "41": "D6",
+  "42": "D6",
+  "43": "D6",
+  "44": "human_walk",
+  "45": "human_walk",
+  "46": "human_walk",
+  "47": "human_walk",
+  "48": "human_run",
+  "49": "human_walk",
+  "50": "human_run",
+  "51": "human_walk",
+  "52": "human_run",
+  "53": "human_walk",
+  "54": "human_run",
+  "55": "seagull",
+  "56": "seagull",
+  "57": "seagull",
+  "58": "seagull",
+  "59": "seagull",
+  "60": "seagull",
+  "61": "seagull",
+  "62": "seagull",
+  "63": "seagull",
+  "64": "seagull",
+  "65": "seagull",
+  "66": "seagull",
+  "67": "pigeon",
+  "68": "raven",
+  "69": "seagull",
+  "70": "seagull",
+  "71": "seagull",
+  "72": "seagull",
+  "73": "seagull",
+  "74": "seagull",
+  "75": "seagull",
+  "76": "seagull",
+  "77": "seagull",
+  "78": "seagull",
+  "79": "seagull",
+  "80": "seagull",
+  "81": "seagull",
+  "82": "seagull",
+  "83": "seagull",
+  "84": "seagull",
+  "85": "seagull",
+  "86": "seagull",
+  "87": "seagull",
+  "88": "seagull",
+  "89": "seagull",
+  "90": "seagull",
+  "91": "seagull and black-headed gull",
+  "92": "seagull and black-headed gull",
+  "93": "seagull and black-headed gull",
+  "94": "seagull and black-headed gull",
+  "95": "black-headed gull",
+  "96": "black-headed gull",
+  "97": "black-headed gull",
+  "98": "black-headed gull",
+  "99": "black-headed gull",
+  "100": "black-headed gull",
+  "101": "black-headed gull",
+  "102": "black-headed gull",
+  "103": "black-headed gull",
+  "104": "black-headed gull",
+  "105": "black-headed gull",
+  "106": "heron",
+  "107": "heron",
+  "108": "heron",
+  "109": "heron",
+  "110": "heron",
+  "111": "CR",
+  "112": "CR",
+  "113": "CR",
+  "114": "CR",
+  "115": "CR",
+  "116": "CR",
+  "117": "CR",
+  "118": "CR",
+  "119": "CR",
+  "120": "CR",
+  "121": "CR",
+  "122": "CR",
+  "123": "CR",
+  "124": "CR",
+  "125": "CR",
+  "126": "CR",
+  "127": "CR",
+  "128": "CR",
+  "129": "CR"
+ },
+ "group_of_recording": {
+  "0": "drone",
+  "1": "drone",
+  "2": "drone",
+  "3": "drone",
+  "4": "drone",
+  "5": "drone",
+  "6": "drone",
+  "7": "drone",
+  "8": "drone",
+  "9": "drone",
+  "10": "drone",
+  "11": "drone",
+  "12": "drone",
+  "13": "drone",
+  "14": "drone",
+  "15": "drone",
+  "16": "drone",
+  "17": "drone",
+  "18": "drone",
+  "19": "drone",
+  "20": "drone",
+  "21": "drone",
+  "22": "drone",
+  "23": "drone",
+  "24": "drone",
+  "25": "drone",
+  "26": "drone",
+  "27": "drone",
+  "28": "drone",
+  "29": "drone",
+  "30": "drone",
+  "31": "drone",
+  "32": "drone",
+  "33": "drone",
+  "34": "drone",
+  "35": "drone",
+  "36": "drone",
+  "37": "drone",
+  "38": "drone",
+  "39": "drone",
+  "40": "drone",
+  "41": "drone",
+  "42": "drone",
+  "43": "drone",
+  "44": "human",
+  "45": "human",
+  "46": "human",
+  "47": "human",
+  "48": "human",
+  "49": "human",
+  "50": "human",
+  "51": "human",
+  "52": "human",
+  "53": "human",
+  "54": "human",
+  "55": "bird",
+  "56": "bird",
+  "57": "bird",
+  "58": "bird",
+  "59": "bird",
+  "60": "bird",
+  "61": "bird",
+  "62": "bird",
+  "63": "bird",
+  "64": "bird",
+  "65": "bird",
+  "66": "bird",
+  "67": "bird",
+  "68": "bird",
+  "69": "bird",
+  "70": "bird",
+  "71": "bird",
+  "72": "bird",
+  "73": "bird",
+  "74": "bird",
+  "75": "bird",
+  "76": "bird",
+  "77": "bird",
+  "78": "bird",
+  "79": "bird",
+  "80": "bird",
+  "81": "bird",
+  "82": "bird",
+  "83": "bird",
+  "84": "bird",
+  "85": "bird",
+  "86": "bird",
+  "87": "bird",
+  "88": "bird",
+  "89": "bird",
+  "90": "bird",
+  "91": "bird",
+  "92": "bird",
+  "93": "bird",
+  "94": "bird",
+  "95": "bird",
+  "96": "bird",
+  "97": "bird",
+  "98": "bird",
+  "99": "bird",
+  "100": "bird",
+  "101": "bird",
+  "102": "bird",
+  "103": "bird",
+  "104": "bird",
+  "105": "bird",
+  "106": "bird",
+  "107": "bird",
+  "108": "bird",
+  "109": "bird",
+  "110": "bird",
+  "111": "reflector",
+  "112": "reflector",
+  "113": "reflector",
+  "114": "reflector",
+  "115": "reflector",
+  "116": "reflector",
+  "117": "reflector",
+  "118": "reflector",
+  "119": "reflector",
+  "120": "reflector",
+  "121": "reflector",
+  "122": "reflector",
+  "123": "reflector",
+  "124": "reflector",
+  "125": "reflector",
+  "126": "reflector",
+  "127": "reflector",
+  "128": "reflector",
+  "129": "reflector"
+ },
+ "segments_of_recording": {
+  "0": {
+   "segments": 1228,
+   "edge": 0
+  },
+  "1": {
+   "segments": 1254,
+   "edge": 0
+  },
+  "2": {
+   "segments": 1349,
+   "edge": 0
+  },
+  "3": {
+   "segments": 809,
+   "edge": 0
+  },
+  "4": {
+   "segments": 322,
+   "edge": 0
+  },
+  "5": {
+   "segments": 317,
+   "edge": 0
+  },
+  "6": {
+   "segments": 393,
+   "edge": 0
+  },
+  "7": {
+   "segments": 1249,
+   "edge": 0
+  },
+  "8": {
+   "segments": 179,
+   "edge": 0
+  },
+  "9": {
+   "segments": 98,
+   "edge": 0
+  },
+  "10": {
+   "segments": 99,
+   "edge": 0
+  },
+  "11": {
+   "segments": 2414,
+   "edge": 0
+  },
+  "12": {
+   "segments": 2429,
+   "edge": 0
+  },
+  "13": {
+   "segments": 2423,
+   "edge": 0
+  },
+  "14": {
+   "segments": 1734,
+   "edge": 0
+  },
+  "15": {
+   "segments": 111,
+   "edge": 0
+  },
+  "16": {
+   "segments": 68,
+   "edge": 0
+  },
+  "17": {
+   "segments": 2699,
+   "edge": 0
+  },
+  "18": {
+   "segments": 2469,
+   "edge": 0
+  },
+  "19": {
+   "segments": 1405,
+   "edge": 0
+  },
+  "20": {
+   "segments": 3639,
+   "edge": 0
+  },
+  "21": {
+   "segments": 2759,
+   "edge": 2
+  },
+  "22": {
+   "segments": 2350,
+   "edge": 0
+  },
+  "23": {
+   "segments": 2669,
+   "edge": 1
+  },
+  "24": {
+   "segments": 957,
+   "edge": 0
+  },
+  "25": {
+   "segments": 2562,
+   "edge": 0
+  },
+  "26": {
+   "segments": 2590,
+   "edge": 0
+  },
+  "27": {
+   "segments": 2751,
+   "edge": 0
+  },
+  "28": {
+   "segments": 4190,
+   "edge": 0
+  },
+  "29": {
+   "segments": 364,
+   "edge": 0
+  },
+  "30": {
+   "segments": 518,
+   "edge": 1
+  },
+  "31": {
+   "segments": 272,
+   "edge": 0
+  },
+  "32": {
+   "segments": 557,
+   "edge": 0
+  },
+  "33": {
+   "segments": 157,
+   "edge": 3
+  },
+  "34": {
+   "segments": 587,
+   "edge": 1
+  },
+  "35": {
+   "segments": 859,
+   "edge": 2
+  },
+  "36": {
+   "segments": 444,
+   "edge": 0
+  },
+  "37": {
+   "segments": 917,
+   "edge": 0
+  },
+  "38": {
+   "segments": 2053,
+   "edge": 0
+  },
+  "39": {
+   "segments": 944,
+   "edge": 1
+  },
+  "40": {
+   "segments": 606,
+   "edge": 0
+  },
+  "41": {
+   "segments": 439,
+   "edge": 0
+  },
+  "42": {
+   "segments": 1309,
+   "edge": 0
+  },
+  "43": {
+   "segments": 1226,
+   "edge": 0
+  },
+  "44": {
+   "segments": 93,
+   "edge": 0
+  },
+  "45": {
+   "segments": 97,
+   "edge": 0
+  },
+  "46": {
+   "segments": 304,
+   "edge": 0
+  },
+  "47": {
+   "segments": 1027,
+   "edge": 0
+  },
+  "48": {
+   "segments": 357,
+   "edge": 0
+  },
+  "49": {
+   "segments": 972,
+   "edge": 0
+  },
+  "50": {
+   "segments": 420,
+   "edge": 0
+  },
+  "51": {
+   "segments": 1044,
+   "edge": 0
+  },
+  "52": {
+   "segments": 329,
+   "edge": 0
+  },
+  "53": {
+   "segments": 992,
+   "edge": 0
+  },
+  "54": {
+   "segments": 393,
+   "edge": 0
+  },
+  "55": {
+   "segments": 35,
+   "edge": 3
+  },
+  "56": {
+   "segments": 145,
+   "edge": 0
+  },
+  "57": {
+   "segments": 72,
+   "edge": 0
+  },
+  "58": {
+   "segments": 39,
+   "edge": 0
+  },
+  "59": {
+   "segments": 63,
+   "edge": 0
+  },
+  "60": {
+   "segments": 33,
+   "edge": 0
+  },
+  "61": {
+   "segments": 49,
+   "edge": 0
+  },
+  "62": {
+   "segments": 41,
+   "edge": 0
+  },
+  "63": {
+   "segments": 132,
+   "edge": 3
+  },
+  "64": {
+   "segments": 51,
+   "edge": 6
+  },
+  "65": {
+   "segments": 39,
+   "edge": 20
+  },
+  "66": {
+   "segments": 188,
+   "edge": 11
+  },
+  "67": {
+   "segments": 32,
+   "edge": 4
+  },
+  "68": {
+   "segments": 19,
+   "edge": 2
+  },
+  "69": {
+   "segments": 89,
+   "edge": 0
+  },
+  "70": {
+   "segments": 54,
+   "edge": 0
+  },
+  "71": {
+   "segments": 126,
+   "edge": 0
+  },
+  "72": {
+   "segments": 30,
+   "edge": 0
+  },
+  "73": {
+   "segments": 87,
+   "edge": 0
+  },
+  "74": {
+   "segments": 78,
+   "edge": 0
+  },
+  "75": {
+   "segments": 113,
+   "edge": 0
+  },
+  "76": {
+   "segments": 112,
+   "edge": 0
+  },
+  "77": {
+   "segments": 50,
+   "edge": 0
+  },
+  "78": {
+   "segments": 300,
+   "edge": 0
+  },
+  "79": {
+   "segments": 29,
+   "edge": 0
+  },
+  "80": {
+   "segments": 90,
+   "edge": 0
+  },
+  "81": {
+   "segments": 23,
+   "edge": 0
+  },
+  "82": {
+   "segments": 50,
+   "edge": 0
+  },
+  "83": {
+   "segments": 15,
+   "edge": 0
+  },
+  "84": {
+   "segments": 28,
+   "edge": 0
+  },
+  "85": {
+   "segments": 90,
+   "edge": 0
+  },
+  "86": {
+   "segments": 43,
+   "edge": 0
+  },
+  "87": {
+   "segments": 80,
+   "edge": 0
+  },
+  "88": {
+   "segments": 33,
+   "edge": 0
+  },
+  "89": {
+   "segments": 100,
+   "edge": 0
+  },
+  "90": {
+   "segments": 43,
+   "edge": 0
+  },
+  "91": {
+   "segments": 234,
+   "edge": 0
+  },
+  "92": {
+   "segments": 15,
+   "edge": 0
+  },
+  "93": {
+   "segments": 184,
+   "edge": 0
+  },
+  "94": {
+   "segments": 7,
+   "edge": 0
+  },
+  "95": {
+   "segments": 650,
+   "edge": 0
+  },
+  "96": {
+   "segments": 73,
+   "edge": 0
+  },
+  "97": {
+   "segments": 45,
+   "edge": 0
+  },
+  "98": {
+   "segments": 33,
+   "edge": 0
+  },
+  "99": {
+   "segments": 1008,
+   "edge": 5
+  },
+  "100": {
+   "segments": 289,
+   "edge": 0
+  },
+  "101": {
+   "segments": 901,
+   "edge": 2
+  },
+  "102": {
+   "segments": 126,
+   "edge": 0
+  },
+  "103": {
+   "segments": 168,
+   "edge": 0
+  },
+  "104": {
+   "segments": 934,
+   "edge": 0
+  },
+  "105": {
+   "segments": 137,
+   "edge": 0
+  },
+  "106": {
+   "segments": 125,
+   "edge": 0
+  },
+  "107": {
+   "segments": 52,
+   "edge": 0
+  },
+  "108": {
+   "segments": 63,
+   "edge": 0
+  },
+  "109": {
+   "segments": 68,
+   "edge": 0
+  },
+  "110": {
+   "segments": 79,
+   "edge": 0
+  },
+  "111": {
+   "segments": 289,
+   "edge": 0
+  },
+  "112": {
+   "segments": 95,
+   "edge": 0
+  },
+  "113": {
+   "segments": 93,
+   "edge": 0
+  },
+  "114": {
+   "segments": 93,
+   "edge": 0
+  },
+  "115": {
+   "segments": 97,
+   "edge": 0
+  },
+  "116": {
+   "segments": 93,
+   "edge": 0
+  },
+  "117": {
+   "segments": 98,
+   "edge": 0
+  },
+  "118": {
+   "segments": 95,
+   "edge": 0
+  },
+  "119": {
+   "segments": 93,
+   "edge": 0
+  },
+  "120": {
+   "segments": 93,
+   "edge": 0
+  },
+  "121": {
+   "segments": 118,
+   "edge": 0
+  },
+  "122": {
+   "segments": 298,
+   "edge": 0
+  },
+  "123": {
+   "segments": 302,
+   "edge": 0
+  },
+  "124": {
+   "segments": 306,
+   "edge": 0
+  },
+  "125": {
+   "segments": 293,
+   "edge": 0
+  },
+  "126": {
+   "segments": 183,
+   "edge": 0
+  },
+  "127": {
+   "segments": 171,
+   "edge": 0
+  },
+  "128": {
+   "segments": 167,
+   "edge": 0
+  },
+  "129": {
+   "segments": 303,
+   "edge": 0
+  }
+ },
+ "derived_splits_note": "leave-one-drone-type-out and the label-shuffle control are derived from raw_label_of_recording on these same recordings; they never need a new split. Leave-one-drone-type-out holds out every recording of one D-type from train and evaluates on that type, so it is a different partition from `splits` and must be reported as such.",
+ "paper_split_reference": {
+  "column": 5,
+  "values": [
+   1,
+   2,
+   3
+  ],
+  "used_as_our_split": false,
+  "overlap_test": "airews.data.kth.paper_split_spans_recordings",
+  "n_recordings": 130,
+  "n_recordings_spanning_multiple_splits": 130,
+  "segments_per_split_value": {
+   "1": 57868,
+   "2": 9000,
+   "3": 9000
+  },
+  "verdict": "leaks at recording level: all 130 recordings have segments in more than one paper split value, so it can only ever be used to reproduce the paper's own number, never to validate ours (ADR-002 S3, ROADMAP 5.6 rule 4)."
+ },
+ "config_hash": "f47c1d5fcc71464efa4bd9cb5a0bba3c4e06d74c8145506a97145db4f37ad410"
+}

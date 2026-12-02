@@ -1,0 +1,386 @@
+{
+ "experiment_id": "E4-kth-split-v1",
+ "task": "T-6-11",
+ "seed": 20261202,
+ "config_hash": "f47c1d5fcc71464efa4bd9cb5a0bba3c4e06d74c8145506a97145db4f37ad410",
+ "git_commit": "5e18561a0d6e8595476672ba292d16ca7406b9a9",
+ "created_utc": "2026-12-02T12:37:10Z",
+ "manifest": "src/airews/data/manifests/kth_split_v1.json",
+ "dataset_counts_by_group": {
+  "bird": {
+   "recordings": 56,
+   "segments": 7792,
+   "edge_segments": 56
+  },
+  "drone": {
+   "recordings": 44,
+   "segments": 58768,
+   "edge_segments": 11
+  },
+  "human": {
+   "recordings": 11,
+   "segments": 6028,
+   "edge_segments": 0
+  },
+  "reflector": {
+   "recordings": 19,
+   "segments": 3280,
+   "edge_segments": 0
+  }
+ },
+ "dataset_counts_by_raw_label": {
+  "CR": {
+   "recordings": 19,
+   "segments": 3280,
+   "edge_segments": 0
+  },
+  "D1": {
+   "recordings": 8,
+   "segments": 6921,
+   "edge_segments": 0
+  },
+  "D2": {
+   "recordings": 9,
+   "segments": 9555,
+   "edge_segments": 0
+  },
+  "D3": {
+   "recordings": 4,
+   "segments": 10212,
+   "edge_segments": 0
+  },
+  "D4": {
+   "recordings": 4,
+   "segments": 8735,
+   "edge_segments": 3
+  },
+  "D5": {
+   "recordings": 4,
+   "segments": 12093,
+   "edge_segments": 0
+  },
+  "D6": {
+   "recordings": 15,
+   "segments": 11252,
+   "edge_segments": 8
+  },
+  "black-headed gull": {
+   "recordings": 11,
+   "segments": 4364,
+   "edge_segments": 7
+  },
+  "heron": {
+   "recordings": 5,
+   "segments": 387,
+   "edge_segments": 0
+  },
+  "human_run": {
+   "recordings": 4,
+   "segments": 1499,
+   "edge_segments": 0
+  },
+  "human_walk": {
+   "recordings": 7,
+   "segments": 4529,
+   "edge_segments": 0
+  },
+  "pigeon": {
+   "recordings": 1,
+   "segments": 32,
+   "edge_segments": 4
+  },
+  "raven": {
+   "recordings": 1,
+   "segments": 19,
+   "edge_segments": 2
+  },
+  "seagull": {
+   "recordings": 34,
+   "segments": 2550,
+   "edge_segments": 43
+  },
+  "seagull and black-headed gull": {
+   "recordings": 4,
+   "segments": 440,
+   "edge_segments": 0
+  }
+ },
+ "split_counts": {
+  "train": {
+   "recordings": 71,
+   "segments": 50439,
+   "edge_segments": 62,
+   "segments_excluding_edge": 50377,
+   "by_class": {
+    "bird": 40,
+    "drone": 31
+   },
+   "by_raw_label": {
+    "D1": 6,
+    "D2": 6,
+    "D3": 3,
+    "D4": 3,
+    "D5": 4,
+    "D6": 9,
+    "black-headed gull": 10,
+    "heron": 2,
+    "pigeon": 1,
+    "raven": 1,
+    "seagull": 23,
+    "seagull and black-headed gull": 3
+   },
+   "segments_by_class": {
+    "bird": 6767,
+    "drone": 43672
+   }
+  },
+  "val": {
+   "recordings": 15,
+   "segments": 10109,
+   "edge_segments": 3,
+   "segments_excluding_edge": 10106,
+   "by_class": {
+    "bird": 8,
+    "drone": 7
+   },
+   "by_raw_label": {
+    "D2": 2,
+    "D3": 1,
+    "D4": 1,
+    "D6": 3,
+    "black-headed gull": 1,
+    "heron": 2,
+    "seagull": 5
+   },
+   "segments_by_class": {
+    "bird": 630,
+    "drone": 9479
+   }
+  },
+  "test": {
+   "recordings": 14,
+   "segments": 6012,
+   "edge_segments": 2,
+   "segments_excluding_edge": 6010,
+   "by_class": {
+    "bird": 8,
+    "drone": 6
+   },
+   "by_raw_label": {
+    "D1": 2,
+    "D2": 1,
+    "D6": 3,
+    "heron": 1,
+    "seagull": 6,
+    "seagull and black-headed gull": 1
+   },
+   "segments_by_class": {
+    "bird": 395,
+    "drone": 5617
+   }
+  }
+ },
+ "absent_raw_labels": {
+  "train": [],
+  "val": [
+   "D1",
+   "D5",
+   "pigeon",
+   "raven",
+   "seagull and black-headed gull"
+  ],
+  "test": [
+   "D3",
+   "D4",
+   "D5",
+   "black-headed gull",
+   "pigeon",
+   "raven"
+  ]
+ },
+ "absent_classes": {
+  "train": [],
+  "val": [],
+  "test": []
+ },
+ "singleton_raw_labels_forced_to_split": {
+  "split": "train",
+  "labels": {
+   "pigeon": [
+    67
+   ],
+   "raven": [
+    68
+   ]
+  },
+  "reason": "one recording cannot be in two splits; train is the only assignment that cannot move a test number in either direction. Reported as absent from val/test. Not covered by ADR-002 S3; flagged for the owner in docs/handoffs/T-6-11.md."
+ },
+ "excluded_recordings": {
+  "human_frozen_ood": {
+   "recording_ids": [
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54
+   ],
+   "raw_labels": {
+    "human_run": 4,
+    "human_walk": 7
+   },
+   "recordings": 11,
+   "segments": 6028,
+   "edge_segments": 0,
+   "segments_excluding_edge": 6028
+  },
+  "reflector_calibration": {
+   "recording_ids": [
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129
+   ],
+   "raw_labels": {
+    "CR": 19
+   },
+   "recordings": 19,
+   "segments": 3280,
+   "edge_segments": 0,
+   "segments_excluding_edge": 3280
+  }
+ },
+ "splits": {
+  "train": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   23,
+   25,
+   26,
+   27,
+   28,
+   29,
+   31,
+   32,
+   33,
+   37,
+   38,
+   41,
+   42,
+   43,
+   55,
+   56,
+   57,
+   58,
+   60,
+   62,
+   63,
+   64,
+   65,
+   66,
+   67,
+   68,
+   70,
+   71,
+   72,
+   73,
+   76,
+   78,
+   80,
+   81,
+   84,
+   85,
+   87,
+   88,
+   90,
+   91,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   106,
+   109
+  ],
+  "val": [
+   12,
+   14,
+   18,
+   24,
+   34,
+   35,
+   36,
+   59,
+   61,
+   69,
+   77,
+   89,
+   105,
+   108,
+   110
+  ],
+  "test": [
+   3,
+   5,
+   13,
+   30,
+   39,
+   40,
+   74,
+   75,
+   79,
+   82,
+   83,
+   86,
+   92,
+   107
+  ]
+ },
+ "reproduction_check": {
+  "reproduced": true,
+  "config_hash": "f47c1d5fcc71464efa4bd9cb5a0bba3c4e06d74c8145506a97145db4f37ad410"
+ },
+ "data_read": "metadata only: cache index.json (recording labels, segment counts, column-5/6 vectors). No recording's complex samples were opened, so no test recording's signal has been read."
+}
