@@ -1,0 +1,68 @@
+{
+  "recording_id": 0,
+  "segment_idx": 400,
+  "raw_label": "D1",
+  "edge_flag": false,
+  "sample": {
+    "array_shape": [
+      64,
+      11
+    ],
+    "range_cells": [
+      2
+    ],
+    "azimuth_index_range": [
+      54,
+      204
+    ],
+    "stft_window": "hann",
+    "stft_nperseg": 64,
+    "stft_hop": 8,
+    "normalization": "10log10(power) minus image median (dB above median cell)"
+  },
+  "otsu_threshold_db": 11.32720453644233,
+  "stage_summary": {
+    "excess_db_min": -35.36209999411729,
+    "excess_db_max": 33.3302101198095,
+    "otsu_mask_cells": 49,
+    "otsu_opened_cells": 46,
+    "otsu_closed_cells": 49,
+    "otsu_components": 1,
+    "cfar_mask_cells": 39,
+    "cfar_opened_cells": 36,
+    "cfar_closed_cells": 38,
+    "cfar_components": 1
+  },
+  "cfar_components": [
+    {
+      "area_cells": 38,
+      "doppler_slice": [
+        30,
+        34
+      ],
+      "time_slice": [
+        0,
+        11
+      ],
+      "centroid_doppler_hz": -69.90131578947378,
+      "peak_excess_db": 33.3302101198095
+    }
+  ],
+  "features": {
+    "peak_excess_db": 33.3302101198095,
+    "doppler_centroid_hz": -1.9267463620620586,
+    "doppler_spread_hz": 449.55967398085835,
+    "spectral_entropy": 0.31813407425048695,
+    "body_energy_ratio": 0.9867119771280314,
+    "occupied_bandwidth_hz": 1062.5,
+    "sideband_extent_hz": 0.0,
+    "mask_fill_fraction": 0.05397727272727273,
+    "n_components": 1.0,
+    "largest_component_cells": 38.0,
+    "centroid_time_std_hz": 41.13423648537988,
+    "cadence_hz": 1560.546875,
+    "cadence_strength": 17.78152012841648,
+    "modulation_depth": 0.45692556092614584,
+    "modulation_hf_fraction": 0.2700092172671764
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "experiment": "E-tdoppler-v1/noise",
+  "seed": 20261202,
+  "n_noise_segments": 2000,
+  "spectrogram_config": {
+    "nperseg": 64,
+    "hop": 8,
+    "window": "hann",
+    "azimuth_index_range": [
+      54,
+      204
+    ],
+    "range_cells": [
+      2
+    ]
+  },
+  "cfar_sweep_guard3_train6": [
+    {
+      "nominal_pfa": 0.001,
+      "time_half_width": 0,
+      "false_cells": 3343,
+      "cells": 1408000,
+      "empirical_pfa": 0.0023742897727272727
+    },
+    {
+      "nominal_pfa": 0.001,
+      "time_half_width": 1,
+      "false_cells": 5827,
+      "cells": 1408000,
+      "empirical_pfa": 0.004138494318181818
+    },
+    {
+      "nominal_pfa": 0.0001,
+      "time_half_width": 0,
+      "false_cells": 476,
+      "cells": 1408000,
+      "empirical_pfa": 0.00033806818181818184
+    },
+    {
+      "nominal_pfa": 0.0001,
+      "time_half_width": 1,
+      "false_cells": 1286,
+      "cells": 1408000,
+      "empirical_pfa": 0.0009133522727272727
+    },
+    {
+      "nominal_pfa": 1e-05,
+      "time_half_width": 0,
+      "false_cells": 89,
+      "cells": 1408000,
+      "empirical_pfa": 6.321022727272728e-05
+    },
+    {
+      "nominal_pfa": 1e-05,
+      "time_half_width": 1,
+      "false_cells": 302,
+      "cells": 1408000,
+      "empirical_pfa": 0.00021448863636363636
+    }
+  ],
+  "default_tdoppler_config": {
+    "cfar_pfa": 0.0001,
+    "otsu_min_db": 8.0,
+    "min_area_cells": 3,
+    "cfar_time_half_width": 1
+  },
+  "noise_cadence_strength": {
+    "n": 500,
+    "seed": 20261203,
+    "p10": 4.425692694576459,
+    "median": 6.41343684176353,
+    "p90": 9.474300293623504
+  },
+  "noise_only_runs_with_component_after_morphology": {
+    "cfar": 4,
+    "otsu": 100,
+    "of": 2000
+  }
+}

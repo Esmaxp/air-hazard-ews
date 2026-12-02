@@ -1,12 +1,38 @@
-"""airews.dsp (see CLAUDE.md ownership table) -- empty, next to be filled.
+"""airews.dsp: STFT time-Doppler spectrograms and slow-time cadence (Step 1K).
 
-Owner: `signal-processing`. This package holds the KTH spectrogram pipeline:
-STFT over a segment's azimuth samples, normalization, and the parameters that
-`contracts.SpectrogramSample` is required to record (source range cell(s),
-azimuth index range, window, hop, normalization).
+Owner: `signal-processing`. `spectrogram.compute_spectrogram` is the single
+code path for real KTH segments and synthetic simulator output; the
+`SpectrogramSample` it feeds records source range cells, azimuth index range,
+window, hop and normalization. `cadence.envelope_cadence` measures the
+blade-flash periodicity of the slow-time envelope.
 
-Empty only because Step 1K was cut from the 2026-12-01 sprint and revived by
-ADR-006 as the next phase; task **T-6-12** fills it. The KTH spectrogram chain
-is on CLAUDE.md's never-drop list, so this directory is a commitment, not a
-leftover.
+The image-processing chain on the spectrograms lives in `airews.imgproc`
+(`tdoppler`, `features`).
 """
+
+from airews.dsp.cadence import CadenceResult, envelope_cadence
+from airews.dsp.spectrogram import (
+    KTH_RADAR_PARAMS,
+    SpectrogramConfig,
+    SpectrogramResult,
+    array_to_synthetic_sample,
+    compute_spectrogram,
+    doppler_axis_hz,
+    hz_to_velocity_mps,
+    segment_to_sample,
+    stft_complex,
+)
+
+__all__ = [
+    "KTH_RADAR_PARAMS",
+    "CadenceResult",
+    "SpectrogramConfig",
+    "SpectrogramResult",
+    "array_to_synthetic_sample",
+    "compute_spectrogram",
+    "doppler_axis_hz",
+    "envelope_cadence",
+    "hz_to_velocity_mps",
+    "segment_to_sample",
+    "stft_complex",
+]
