@@ -1,0 +1,868 @@
+{
+  "experiment_id": "E4-kth-cnn-v1",
+  "git_commit": "854971da0d645687a24b2355f22b44cad76b8c61",
+  "config_hash": "803f113520568e8b8a4483413ca9e5c4477dc314760210a0b96743fe62d05734",
+  "config": {
+    "experiment": "E4-kth-cnn-v1",
+    "seeds": [
+      11,
+      22,
+      33,
+      42,
+      7
+    ],
+    "epochs": 15,
+    "cap": 200,
+    "baseline_model": "hist_gb",
+    "cnn_config": {
+      "seed": 11,
+      "epochs": 15,
+      "batch_size": 128,
+      "lr": 0.003,
+      "weight_decay": 0.0001,
+      "channels": [
+        16,
+        32
+      ],
+      "dropout": 0.2,
+      "max_per_recording": 200,
+      "class_weighted_loss": true,
+      "label_smoothing": 0.0,
+      "augmentation": "none",
+      "architecture": "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
+    }
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "torch": "2.15.0+cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_threads": 4
+  },
+  "created_utc": "2026-12-02T13:54:57Z",
+  "gate": "ADR-006 Section 4a: this is the stretch. The handcrafted baseline in experiments/E4-kth-baseline-v1 is the deliverable.",
+  "question": "does a small CNN on the spectrogram image beat the handcrafted-feature baseline on validation (rule 9)",
+  "train_images": 50377,
+  "train_images_after_cap": 9511,
+  "val_images": 10106,
+  "cnn_runs": [
+    {
+      "seed": 11,
+      "config": {
+        "seed": 11,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "channels": [
+          16,
+          32
+        ],
+        "dropout": 0.2,
+        "max_per_recording": 200,
+        "class_weighted_loss": true,
+        "label_smoothing": 0.0,
+        "augmentation": "none",
+        "architecture": "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
+      },
+      "n_parameters": 4962,
+      "best_epoch": 11,
+      "train_seconds": 103.14,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.42663345231723865,
+          "val_segment_macro_f1": 0.6181131124826804,
+          "val_balanced_accuracy": 0.8786190007169323,
+          "lr": 0.0029672214011007086
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.24872979156546832,
+          "val_segment_macro_f1": 0.6046519473170405,
+          "val_balanced_accuracy": 0.8765829463908823,
+          "lr": 0.0028703181864639014
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.21150230360797573,
+          "val_segment_macro_f1": 0.782454908003263,
+          "val_balanced_accuracy": 0.9512256527769403,
+          "lr": 0.0027135254915624215
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.19027511784267306,
+          "val_segment_macro_f1": 0.7576311871280783,
+          "val_balanced_accuracy": 0.947492411907777,
+          "lr": 0.002503695909538288
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.1848583074680025,
+          "val_segment_macro_f1": 0.8680963458600865,
+          "val_balanced_accuracy": 0.9680973486904259,
+          "lr": 0.0022500000000000003
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.17920429693914314,
+          "val_segment_macro_f1": 0.8708345876627512,
+          "val_balanced_accuracy": 0.967936876453128,
+          "lr": 0.0019635254915624217
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.16777578935821455,
+          "val_segment_macro_f1": 0.7973287566748029,
+          "val_balanced_accuracy": 0.9589402132036156,
+          "lr": 0.0016567926949014808
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.16929126546631323,
+          "val_segment_macro_f1": 0.9004901599305074,
+          "val_balanced_accuracy": 0.9677611610283624,
+          "lr": 0.0013432073050985206
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.16267242290266817,
+          "val_segment_macro_f1": 0.865993249126674,
+          "val_balanced_accuracy": 0.9712213645835427,
+          "lr": 0.0010364745084375795
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.1572821304137844,
+          "val_segment_macro_f1": 0.7924637016138159,
+          "val_balanced_accuracy": 0.9582564473657762,
+          "lr": 0.0007500000000000007
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.1643943909875678,
+          "val_segment_macro_f1": 0.942369916024083,
+          "val_balanced_accuracy": 0.954827735230859,
+          "lr": 0.0004963040904617134
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.15641194136721043,
+          "val_segment_macro_f1": 0.9218021134072236,
+          "val_balanced_accuracy": 0.9684383940715726,
+          "lr": 0.0002864745084375791
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.14949801316673403,
+          "val_segment_macro_f1": 0.9331735221484797,
+          "val_balanced_accuracy": 0.9665807352911616,
+          "lr": 0.00012968181353609857
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.15132896529457543,
+          "val_segment_macro_f1": 0.9096203347366079,
+          "val_balanced_accuracy": 0.9707731143674581,
+          "lr": 3.277859889929148e-05
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.1526967477805042,
+          "val_segment_macro_f1": 0.9093086730506155,
+          "val_balanced_accuracy": 0.9707203494877619,
+          "lr": 0.0
+        }
+      ],
+      "segment_macro_f1": 0.942369916024083,
+      "segment_macro_f1_ci95": [
+        0.8602694604086483,
+        0.9779937813936207
+      ],
+      "segment_balanced_accuracy": 0.954827735230859,
+      "bird_recall": 0.919047619047619,
+      "bird_precision": 0.8667664670658682,
+      "drone_recall": 0.9906078514140988,
+      "recording_macro_f1": 1.0,
+      "confusion_matrix": [
+        [
+          579,
+          51
+        ],
+        [
+          89,
+          9387
+        ]
+      ],
+      "ece": 0.017650725049989182
+    },
+    {
+      "seed": 22,
+      "config": {
+        "seed": 22,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "channels": [
+          16,
+          32
+        ],
+        "dropout": 0.2,
+        "max_per_recording": 200,
+        "class_weighted_loss": true,
+        "label_smoothing": 0.0,
+        "augmentation": "none",
+        "architecture": "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
+      },
+      "n_parameters": 4962,
+      "best_epoch": 7,
+      "train_seconds": 105.44,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.4291973776771448,
+          "val_segment_macro_f1": 0.7007577939798587,
+          "val_balanced_accuracy": 0.8878473269144438,
+          "lr": 0.0029672214011007086
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.26657391468873975,
+          "val_segment_macro_f1": 0.7714029785924974,
+          "val_balanced_accuracy": 0.9349326954645655,
+          "lr": 0.0028703181864639014
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.23598666972773594,
+          "val_segment_macro_f1": 0.6945146180538068,
+          "val_balanced_accuracy": 0.922426916453932,
+          "lr": 0.0027135254915624215
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.21357957118693843,
+          "val_segment_macro_f1": 0.9167065201747384,
+          "val_balanced_accuracy": 0.921338284856647,
+          "lr": 0.002503695909538288
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.2027452772704726,
+          "val_segment_macro_f1": 0.6268027018311962,
+          "val_balanced_accuracy": 0.8901435204727733,
+          "lr": 0.0022500000000000003
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.19906951234115935,
+          "val_segment_macro_f1": 0.7920940923984202,
+          "val_balanced_accuracy": 0.9567746755378668,
+          "lr": 0.0019635254915624217
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.18882841223071595,
+          "val_segment_macro_f1": 0.9316789165977101,
+          "val_balanced_accuracy": 0.9278414306485223,
+          "lr": 0.0016567926949014808
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.1803750240887995,
+          "val_segment_macro_f1": 0.8304567069785407,
+          "val_balanced_accuracy": 0.964735639577345,
+          "lr": 0.0013432073050985206
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.17843269321046384,
+          "val_segment_macro_f1": 0.85099700035589,
+          "val_balanced_accuracy": 0.9666264648535648,
+          "lr": 0.0010364745084375795
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.17435323275353878,
+          "val_segment_macro_f1": 0.8824582073490095,
+          "val_balanced_accuracy": 0.9730637801764859,
+          "lr": 0.0007500000000000007
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.16858067144236846,
+          "val_segment_macro_f1": 0.8744543096449648,
+          "val_balanced_accuracy": 0.970792712751345,
+          "lr": 0.0004963040904617134
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.16638633047615664,
+          "val_segment_macro_f1": 0.9142730074248576,
+          "val_balanced_accuracy": 0.9585452303898906,
+          "lr": 0.0002864745084375791
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.16360591189046098,
+          "val_segment_macro_f1": 0.9039372460838795,
+          "val_balanced_accuracy": 0.9726813604293554,
+          "lr": 0.00012968181353609857
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.1671220195831128,
+          "val_segment_macro_f1": 0.9140865457661597,
+          "val_balanced_accuracy": 0.9635731371484854,
+          "lr": 3.277859889929148e-05
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.15958716913716184,
+          "val_segment_macro_f1": 0.8990832159467309,
+          "val_balanced_accuracy": 0.9732661293024315,
+          "lr": 0.0
+        }
+      ],
+      "segment_macro_f1": 0.9316789165977101,
+      "segment_macro_f1_ci95": [
+        0.8633307813093359,
+        0.9636609008009421
+      ],
+      "segment_balanced_accuracy": 0.9278414306485223,
+      "bird_recall": 0.8634920634920635,
+      "bird_precision": 0.8802588996763754,
+      "drone_recall": 0.992190797804981,
+      "recording_macro_f1": 1.0,
+      "confusion_matrix": [
+        [
+          544,
+          86
+        ],
+        [
+          74,
+          9402
+        ]
+      ],
+      "ece": 0.023891871254808697
+    },
+    {
+      "seed": 33,
+      "config": {
+        "seed": 33,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "channels": [
+          16,
+          32
+        ],
+        "dropout": 0.2,
+        "max_per_recording": 200,
+        "class_weighted_loss": true,
+        "label_smoothing": 0.0,
+        "augmentation": "none",
+        "architecture": "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
+      },
+      "n_parameters": 4962,
+      "best_epoch": 13,
+      "train_seconds": 103.84,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.4563676569285346,
+          "val_segment_macro_f1": 0.527521157082,
+          "val_balanced_accuracy": 0.8218657661460531,
+          "lr": 0.0029672214011007086
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.26209992805799215,
+          "val_segment_macro_f1": 0.842307190330246,
+          "val_balanced_accuracy": 0.9393741582745382,
+          "lr": 0.0028703181864639014
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.21699883013528148,
+          "val_segment_macro_f1": 0.7695944775227569,
+          "val_balanced_accuracy": 0.9500207709367693,
+          "lr": 0.0027135254915624215
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.2044729015160003,
+          "val_segment_macro_f1": 0.6944587379938528,
+          "val_balanced_accuracy": 0.9250211059518785,
+          "lr": 0.002503695909538288
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.1949042239289168,
+          "val_segment_macro_f1": 0.8341709807056075,
+          "val_balanced_accuracy": 0.9663207635664368,
+          "lr": 0.0022500000000000003
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.18784366199150784,
+          "val_segment_macro_f1": 0.8786155033173118,
+          "val_balanced_accuracy": 0.9694670579643142,
+          "lr": 0.0019635254915624217
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.18080647485437434,
+          "val_segment_macro_f1": 0.8767403080963103,
+          "val_balanced_accuracy": 0.9719557177028684,
+          "lr": 0.0016567926949014808
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.17118330348892902,
+          "val_segment_macro_f1": 0.8611705778636977,
+          "val_balanced_accuracy": 0.9737649668000027,
+          "lr": 0.0013432073050985206
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.17271835589375034,
+          "val_segment_macro_f1": 0.8393372444267042,
+          "val_balanced_accuracy": 0.9703396048161772,
+          "lr": 0.0010364745084375795
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.1658798858042383,
+          "val_segment_macro_f1": 0.9237510137292693,
+          "val_balanced_accuracy": 0.9636743117114581,
+          "lr": 0.0007500000000000007
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.1663542049858124,
+          "val_segment_macro_f1": 0.866328552218327,
+          "val_balanced_accuracy": 0.9741321433596655,
+          "lr": 0.0004963040904617134
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.16444212783587467,
+          "val_segment_macro_f1": 0.8432305380020346,
+          "val_balanced_accuracy": 0.9712366077710105,
+          "lr": 0.0002864745084375791
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.1590799837630826,
+          "val_segment_macro_f1": 0.9254594294298542,
+          "val_balanced_accuracy": 0.9690188077482295,
+          "lr": 0.00012968181353609857
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.1586685131233757,
+          "val_segment_macro_f1": 0.9016406183362169,
+          "val_balanced_accuracy": 0.9694012274953601,
+          "lr": 3.277859889929148e-05
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.15587523863802147,
+          "val_segment_macro_f1": 0.9023665178318907,
+          "val_balanced_accuracy": 0.9702476431687069,
+          "lr": 0.0
+        }
+      ],
+      "segment_macro_f1": 0.9254594294298542,
+      "segment_macro_f1_ci95": [
+        0.7938888271723535,
+        0.9834190243244786
+      ],
+      "segment_balanced_accuracy": 0.9690188077482295,
+      "bird_recall": 0.9555555555555556,
+      "bird_precision": 0.7838541666666666,
+      "drone_recall": 0.9824820599409033,
+      "recording_macro_f1": 1.0,
+      "confusion_matrix": [
+        [
+          602,
+          28
+        ],
+        [
+          166,
+          9310
+        ]
+      ],
+      "ece": 0.023595769087232585
+    },
+    {
+      "seed": 42,
+      "config": {
+        "seed": 42,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "channels": [
+          16,
+          32
+        ],
+        "dropout": 0.2,
+        "max_per_recording": 200,
+        "class_weighted_loss": true,
+        "label_smoothing": 0.0,
+        "augmentation": "none",
+        "architecture": "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
+      },
+      "n_parameters": 4962,
+      "best_epoch": 10,
+      "train_seconds": 102.2,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.3997771380614713,
+          "val_segment_macro_f1": 0.5145241766588642,
+          "val_balanced_accuracy": 0.8117349092444069,
+          "lr": 0.0029672214011007086
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.24586439831608314,
+          "val_segment_macro_f1": 0.7233439281243708,
+          "val_balanced_accuracy": 0.9337691879903784,
+          "lr": 0.0028703181864639014
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.21526586960861327,
+          "val_segment_macro_f1": 0.9155940030474554,
+          "val_balanced_accuracy": 0.9146703116310546,
+          "lr": 0.0027135254915624215
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.1965369557609895,
+          "val_segment_macro_f1": 0.8637058408280804,
+          "val_balanced_accuracy": 0.9672003457355927,
+          "lr": 0.002503695909538288
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.18603441007877922,
+          "val_segment_macro_f1": 0.9045845072504082,
+          "val_balanced_accuracy": 0.8576220962565412,
+          "lr": 0.0022500000000000003
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.17617401066744895,
+          "val_segment_macro_f1": 0.832842559013808,
+          "val_balanced_accuracy": 0.9688094233049911,
+          "lr": 0.0019635254915624217
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.17767141242531645,
+          "val_segment_macro_f1": 0.9229881959940229,
+          "val_balanced_accuracy": 0.8838653373267135,
+          "lr": 0.0016567926949014808
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.16779413120395165,
+          "val_segment_macro_f1": 0.6888802428855406,
+          "val_balanced_accuracy": 0.9218530355719043,
+          "lr": 0.0013432073050985206
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.16003065550725876,
+          "val_segment_macro_f1": 0.848603276841702,
+          "val_balanced_accuracy": 0.9724502000040203,
+          "lr": 0.0010364745084375795
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.1626162283203226,
+          "val_segment_macro_f1": 0.9432831977604057,
+          "val_balanced_accuracy": 0.9498525933519602,
+          "lr": 0.0007500000000000007
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.16057495623529303,
+          "val_segment_macro_f1": 0.8705413841351846,
+          "val_balanced_accuracy": 0.9728592534523307,
+          "lr": 0.0004963040904617134
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.15556813899011293,
+          "val_segment_macro_f1": 0.9403279858574014,
+          "val_balanced_accuracy": 0.9559929177805919,
+          "lr": 0.0002864745084375791
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.15449168366308455,
+          "val_segment_macro_f1": 0.8974672765298533,
+          "val_balanced_accuracy": 0.9772893257485913,
+          "lr": 0.00012968181353609857
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.1538654053396713,
+          "val_segment_macro_f1": 0.9134185766735993,
+          "val_balanced_accuracy": 0.975746078648147,
+          "lr": 3.277859889929148e-05
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.15170896973689263,
+          "val_segment_macro_f1": 0.9122764307161173,
+          "val_balanced_accuracy": 0.9762759050433174,
+          "lr": 0.0
+        }
+      ],
+      "segment_macro_f1": 0.9432831977604057,
+      "segment_macro_f1_ci95": [
+        0.8721721545277387,
+        0.9724315954970786
+      ],
+      "segment_balanced_accuracy": 0.9498525933519602,
+      "bird_recall": 0.9079365079365079,
+      "bird_precision": 0.88,
+      "drone_recall": 0.9917686787674124,
+      "recording_macro_f1": 1.0,
+      "confusion_matrix": [
+        [
+          572,
+          58
+        ],
+        [
+          78,
+          9398
+        ]
+      ],
+      "ece": 0.01791890166248189
+    },
+    {
+      "seed": 7,
+      "config": {
+        "seed": 7,
+        "epochs": 15,
+        "batch_size": 128,
+        "lr": 0.003,
+        "weight_decay": 0.0001,
+        "channels": [
+          16,
+          32
+        ],
+        "dropout": 0.2,
+        "max_per_recording": 200,
+        "class_weighted_loss": true,
+        "label_smoothing": 0.0,
+        "augmentation": "none",
+        "architecture": "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
+      },
+      "n_parameters": 4962,
+      "best_epoch": 11,
+      "train_seconds": 102.76,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.4137224737915528,
+          "val_segment_macro_f1": 0.583371607674672,
+          "val_balanced_accuracy": 0.8606941848077349,
+          "lr": 0.0029672214011007086
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.25148874459526366,
+          "val_segment_macro_f1": 0.7747320329780558,
+          "val_balanced_accuracy": 0.9420755526074226,
+          "lr": 0.0028703181864639014
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.21170049529761975,
+          "val_segment_macro_f1": 0.807895107107928,
+          "val_balanced_accuracy": 0.9576607905016516,
+          "lr": 0.0027135254915624215
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.203436242520101,
+          "val_segment_macro_f1": 0.7354137915905874,
+          "val_balanced_accuracy": 0.9396832097127581,
+          "lr": 0.002503695909538288
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.1947168108448347,
+          "val_segment_macro_f1": 0.793392780782846,
+          "val_balanced_accuracy": 0.9571440296957393,
+          "lr": 0.0022500000000000003
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.18311033374412042,
+          "val_segment_macro_f1": 0.8316246541614496,
+          "val_balanced_accuracy": 0.9671165919582974,
+          "lr": 0.0019635254915624217
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.17273474031348995,
+          "val_segment_macro_f1": 0.8531361873984449,
+          "val_balanced_accuracy": 0.9734527327182456,
+          "lr": 0.0016567926949014808
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.17177887448451332,
+          "val_segment_macro_f1": 0.8659254716739118,
+          "val_balanced_accuracy": 0.9733384925660147,
+          "lr": 0.0013432073050985206
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.16386919357873528,
+          "val_segment_macro_f1": 0.661708043816427,
+          "val_balanced_accuracy": 0.9093499366821444,
+          "lr": 0.0010364745084375795
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.16373735989491253,
+          "val_segment_macro_f1": 0.8969724581648573,
+          "val_balanced_accuracy": 0.9743257820927724,
+          "lr": 0.0007500000000000007
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.16190186846382848,
+          "val_segment_macro_f1": 0.9200380751428334,
+          "val_balanced_accuracy": 0.9696035766213056,
+          "lr": 0.0004963040904617134
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.1568456368953469,
+          "val_segment_macro_f1": 0.8781157847025549,
+          "val_balanced_accuracy": 0.9765065629459888,
+          "lr": 0.0002864745084375791
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.16002239296456613,
+          "val_segment_macro_f1": 0.8870234513048794,
+          "val_balanced_accuracy": 0.9760779111137913,
+          "lr": 0.00012968181353609857
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.15663007762972056,
+          "val_segment_macro_f1": 0.8892921827529796,
+          "val_balanced_accuracy": 0.9750710232031464,
+          "lr": 3.277859889929148e-05
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.15571943299744787,
+          "val_segment_macro_f1": 0.8990326010191005,
+          "val_balanced_accuracy": 0.9746951362506449,
+          "lr": 0.0
+        }
+      ],
+      "segment_macro_f1": 0.9200380751428334,
+      "segment_macro_f1_ci95": [
+        0.7902884008758599,
+        0.9834167821488846
+      ],
+      "segment_balanced_accuracy": 0.9696035766213056,
+      "bird_recall": 0.9587301587301588,
+      "bird_precision": 0.7655259822560203,
+      "drone_recall": 0.9804769945124525,
+      "recording_macro_f1": 1.0,
+      "confusion_matrix": [
+        [
+          604,
+          26
+        ],
+        [
+          185,
+          9291
+        ]
+      ],
+      "ece": 0.022901680803752787
+    }
+  ],
+  "cnn_seed_spread": {
+    "segment_macro_f1_mean": 0.9325659069909772,
+    "segment_macro_f1_std": 0.00915657425741262,
+    "segment_macro_f1_values": [
+      0.942369916024083,
+      0.9316789165977101,
+      0.9254594294298542,
+      0.9432831977604057,
+      0.9200380751428334
+    ],
+    "n_seeds": 5
+  },
+  "cnn_label_shuffle": [
+    {
+      "shuffle_seed": 101,
+      "n_recordings_relabelled": 36,
+      "segment_macro_f1": 0.3678094908247071,
+      "segment_balanced_accuracy": 0.33161973104987036,
+      "recording_macro_f1": 0.2105263157894737,
+      "confusion_matrix": [
+        [
+          45,
+          585
+        ],
+        [
+          3868,
+          5608
+        ]
+      ]
+    },
+    {
+      "shuffle_seed": 202,
+      "n_recordings_relabelled": 32,
+      "segment_macro_f1": 0.5969496150655571,
+      "segment_balanced_accuracy": 0.6998881049535335,
+      "recording_macro_f1": 0.7222222222222222,
+      "confusion_matrix": [
+        [
+          346,
+          284
+        ],
+        [
+          1416,
+          8060
+        ]
+      ]
+    }
+  ],
+  "baseline_arm": {
+    "model": "hist_gb",
+    "train_rows": 9511,
+    "segment_macro_f1": 0.93431295635846,
+    "segment_macro_f1_ci95": [
+      0.8679714733853511,
+      0.9650553800236861
+    ],
+    "segment_balanced_accuracy": 0.9449345715491768,
+    "bird_recall": 0.9,
+    "drone_recall": 0.9898691430983537,
+    "recording_macro_f1": 1.0,
+    "ece": 0.020550632379296115
+  }
+}

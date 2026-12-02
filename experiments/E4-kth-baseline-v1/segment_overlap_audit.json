@@ -1,0 +1,278 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "a4275edae05b0480aa30645f5d474fd8d1dc89b0",
+  "question": "do two KTH recordings contain bit-identical raw segments",
+  "method": "sha1 of each non-edge segment's complex128 bytes, over the recordings of the named splits; a collision is reported as a shared segment",
+  "splits_hashed": [
+    "train",
+    "val"
+  ],
+  "test_split_read": false,
+  "n_recordings": 86,
+  "n_segments_hashed": 60483,
+  "n_distinct_hashes": 60444,
+  "recording_pairs_sharing_segments": [
+    {
+      "recording_a": 88,
+      "recording_b": 98,
+      "split_a": "train",
+      "split_b": "train",
+      "shared_segments": 33,
+      "segments_a": 33,
+      "segments_b": 33,
+      "cross_split": false
+    },
+    {
+      "recording_a": 104,
+      "recording_b": 105,
+      "split_a": "train",
+      "split_b": "val",
+      "shared_segments": 6,
+      "segments_a": 934,
+      "segments_b": 137,
+      "cross_split": true
+    }
+  ],
+  "cross_split_pairs": [
+    {
+      "recording_a": 104,
+      "recording_b": 105,
+      "split_a": "train",
+      "split_b": "val",
+      "shared_segments": 6,
+      "segments_a": 934,
+      "segments_b": 137,
+      "cross_split": true
+    }
+  ],
+  "cross_split_shared_segments": [
+    {
+      "sha1": "209151b0bfa6088f18b6c1136a3bc6e094b93af5",
+      "places": [
+        {
+          "recording_id": 104,
+          "segment_idx": 304,
+          "split": "train"
+        },
+        {
+          "recording_id": 105,
+          "segment_idx": 118,
+          "split": "val"
+        }
+      ]
+    },
+    {
+      "sha1": "52d5f62f71aa9d53b080113a9d869ee16448de68",
+      "places": [
+        {
+          "recording_id": 104,
+          "segment_idx": 303,
+          "split": "train"
+        },
+        {
+          "recording_id": 105,
+          "segment_idx": 117,
+          "split": "val"
+        }
+      ]
+    },
+    {
+      "sha1": "801e1cc2f49084b043f9670ce48a05d398fa049b",
+      "places": [
+        {
+          "recording_id": 104,
+          "segment_idx": 300,
+          "split": "train"
+        },
+        {
+          "recording_id": 105,
+          "segment_idx": 114,
+          "split": "val"
+        }
+      ]
+    },
+    {
+      "sha1": "86f6bc3054a7908e8ea8c16e39a110893db70ba3",
+      "places": [
+        {
+          "recording_id": 104,
+          "segment_idx": 301,
+          "split": "train"
+        },
+        {
+          "recording_id": 105,
+          "segment_idx": 115,
+          "split": "val"
+        }
+      ]
+    },
+    {
+      "sha1": "99f8c814a943bfc6a66afe0f289cb9fde96ac3e9",
+      "places": [
+        {
+          "recording_id": 104,
+          "segment_idx": 302,
+          "split": "train"
+        },
+        {
+          "recording_id": 105,
+          "segment_idx": 116,
+          "split": "val"
+        }
+      ]
+    },
+    {
+      "sha1": "c11d19d7daaee479024fbc39bde97ccd4536be36",
+      "places": [
+        {
+          "recording_id": 104,
+          "segment_idx": 305,
+          "split": "train"
+        },
+        {
+          "recording_id": 105,
+          "segment_idx": 119,
+          "split": "val"
+        }
+      ]
+    }
+  ],
+  "within_recording_repeats": {},
+  "examples": {
+    "88-98": [
+      {
+        "sha1": "adb8bf300c9f3f8a",
+        "places": [
+          {
+            "recording_id": 88,
+            "segment_idx": 0
+          },
+          {
+            "recording_id": 98,
+            "segment_idx": 0
+          }
+        ]
+      },
+      {
+        "sha1": "6f0dced7f25fbf05",
+        "places": [
+          {
+            "recording_id": 88,
+            "segment_idx": 1
+          },
+          {
+            "recording_id": 98,
+            "segment_idx": 1
+          }
+        ]
+      },
+      {
+        "sha1": "84b7d88bb4e792a9",
+        "places": [
+          {
+            "recording_id": 88,
+            "segment_idx": 2
+          },
+          {
+            "recording_id": 98,
+            "segment_idx": 2
+          }
+        ]
+      },
+      {
+        "sha1": "1009370623432966",
+        "places": [
+          {
+            "recording_id": 88,
+            "segment_idx": 3
+          },
+          {
+            "recording_id": 98,
+            "segment_idx": 3
+          }
+        ]
+      },
+      {
+        "sha1": "6ae9bbbaf1314453",
+        "places": [
+          {
+            "recording_id": 88,
+            "segment_idx": 4
+          },
+          {
+            "recording_id": 98,
+            "segment_idx": 4
+          }
+        ]
+      }
+    ],
+    "104-105": [
+      {
+        "sha1": "801e1cc2f49084b0",
+        "places": [
+          {
+            "recording_id": 104,
+            "segment_idx": 300
+          },
+          {
+            "recording_id": 105,
+            "segment_idx": 114
+          }
+        ]
+      },
+      {
+        "sha1": "86f6bc3054a7908e",
+        "places": [
+          {
+            "recording_id": 104,
+            "segment_idx": 301
+          },
+          {
+            "recording_id": 105,
+            "segment_idx": 115
+          }
+        ]
+      },
+      {
+        "sha1": "99f8c814a943bfc6",
+        "places": [
+          {
+            "recording_id": 104,
+            "segment_idx": 302
+          },
+          {
+            "recording_id": 105,
+            "segment_idx": 116
+          }
+        ]
+      },
+      {
+        "sha1": "52d5f62f71aa9d53",
+        "places": [
+          {
+            "recording_id": 104,
+            "segment_idx": 303
+          },
+          {
+            "recording_id": 105,
+            "segment_idx": 117
+          }
+        ]
+      },
+      {
+        "sha1": "209151b0bfa6088f",
+        "places": [
+          {
+            "recording_id": 104,
+            "segment_idx": 304
+          },
+          {
+            "recording_id": 105,
+            "segment_idx": 118
+          }
+        ]
+      }
+    ]
+  },
+  "elapsed_seconds": 7.2
+}

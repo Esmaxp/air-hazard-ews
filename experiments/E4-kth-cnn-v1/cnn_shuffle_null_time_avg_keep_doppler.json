@@ -1,0 +1,90 @@
+{
+  "experiment_id": "E4-kth-cnn-v1",
+  "git_commit": "02e368cd03b16e691f7d43b7ecdf432d865f6e3a",
+  "config_hash": "3668593bfc07105ff5073ff998ca8e637398752699e8bc45e0c28838ef5b2897",
+  "config": {
+    "experiment": "E4-kth-cnn-v1-shuffle-null",
+    "seed": 11,
+    "epochs": 15,
+    "cap": 200,
+    "n_shuffles": 6
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "torch": "2.15.0+cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_threads": 4
+  },
+  "created_utc": "2026-12-02T17:05:23Z",
+  "gate": "ADR-006 Section 4a: this is the stretch. The handcrafted baseline in experiments/E4-kth-baseline-v1 is the deliverable.",
+  "question": "is the CNN's label-shuffle control at chance, or did the two draws in cnn_vs_baseline.json indicate leakage",
+  "note": "the same permutation generator as the baseline's shuffle_null_distribution.json, so draws with the same seed are the same relabelling",
+  "runs": [
+    {
+      "shuffle_seed": 1000,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 8,
+      "segment_balanced_accuracy": 0.4803602417469028,
+      "segment_macro_f1": 0.46469124426690805,
+      "recording_macro_f1": 0.2857142857142857
+    },
+    {
+      "shuffle_seed": 1001,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 1,
+      "segment_balanced_accuracy": 0.4548309178743961,
+      "segment_macro_f1": 0.3950166474263098,
+      "recording_macro_f1": 0.4
+    },
+    {
+      "shuffle_seed": 1002,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 1,
+      "segment_balanced_accuracy": 0.6574656442005534,
+      "segment_macro_f1": 0.552283445806782,
+      "recording_macro_f1": 0.6606334841628959
+    },
+    {
+      "shuffle_seed": 1003,
+      "retained_agreement": 0.43661971830985913,
+      "best_epoch": 6,
+      "segment_balanced_accuracy": 0.3003715317560822,
+      "segment_macro_f1": 0.3319650849779392,
+      "recording_macro_f1": 0.25339366515837103
+    },
+    {
+      "shuffle_seed": 1004,
+      "retained_agreement": 0.43661971830985913,
+      "best_epoch": 5,
+      "segment_balanced_accuracy": 0.27849202999055256,
+      "segment_macro_f1": 0.3203303414438665,
+      "recording_macro_f1": 0.2105263157894737
+    },
+    {
+      "shuffle_seed": 1005,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 12,
+      "segment_balanced_accuracy": 0.5782414386888849,
+      "segment_macro_f1": 0.5219203280856513,
+      "recording_macro_f1": 0.4444444444444444
+    }
+  ],
+  "null_summary": {
+    "balanced_accuracy": {
+      "mean": 0.45829363404289536,
+      "std": 0.13651855689425704,
+      "min": 0.27849202999055256,
+      "max": 0.6574656442005534
+    },
+    "macro_f1": {
+      "mean": 0.4310345153345762,
+      "std": 0.08893983215182807,
+      "min": 0.3203303414438665,
+      "max": 0.552283445806782
+    }
+  },
+  "cnn_true_label_macro_f1_for_comparison": 0.9771,
+  "comparison_note": "cnn_true_label_macro_f1_for_comparison is a cross-reference to the 5-seed mean measured in cnn_vs_baseline_time_avg_keep_doppler.json for this pooling, not a measurement of this stage. Corrected by hand after the run: the writer held a hard-coded 0.9326 (the global_avg arm's mean) for every pooling. Only this cross-reference field was changed; no measured value in `runs` or `null_summary` was touched, and scripts/train_kth_cnn.py now keys the reference by pooling."
+}

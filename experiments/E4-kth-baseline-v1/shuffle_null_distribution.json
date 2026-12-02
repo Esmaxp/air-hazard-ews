@@ -1,0 +1,232 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "2bfd9967da5fd564cf415fbcbc5a0dd9af430835",
+  "config_hash": "95bcefef9918c8ca154cdedb3df847fb75071baab6f704d293ae29d5c582c79c",
+  "frozen_config": {
+    "experiment_id": "E4-kth-baseline-v1",
+    "split_manifest": "src/airews/data/manifests/kth_split_v1.json",
+    "train_split": "train",
+    "selection_split": "val",
+    "max_per_recording": 200,
+    "decision_threshold": 0.5,
+    "calibration": "CalibratedClassifierCV(method=sigmoid, cv=GroupKFold(5) by recording_id)",
+    "scaler": "StandardScaler fitted on train only",
+    "class_weight": "balanced",
+    "include_edge_segments": false,
+    "feature_set": "airews.imgproc.features.FEATURE_NAMES (15, T-6-12)",
+    "recording_decision_rule": "mean of per-segment P(drone) >= threshold",
+    "seeds": [
+      11,
+      22,
+      33,
+      42,
+      7
+    ],
+    "bootstrap_resamples": 2000,
+    "bootstrap_unit": "recording"
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "created_utc": "2026-12-02T14:01:23Z",
+  "question": "what is the label-shuffle control's null distribution, and does the true-label result lie outside it",
+  "model": "hist_gb",
+  "n_shuffles": 20,
+  "expected_agreement_by_arithmetic": 0.5080341202142432,
+  "runs": [
+    {
+      "shuffle_seed": 1000,
+      "n_recordings_relabelled": 38,
+      "retained_agreement": 0.4647887323943662,
+      "segment_balanced_accuracy": 0.5719217136692865,
+      "segment_macro_f1": 0.24619728287411977,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1001,
+      "n_recordings_relabelled": 38,
+      "retained_agreement": 0.4647887323943662,
+      "segment_balanced_accuracy": 0.5,
+      "segment_macro_f1": 0.058681073025335324,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1002,
+      "n_recordings_relabelled": 38,
+      "retained_agreement": 0.4647887323943662,
+      "segment_balanced_accuracy": 0.5001055297593922,
+      "segment_macro_f1": 0.058903021689721634,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1003,
+      "n_recordings_relabelled": 40,
+      "retained_agreement": 0.43661971830985913,
+      "segment_balanced_accuracy": 0.5027394185477765,
+      "segment_macro_f1": 0.0675334704465502,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1004,
+      "n_recordings_relabelled": 40,
+      "retained_agreement": 0.43661971830985913,
+      "segment_balanced_accuracy": 0.49416973205491566,
+      "segment_macro_f1": 0.06533009046799257,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1005,
+      "n_recordings_relabelled": 38,
+      "retained_agreement": 0.4647887323943662,
+      "segment_balanced_accuracy": 0.5008420604769275,
+      "segment_macro_f1": 0.06202349150711257,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1006,
+      "n_recordings_relabelled": 48,
+      "retained_agreement": 0.323943661971831,
+      "segment_balanced_accuracy": 0.4992063492063492,
+      "segment_macro_f1": 0.05859338612016767,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1007,
+      "n_recordings_relabelled": 40,
+      "retained_agreement": 0.43661971830985913,
+      "segment_balanced_accuracy": 0.5,
+      "segment_macro_f1": 0.058681073025335324,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1008,
+      "n_recordings_relabelled": 36,
+      "retained_agreement": 0.49295774647887325,
+      "segment_balanced_accuracy": 0.49089613191554937,
+      "segment_macro_f1": 0.06008154971978338,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1009,
+      "n_recordings_relabelled": 34,
+      "retained_agreement": 0.5211267605633803,
+      "segment_balanced_accuracy": 0.5082840861122837,
+      "segment_macro_f1": 0.0758500843318638,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1010,
+      "n_recordings_relabelled": 34,
+      "retained_agreement": 0.5211267605633803,
+      "segment_balanced_accuracy": 0.5543793175072196,
+      "segment_macro_f1": 0.20458776059817269,
+      "recording_macro_f1": 0.6031746031746033
+    },
+    {
+      "shuffle_seed": 1011,
+      "n_recordings_relabelled": 30,
+      "retained_agreement": 0.5774647887323944,
+      "segment_balanced_accuracy": 0.5048918906242672,
+      "segment_macro_f1": 0.07961110698983451,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1012,
+      "n_recordings_relabelled": 38,
+      "retained_agreement": 0.4647887323943662,
+      "segment_balanced_accuracy": 0.4741723451727673,
+      "segment_macro_f1": 0.06122217959220354,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1013,
+      "n_recordings_relabelled": 42,
+      "retained_agreement": 0.4084507042253521,
+      "segment_balanced_accuracy": 0.5,
+      "segment_macro_f1": 0.058681073025335324,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1014,
+      "n_recordings_relabelled": 30,
+      "retained_agreement": 0.5774647887323944,
+      "segment_balanced_accuracy": 0.4565703163212661,
+      "segment_macro_f1": 0.25513011153176407,
+      "recording_macro_f1": 0.7
+    },
+    {
+      "shuffle_seed": 1015,
+      "n_recordings_relabelled": 38,
+      "retained_agreement": 0.4647887323943662,
+      "segment_balanced_accuracy": 0.5,
+      "segment_macro_f1": 0.058681073025335324,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1016,
+      "n_recordings_relabelled": 26,
+      "retained_agreement": 0.6338028169014085,
+      "segment_balanced_accuracy": 0.6115933653607778,
+      "segment_macro_f1": 0.501266960185554,
+      "recording_macro_f1": 0.6606334841628959
+    },
+    {
+      "shuffle_seed": 1017,
+      "n_recordings_relabelled": 30,
+      "retained_agreement": 0.5774647887323944,
+      "segment_balanced_accuracy": 0.5511703752839253,
+      "segment_macro_f1": 0.24803614620107006,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1018,
+      "n_recordings_relabelled": 36,
+      "retained_agreement": 0.49295774647887325,
+      "segment_balanced_accuracy": 0.5056197109489637,
+      "segment_macro_f1": 0.0885730311720524,
+      "recording_macro_f1": 0.3478260869565218
+    },
+    {
+      "shuffle_seed": 1019,
+      "n_recordings_relabelled": 34,
+      "retained_agreement": 0.5211267605633803,
+      "segment_balanced_accuracy": 0.501424651751794,
+      "segment_macro_f1": 0.061670230357243165,
+      "recording_macro_f1": 0.3478260869565218
+    }
+  ],
+  "null_summary": {
+    "balanced_accuracy": {
+      "mean": 0.511399349735673,
+      "std": 0.03421076267493488,
+      "min": 0.4565703163212661,
+      "max": 0.6115933653607778
+    },
+    "macro_f1": {
+      "mean": 0.12146670979432732,
+      "std": 0.11174026352711487,
+      "min": 0.05859338612016767,
+      "max": 0.501266960185554
+    },
+    "retained_agreement": {
+      "mean": 0.4873239436619718,
+      "std": 0.06818996302484623,
+      "min": 0.323943661971831,
+      "max": 0.6338028169014085
+    },
+    "correlation_agreement_vs_balanced_accuracy": 0.40418284078415667
+  },
+  "true_labels": {
+    "segment_macro_f1": 0.93431295635846,
+    "segment_balanced_accuracy": 0.9449345715491768
+  },
+  "permutation_test": {
+    "n_shuffles_at_or_above_true_macro_f1": 0,
+    "n_shuffles_at_or_above_true_balanced_accuracy": 0,
+    "p_value_upper_bound_macro_f1": 0.047619047619047616
+  }
+}

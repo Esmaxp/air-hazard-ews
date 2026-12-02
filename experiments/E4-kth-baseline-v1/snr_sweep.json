@@ -1,0 +1,222 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "a4275edae05b0480aa30645f5d474fd8d1dc89b0",
+  "config_hash": "95bcefef9918c8ca154cdedb3df847fb75071baab6f704d293ae29d5c582c79c",
+  "frozen_config": {
+    "experiment_id": "E4-kth-baseline-v1",
+    "split_manifest": "src/airews/data/manifests/kth_split_v1.json",
+    "train_split": "train",
+    "selection_split": "val",
+    "max_per_recording": 200,
+    "decision_threshold": 0.5,
+    "calibration": "CalibratedClassifierCV(method=sigmoid, cv=GroupKFold(5) by recording_id)",
+    "scaler": "StandardScaler fitted on train only",
+    "class_weight": "balanced",
+    "include_edge_segments": false,
+    "feature_set": "airews.imgproc.features.FEATURE_NAMES (15, T-6-12)",
+    "recording_decision_rule": "mean of per-segment P(drone) >= threshold",
+    "seeds": [
+      11,
+      22,
+      33,
+      42,
+      7
+    ],
+    "bootstrap_resamples": 2000,
+    "bootstrap_unit": "recording"
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "created_utc": "2026-12-02T13:24:48Z",
+  "question": "how the baseline degrades as noise is injected",
+  "model": "hist_gb",
+  "sweep_parameter": "noise_rel_db: added complex Gaussian noise power relative to the segment's own median |x|^2 (see kth_features.inject_noise); the measured consequence is the median peak_excess_db column",
+  "noise_seed": 20261202,
+  "rows": [
+    {
+      "noise_rel_db": null,
+      "arm": "hist_gb",
+      "median_peak_excess_db": 35.716180443441566,
+      "segment_macro_f1": 0.93431295635846,
+      "segment_balanced_accuracy": 0.9449345715491768,
+      "recording_macro_f1": 1.0,
+      "bird_recall": 0.9,
+      "drone_recall": 0.9898691430983537,
+      "ece": 0.020550632379296115,
+      "ci_segment_macro_f1": [
+        0.8578605883240173,
+        0.9636571174713175
+      ]
+    },
+    {
+      "noise_rel_db": null,
+      "arm": "single_feature",
+      "median_peak_excess_db": 35.716180443441566,
+      "segment_macro_f1": 0.6409196959990124,
+      "segment_balanced_accuracy": 0.7294625687618512,
+      "recording_macro_f1": 0.8660714285714286,
+      "bird_recall": 0.5682539682539682,
+      "drone_recall": 0.8906711692697341,
+      "ece": 0.12298460882874884,
+      "ci_segment_macro_f1": [
+        0.5275312454944825,
+        0.7987645018033476
+      ]
+    },
+    {
+      "noise_rel_db": 0.0,
+      "arm": "hist_gb",
+      "median_peak_excess_db": 25.898626666671035,
+      "segment_macro_f1": 0.6321343300963455,
+      "segment_balanced_accuracy": 0.8483574209196835,
+      "recording_macro_f1": 0.7846889952153111,
+      "bird_recall": 0.8873015873015873,
+      "drone_recall": 0.8094132545377797,
+      "ece": 0.04605613510007141,
+      "ci_segment_macro_f1": [
+        0.49822242831904445,
+        0.7740569260909185
+      ]
+    },
+    {
+      "noise_rel_db": 0.0,
+      "arm": "single_feature",
+      "median_peak_excess_db": 25.898626666671035,
+      "segment_macro_f1": 0.39626810582291655,
+      "segment_balanced_accuracy": 0.5847775834690144,
+      "recording_macro_f1": 0.7846889952153111,
+      "bird_recall": 0.680952380952381,
+      "drone_recall": 0.48860278598564794,
+      "ece": 0.24101779876479323,
+      "ci_segment_macro_f1": [
+        0.33603625776789725,
+        0.5488193038973088
+      ]
+    },
+    {
+      "noise_rel_db": 5.0,
+      "arm": "hist_gb",
+      "median_peak_excess_db": 21.621472785301798,
+      "segment_macro_f1": 0.5747265542809994,
+      "segment_balanced_accuracy": 0.7494078607945218,
+      "recording_macro_f1": 0.8660714285714286,
+      "bird_recall": 0.7222222222222222,
+      "drone_recall": 0.7765934993668214,
+      "ece": 0.032136034647315556,
+      "ci_segment_macro_f1": [
+        0.47739917956288586,
+        0.6785901380413952
+      ]
+    },
+    {
+      "noise_rel_db": 5.0,
+      "arm": "single_feature",
+      "median_peak_excess_db": 21.621472785301798,
+      "segment_macro_f1": 0.3099079102975917,
+      "segment_balanced_accuracy": 0.5428241438688884,
+      "recording_macro_f1": 0.48863636363636365,
+      "bird_recall": 0.753968253968254,
+      "drone_recall": 0.331680033769523,
+      "ece": 0.38124590216833265,
+      "ci_segment_macro_f1": [
+        0.2604523406125334,
+        0.4461529295876365
+      ]
+    },
+    {
+      "noise_rel_db": 10.0,
+      "arm": "hist_gb",
+      "median_peak_excess_db": 17.158164029144874,
+      "segment_macro_f1": 0.5988056182402732,
+      "segment_balanced_accuracy": 0.6194665554416504,
+      "recording_macro_f1": 0.4444444444444444,
+      "bird_recall": 0.3126984126984127,
+      "drone_recall": 0.9262346981848881,
+      "ece": 0.0781081804294759,
+      "ci_segment_macro_f1": [
+        0.5313703969794323,
+        0.6501688727695759
+      ]
+    },
+    {
+      "noise_rel_db": 10.0,
+      "arm": "single_feature",
+      "median_peak_excess_db": 17.158164029144874,
+      "segment_macro_f1": 0.2523661605881871,
+      "segment_balanced_accuracy": 0.5083420437261721,
+      "recording_macro_f1": 0.3478260869565218,
+      "bird_recall": 0.773015873015873,
+      "drone_recall": 0.24366821443647108,
+      "ece": 0.4612810811430054,
+      "ci_segment_macro_f1": [
+        0.21219257847749579,
+        0.36913570672817875
+      ]
+    },
+    {
+      "noise_rel_db": 15.0,
+      "arm": "hist_gb",
+      "median_peak_excess_db": 12.944773844242864,
+      "segment_macro_f1": 0.5322969684085228,
+      "segment_balanced_accuracy": 0.5332599650244225,
+      "recording_macro_f1": 0.3181818181818182,
+      "bird_recall": 0.12857142857142856,
+      "drone_recall": 0.9379485014774166,
+      "ece": 0.0693140660411647,
+      "ci_segment_macro_f1": [
+        0.49861242920077464,
+        0.5593042486135067
+      ]
+    },
+    {
+      "noise_rel_db": 15.0,
+      "arm": "single_feature",
+      "median_peak_excess_db": 12.944773844242864,
+      "segment_macro_f1": 0.23672070390316113,
+      "segment_balanced_accuracy": 0.5045119834904555,
+      "recording_macro_f1": 0.3478260869565218,
+      "bird_recall": 0.7888888888888889,
+      "drone_recall": 0.22013507809202196,
+      "ece": 0.4819989043518971,
+      "ci_segment_macro_f1": [
+        0.19921388579950772,
+        0.34709926443807715
+      ]
+    },
+    {
+      "noise_rel_db": 20.0,
+      "arm": "hist_gb",
+      "median_peak_excess_db": 10.168850693076354,
+      "segment_macro_f1": 0.5037785494082938,
+      "segment_balanced_accuracy": 0.5063677996877659,
+      "recording_macro_f1": 0.3181818181818182,
+      "bird_recall": 0.10317460317460317,
+      "drone_recall": 0.9095609962009287,
+      "ece": 0.04622585012634526,
+      "ci_segment_macro_f1": [
+        0.48385501316497337,
+        0.5147338658079185
+      ]
+    },
+    {
+      "noise_rel_db": 20.0,
+      "arm": "single_feature",
+      "median_peak_excess_db": 10.168850693076354,
+      "segment_macro_f1": 0.2308425191421925,
+      "segment_balanced_accuracy": 0.5054769945124525,
+      "recording_macro_f1": 0.3478260869565218,
+      "bird_recall": 0.8,
+      "drone_recall": 0.21095398902490503,
+      "ece": 0.48977025601007645,
+      "ci_segment_macro_f1": [
+        0.19335077199112305,
+        0.3424473897422491
+      ]
+    }
+  ]
+}

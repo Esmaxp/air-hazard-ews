@@ -1,0 +1,113 @@
+{
+  "experiment_id": "E4-kth-cnn-v1",
+  "git_commit": "4fcc7ff40684b8f6d992504b45f15fb0af259a06",
+  "config_hash": "bfb77f71432a0e2c7646dfbeefe75fa8f32047f7ce08138702e6cab03a138381",
+  "config": {
+    "experiment": "E4-kth-cnn-v1-sweep",
+    "pooling": "time_avg_keep_doppler",
+    "seed": 11,
+    "epochs": 15,
+    "cap": 200,
+    "baseline_model": "hist_gb",
+    "noise_levels": [
+      0.0,
+      5.0,
+      10.0,
+      15.0,
+      20.0
+    ]
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "torch": "2.15.0+cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_threads": 4
+  },
+  "created_utc": "2026-12-02T14:32:42Z",
+  "gate": "ADR-006 Section 4a: this is the stretch. The handcrafted baseline in experiments/E4-kth-baseline-v1 is the deliverable.",
+  "question": "does the CNN beat the handcrafted baseline under the SNR sweep (the knowledge pack's kill criterion)",
+  "cnn_seed": 11,
+  "cnn_best_epoch": 12,
+  "rows": [
+    {
+      "noise_rel_db": null,
+      "median_peak_excess_db": 35.716180443441566,
+      "cnn_segment_macro_f1": 0.9762116581879386,
+      "cnn_segment_balanced_accuracy": 0.9829155694921841,
+      "cnn_recording_macro_f1": 1.0,
+      "cnn_ece": 0.007385945783403134,
+      "baseline_segment_macro_f1": 0.93431295635846,
+      "baseline_segment_balanced_accuracy": 0.9449345715491768,
+      "baseline_recording_macro_f1": 1.0,
+      "baseline_ece": 0.020550632379296115,
+      "cnn_minus_baseline_macro_f1": 0.041898701829478635
+    },
+    {
+      "noise_rel_db": 0.0,
+      "median_peak_excess_db": 25.898626666671035,
+      "cnn_segment_macro_f1": 0.6257874366892422,
+      "cnn_segment_balanced_accuracy": 0.8686491185752477,
+      "cnn_recording_macro_f1": 0.8611111111111112,
+      "cnn_ece": 0.05606466865644328,
+      "baseline_segment_macro_f1": 0.6321343300963455,
+      "baseline_segment_balanced_accuracy": 0.8483574209196835,
+      "baseline_recording_macro_f1": 0.7846889952153111,
+      "baseline_ece": 0.04605613510007141,
+      "cnn_minus_baseline_macro_f1": -0.00634689340710326
+    },
+    {
+      "noise_rel_db": 5.0,
+      "median_peak_excess_db": 21.621472785301798,
+      "cnn_segment_macro_f1": 0.44628889440659836,
+      "cnn_segment_balanced_accuracy": 0.7325597834462334,
+      "cnn_recording_macro_f1": 0.7846889952153111,
+      "cnn_ece": 0.23316977071126208,
+      "baseline_segment_macro_f1": 0.5747265542809994,
+      "baseline_segment_balanced_accuracy": 0.7494078607945218,
+      "baseline_recording_macro_f1": 0.8660714285714286,
+      "baseline_ece": 0.032136034647315556,
+      "cnn_minus_baseline_macro_f1": -0.12843765987440103
+    },
+    {
+      "noise_rel_db": 10.0,
+      "median_peak_excess_db": 17.158164029144874,
+      "cnn_segment_macro_f1": 0.24528117282346906,
+      "cnn_segment_balanced_accuracy": 0.5755755559575737,
+      "cnn_recording_macro_f1": 0.3478260869565218,
+      "cnn_ece": 0.5355337655187926,
+      "baseline_segment_macro_f1": 0.5988056182402732,
+      "baseline_segment_balanced_accuracy": 0.6194665554416504,
+      "baseline_recording_macro_f1": 0.4444444444444444,
+      "baseline_ece": 0.0781081804294759,
+      "cnn_minus_baseline_macro_f1": -0.35352444541680417
+    },
+    {
+      "noise_rel_db": 15.0,
+      "median_peak_excess_db": 12.944773844242864,
+      "cnn_segment_macro_f1": 0.12823060690873866,
+      "cnn_segment_balanced_accuracy": 0.5070405100270022,
+      "cnn_recording_macro_f1": 0.3478260869565218,
+      "cnn_ece": 0.7181201631303236,
+      "baseline_segment_macro_f1": 0.5322969684085228,
+      "baseline_segment_balanced_accuracy": 0.5332599650244225,
+      "baseline_recording_macro_f1": 0.3181818181818182,
+      "baseline_ece": 0.0693140660411647,
+      "cnn_minus_baseline_macro_f1": -0.40406636149978414
+    },
+    {
+      "noise_rel_db": 20.0,
+      "median_peak_excess_db": 10.168850693076354,
+      "cnn_segment_macro_f1": 0.09877983002471943,
+      "cnn_segment_balanced_accuracy": 0.48845856198114534,
+      "cnn_recording_macro_f1": 0.3478260869565218,
+      "cnn_ece": 0.7675322418832339,
+      "baseline_segment_macro_f1": 0.5037785494082938,
+      "baseline_segment_balanced_accuracy": 0.5063677996877659,
+      "baseline_recording_macro_f1": 0.3181818181818182,
+      "baseline_ece": 0.04622585012634526,
+      "cnn_minus_baseline_macro_f1": -0.40499871938357435
+    }
+  ]
+}

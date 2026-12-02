@@ -1,0 +1,22 @@
+{
+  "experiment_id": "E4-kth-cnn-v1",
+  "git_commit": "854971da0d645687a24b2355f22b44cad76b8c61",
+  "question": "CPU inference cost of the CNN arm, per segment",
+  "weights": "freshly initialised; forward-pass timing is weight-independent",
+  "n_parameters": 4962,
+  "input_shape": [
+    1,
+    64,
+    11
+  ],
+  "n_samples": 200,
+  "torch_threads": 4,
+  "ms_per_sample_batch1": 0.49497949999931734,
+  "ms_per_sample_batched": 0.1820690000022296,
+  "preprocessing_note": "the CNN needs only the spectrogram, not the CFAR/morphology/CCL feature stage; the handcrafted arm's 5.74 ms/segment image chain in E4-kth-baseline-v1/addenda.json includes that stage",
+  "environment": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "platform": "Windows-11-10.0.26300-SP0"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "experiment_id": "E4-kth-cnn-v1",
+  "git_commit": "4bc8a24476efb0f8a66209e66c01c4a30aa54529",
+  "config_hash": "3668593bfc07105ff5073ff998ca8e637398752699e8bc45e0c28838ef5b2897",
+  "config": {
+    "experiment": "E4-kth-cnn-v1-shuffle-null",
+    "seed": 11,
+    "epochs": 15,
+    "cap": 200,
+    "n_shuffles": 6
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "torch": "2.15.0+cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_threads": 4
+  },
+  "created_utc": "2026-12-02T14:12:25Z",
+  "gate": "ADR-006 Section 4a: this is the stretch. The handcrafted baseline in experiments/E4-kth-baseline-v1 is the deliverable.",
+  "question": "is the CNN's label-shuffle control at chance, or did the two draws in cnn_vs_baseline.json indicate leakage",
+  "note": "the same permutation generator as the baseline's shuffle_null_distribution.json, so draws with the same seed are the same relabelling",
+  "runs": [
+    {
+      "shuffle_seed": 1000,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 5,
+      "segment_balanced_accuracy": 0.3802449965493444,
+      "segment_macro_f1": 0.4091656125624466,
+      "recording_macro_f1": 0.16666666666666663
+    },
+    {
+      "shuffle_seed": 1001,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 1,
+      "segment_balanced_accuracy": 0.455669963215341,
+      "segment_macro_f1": 0.4622051127295706,
+      "recording_macro_f1": 0.3181818181818182
+    },
+    {
+      "shuffle_seed": 1002,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 7,
+      "segment_balanced_accuracy": 0.7604759224641031,
+      "segment_macro_f1": 0.622337023576125,
+      "recording_macro_f1": 0.8660714285714286
+    },
+    {
+      "shuffle_seed": 1003,
+      "retained_agreement": 0.43661971830985913,
+      "best_epoch": 11,
+      "segment_balanced_accuracy": 0.20309855474481897,
+      "segment_macro_f1": 0.27400712801197163,
+      "recording_macro_f1": 0.0625
+    },
+    {
+      "shuffle_seed": 1004,
+      "retained_agreement": 0.43661971830985913,
+      "best_epoch": 4,
+      "segment_balanced_accuracy": 0.21053354506288235,
+      "segment_macro_f1": 0.2677280522763421,
+      "recording_macro_f1": 0.16666666666666663
+    },
+    {
+      "shuffle_seed": 1005,
+      "retained_agreement": 0.4647887323943662,
+      "best_epoch": 6,
+      "segment_balanced_accuracy": 0.5038099593291657,
+      "segment_macro_f1": 0.49179530264220367,
+      "recording_macro_f1": 0.3181818181818182
+    }
+  ],
+  "null_summary": {
+    "balanced_accuracy": {
+      "mean": 0.4189721568942759,
+      "std": 0.19005124903768006,
+      "min": 0.20309855474481897,
+      "max": 0.7604759224641031
+    },
+    "macro_f1": {
+      "mean": 0.4212063719664432,
+      "std": 0.12415408760738572,
+      "min": 0.2677280522763421,
+      "max": 0.622337023576125
+    }
+  },
+  "cnn_true_label_macro_f1_for_comparison": 0.9326
+}

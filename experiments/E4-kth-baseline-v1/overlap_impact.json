@@ -1,0 +1,89 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "a4275edae05b0480aa30645f5d474fd8d1dc89b0",
+  "config_hash": "4fe7177e26de91d348f82fa247d970685a1ea2da69023557389bda50ac105ca0",
+  "question": "does the in-dataset 104/105 segment overlap move the result",
+  "cross_split_pairs": [
+    {
+      "recording_a": 104,
+      "recording_b": 105,
+      "split_a": "train",
+      "split_b": "val",
+      "shared_segments": 6,
+      "segments_a": 934,
+      "segments_b": 137,
+      "cross_split": true
+    }
+  ],
+  "overlapping_validation_segments": [
+    [
+      105,
+      114
+    ],
+    [
+      105,
+      115
+    ],
+    [
+      105,
+      116
+    ],
+    [
+      105,
+      117
+    ],
+    [
+      105,
+      118
+    ],
+    [
+      105,
+      119
+    ]
+  ],
+  "n_overlapping_validation_segments": 6,
+  "arms": {
+    "all_validation_segments": {
+      "n_segments": 10106,
+      "n_recordings": 15,
+      "segment_macro_f1": 0.93431295635846,
+      "segment_macro_f1_ci95": [
+        0.8614480809843431,
+        0.9657574851201738
+      ],
+      "segment_balanced_accuracy": 0.9449345715491768,
+      "bird_recall": 0.9,
+      "drone_recall": 0.9898691430983537,
+      "recording_macro_f1": 1.0,
+      "ece": 0.020550632379296115
+    },
+    "overlapping_segments_dropped": {
+      "n_segments": 10100,
+      "n_recordings": 15,
+      "segment_macro_f1": 0.9337369852222213,
+      "segment_macro_f1_ci95": [
+        0.8614480809843431,
+        0.9656018825232158
+      ],
+      "segment_balanced_accuracy": 0.9444538023184077,
+      "bird_recall": 0.8990384615384616,
+      "drone_recall": 0.9898691430983537,
+      "recording_macro_f1": 1.0,
+      "ece": 0.020557462434512355
+    },
+    "recording_105_dropped": {
+      "n_segments": 9969,
+      "n_recordings": 14,
+      "segment_macro_f1": 0.9277109651937713,
+      "segment_macro_f1_ci95": [
+        0.8347910733711372,
+        0.9647916655817504
+      ],
+      "segment_balanced_accuracy": 0.9482814275329496,
+      "bird_recall": 0.9066937119675457,
+      "drone_recall": 0.9898691430983537,
+      "recording_macro_f1": 1.0,
+      "ece": 0.02110697759511686
+    }
+  }
+}

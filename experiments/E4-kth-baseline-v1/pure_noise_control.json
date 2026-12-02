@@ -1,0 +1,46 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "a4275edae05b0480aa30645f5d474fd8d1dc89b0",
+  "config_hash": "95bcefef9918c8ca154cdedb3df847fb75071baab6f704d293ae29d5c582c79c",
+  "frozen_config": {
+    "experiment_id": "E4-kth-baseline-v1",
+    "split_manifest": "src/airews/data/manifests/kth_split_v1.json",
+    "train_split": "train",
+    "selection_split": "val",
+    "max_per_recording": 200,
+    "decision_threshold": 0.5,
+    "calibration": "CalibratedClassifierCV(method=sigmoid, cv=GroupKFold(5) by recording_id)",
+    "scaler": "StandardScaler fitted on train only",
+    "class_weight": "balanced",
+    "include_edge_segments": false,
+    "feature_set": "airews.imgproc.features.FEATURE_NAMES (15, T-6-12)",
+    "recording_decision_rule": "mean of per-segment P(drone) >= threshold",
+    "seeds": [
+      11,
+      22,
+      33,
+      42,
+      7
+    ],
+    "bootstrap_resamples": 2000,
+    "bootstrap_unit": "recording"
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "created_utc": "2026-12-02T13:25:19Z",
+  "question": "does the baseline reject target-free input, or is it confidently wrong on noise (knowledge pack control 4)",
+  "model": "hist_gb",
+  "n_segments": 300,
+  "mean_drone_proba": 0.7950748327684639,
+  "median_drone_proba": 0.8534472210334132,
+  "fraction_called_drone": 0.9066666666666666,
+  "mean_confidence": 0.8271270289340148,
+  "fraction_confidence_above_0_9": 0.22,
+  "note": "the baseline is 2-class and has no reject option, so this is a measurement of over-confidence, not a pass/fail test",
+  "val_mean_confidence_for_comparison": 0.9649901448513528
+}
