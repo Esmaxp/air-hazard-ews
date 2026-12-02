@@ -76,8 +76,23 @@ and change anything upstream, the number stops meaning what the report will clai
 
 ## Constraints
 
-- **Read test data exactly once**, through `iter_segments(rid, cache_dir, include_edge=False)`.
+- **Score the test data exactly once**, through `iter_segments(rid, cache_dir, include_edge=False)`.
   Exclude edge-flagged segments, as training did.
+- **The segment-overlap audit is not a second evaluation, and it is required** (lead ruling,
+  2026-12-02, resolving the conflict T-6-13's handoff raised against the first wording of this
+  card, which said "read test data exactly once"). Hashing a segment produces no score, no
+  threshold and no model decision, so it cannot leak a result back into a choice — the thing the
+  once-only rule exists to prevent. Run
+  `python -m scripts.audit_kth_segment_overlap --include-test --i-am-eval-bench-after-freeze`
+  **before** the scoring run (~10 s), and report what it found whether or not it found anything.
+  Prefer hashing inside the same pass if that is cheap; do not skip the audit on the grounds that
+  this card appeared to forbid it. **Reason it cannot wait:** two bit-identical collisions already
+  exist among the 86 train+val recordings — recordings 88 and 98 are the same 33 segments under two
+  different species labels, and recording 105's segments 114-119 are recording 104's 300-305 — both
+  verified independently by the lead. A test-side collision is therefore likely, and discovering one
+  after the single scoring run is spent is the expensive order. If the audit finds a test/train
+  collision, report the metric with and without the affected segments, the way recording 3 is
+  already handled.
 - Do not retrain, re-fit, re-threshold or re-select a feature. If you believe the model should
   change, write it in the handoff for the owner; do not change it.
 - Do not touch `src/airews/classify/`, `dsp/`, `imgproc/` or `data/`. You own `eval/`,
@@ -92,6 +107,8 @@ and change anything upstream, the number stops meaning what the report will clai
 
 - `python -m pytest tests -q` green (baseline at dispatch: 543 passed, 3 xfailed — check it, it moves).
 - The report contains both the all-14 and the without-recording-3 figures.
+- The segment-overlap audit ran with `--include-test` and its result is in the report, including
+  the case where it found nothing.
 - Every CI says what it resampled over.
 - The handoff states that the test recordings were read once, by this task, after configs froze,
   and names the config hash evaluated.
