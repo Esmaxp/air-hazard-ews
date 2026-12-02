@@ -8,6 +8,8 @@ Subcommands (run in this order):
     baselines    trivial + handcrafted-SVM baselines on the cached splits
     ablate       run the recipe ablation grid (subsampled train set)
     final        train the chosen config with N seeds and save the weights
+    install      publish one final run as models/visual_classifier.pth + metrics
+    noise-check  pure-noise / flat-sky rejection control
     eval-ckpt    evaluate any existing checkpoint on the cached val split
 
 Every subcommand writes JSON into `--results-dir` so the report can quote
@@ -288,6 +290,66 @@ def cmd_eval_ckpt(args) -> None:
                 res["val_metrics"]["per_class"]["bird"]["recall"])
 
 
+# ----------------------------------------------------------------- install
+def cmd_install(args) -> None:
+    """Copy one final run's weights to `models/visual_classifier.pth` + metrics.
+
+    The old weights must already be archived as `models/visual_classifier_v1.pth`;
+    this refuses to overwrite the live file otherwise, so a rollback always exists.
+    """
+    import shutil
+
+    models = Path(args.models_dir)
+    live = models / "visual_classifier.pth"
+    archived = models / "visual_classifier_v1.pth"
+    if live.is_file() and not archived.is_file():
+        raise SystemExit(
+            f"refusing to overwrite {live}: archive the old weights as {archived} first "
+            "(the demo must stay rollback-able, T-6-21 output 1)"
+        )
+    src = Path(args.weights)
+    run = json.loads(Path(args.run_json).read_text(encoding="utf-8"))
+    res, cfg = run["result"], run["config"]
+    shutil.copyfile(src, live)
+    metrics = {
+        "experiment_id": res["experiment_id"],
+        "run_id": res["run_id"],
+        "config_hash": res["config_hash"],
+        "git_commit": res["git_commit"],
+        "seed": cfg["seed"],
+        "backbone": cfg["backbone"],
+        "input_size_px": cfg["input_size_px"],
+        "class_names": list(CLASS_NAMES),
+        "best_epoch": res["best_epoch"],
+        "epochs_run": res["epochs_run"],
+        "train_seconds": res["train_seconds"],
+        "cpu_latency_ms": res["cpu_latency_ms"],
+        "n_train": res["n_train"],
+        "n_val": res["n_val"],
+        "train_counts": res["train_counts"],
+        "train_counts_by_source": res["train_counts_by_source"],
+        "val_counts": res["val_counts"],
+        "val_metrics": res["val_metrics"],
+        "val_metrics_by_source": res["val_metrics_by_source"],
+        "train_losses": res["train_losses"],
+        "val_losses": res["val_losses"],
+        "val_macro_f1_per_epoch": res["val_macro_f1_per_epoch"],
+        "config": cfg,
+        "data_sources": [
+            "Halmstad drone dataset (Zenodo 10.5281/zenodo.5500576), "
+            "docs/data_cards/halmstad_drone.md",
+            "video_set.md cloud clips (background class)",
+            "AOD-4 (Mendeley 10.17632/cd5z895tr2.1, CC BY 4.0), docs/data_cards/aod4.md "
+            "-- attribution required; upstream third-party rights unverified",
+        ],
+        "report": "docs/reports/visual-classifier-v2.md",
+        "previous_model": "models/visual_classifier_v1.pth (E-visual-v1, config hash a71373159dc0)",
+    }
+    (models / "visual_classifier.metrics.json").write_text(
+        json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    logger.info("installed %s -> %s", src, live)
+
+
 # -------------------------------------------------------------- noise check
 def cmd_noise_check(args) -> None:
     """Pure-noise and flat-sky inputs must not get a confident target class.
@@ -389,6 +451,12 @@ def main() -> None:
     p.add_argument("--weights-tmp-dir", default="models/v2_weights")
     p.add_argument("--overwrite", action="store_true")
     p.set_defaults(func=cmd_final)
+
+    p = sub.add_parser("install")
+    p.add_argument("--weights", required=True, help="the chosen final run's .pth")
+    p.add_argument("--run-json", required=True, help="that run's results/final/<run>.json")
+    p.add_argument("--models-dir", default="models")
+    p.set_defaults(func=cmd_install)
 
     p = sub.add_parser("noise-check")
     p.add_argument("--weights", nargs="+", required=True)

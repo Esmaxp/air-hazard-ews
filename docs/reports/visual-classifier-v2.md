@@ -240,10 +240,153 @@ Reading it:
 | A8 AOD-4 only (+ Halmstad background) | CPU budget; A1/A0 already bracket the data question from the other side. |
 | a deliberately contaminated run (`families=ALL_FAMILIES`) | Would cost a full run and could not enter any headline figure; the guards are instead asserted by unit tests (§1.1). |
 
-TBD-FINAL
+## 5. The new model
 
-TBD-DEVCLIP
+Recipe chosen **on validation** from §4.2 (cell A2), trained on the **full** 31,450 training
+crops. Config hash **`e182343cd785`**, experiment ID `E-visual-v2`, run id `final_seed42`.
 
-TBD-CONTROLS
+```
+backbone mobilenet_v2 | input 96 px | batch 32 | AdamW lr 3e-4, weight decay 1e-4
+augmentation "strong" | balance "class_weights" (inverse frequency, cap 10x)
+schedule cosine with 1 head-only warm-up epoch | label smoothing 0.05
+epochs 6 (patience 6) | select on val macro-F1 -> best epoch 5 | seed 42 | CPU only
+```
+
+Training cost 6,969 s (1 h 56 min) on 4 CPU threads. Per-epoch validation macro-F1:
+0.6440, 0.8559, 0.8667, 0.8894, **0.9126**, 0.9013 (epoch 6 was worse, so epoch 5's weights
+are the ones shipped).
+
+### 5.1 Old vs new, per class, on the full combined validation split (7,444 crops)
+
+| | v1 (`E-visual-v1`) | v2 (`E-visual-v2`) | change |
+|---|---|---|---|
+| accuracy | 0.5740 | **0.9138** | +0.3398 |
+| balanced accuracy | 0.5656 | **0.9123** | +0.3467 |
+| macro-F1 | 0.5413 | **0.9126** | +0.3713 |
+
+| class | v1 P | v1 R | v1 F1 | v2 P | v2 R | v2 F1 | support |
+|---|---|---|---|---|---|---|---|
+| airplane | 0.4946 | 0.5294 | 0.5114 | 0.8730 | 0.9005 | 0.8866 | 1,649 |
+| background | 0.6474 | 0.9849 | 0.7812 | 0.9908 | 0.9921 | 0.9915 | 1,521 |
+| bird | 0.7461 | **0.2593** | 0.3848 | 0.8868 | **0.9232** | 0.9047 | 1,485 |
+| drone | 0.4812 | 0.3550 | 0.4086 | 0.8659 | 0.8618 | 0.8639 | 1,259 |
+| helicopter | 0.5573 | 0.6993 | 0.6203 | 0.9514 | 0.8837 | 0.9163 | 1,530 |
+
+v2 confusion matrix, rows = true, columns = predicted:
+
+| true \ pred | airplane | background | bird | drone | helicopter |
+|---|---|---|---|---|---|
+| airplane | 1485 | 0 | 75 | 30 | 59 |
+| background | 4 | 1509 | 5 | 3 | 0 |
+| bird | 11 | 1 | **1371** | 95 | 7 |
+| drone | 90 | 8 | 73 | 1085 | 3 |
+| helicopter | 111 | 5 | 22 | 40 | 1352 |
+
+(v1's matrix is in §3. The row to compare is `bird`: 385/1485 correct for v1, 1371/1485 for
+v2, and v1's 212 birds-called-helicopter drop to 7.)
+
+### 5.2 Per source, so the Halmstad side is not hidden by the AOD-4 side
+
+| subset | metric | v1 | v2 |
+|---|---|---|---|
+| Halmstad val (3,163) | macro-F1 | 0.7719 | **0.8943** |
+| Halmstad val | balanced accuracy | 0.7602 | **0.8920** |
+| Halmstad val | **bird recall** | **0.7009** | **0.7799** |
+| Halmstad val | helicopter precision | 0.9289 | 0.9649 |
+| AOD-4 val (4,281) | macro-F1 over the 4 present classes | 0.2989 | **0.9027** |
+| AOD-4 val | **bird recall** | **0.0560** | **0.9892** |
+
+The task card asked for bird recall next to v1's 0.705: on the **Halmstad** validation
+videos, the directly comparable subset, it rises **0.7009 -> 0.7799**. v2 is therefore not a
+trade of Halmstad accuracy for AOD-4 accuracy: it is better on both halves. (The AOD-4 rows
+quote a 4-class macro-F1 because that split has no `background` crops at all, so a 5-class
+macro average would divide by a class with zero support; the 5-class figures are 0.2391 and
+0.7221 and are not comparable to anything else in this report.)
+
+### 5.3 CPU latency per crop
+
+Measured on an otherwise idle machine, batch size 1, 10 warm-up + 50 timed forwards, the same
+way for both models (`visual_trainer.measure_cpu_latency`):
+
+TBD-LATENCY
+
+### 5.4 Seeds
+
+TBD-SEEDS
+
+## 6. Dev-clip check (qualitative -- NOT an accuracy claim)
+
+Only the three **dev** clips of `docs/data_cards/video_set.md` were used; the script refuses
+any other clip id. The SC8 test clips and instructor videos were not opened.
+
+Method: the front end ran **once per clip** with the visual classifier and the ADR-007
+appearance detector both switched off, so the detection boxes do not depend on any model
+under test. Every detection crop was taken with the production geometry
+(`crop_context=1.5`, `crop_min_side_px=32`) and stored; both checkpoints were then run over
+that one crop set with the production decision rule (top class; `background` or
+confidence < 0.5 -> rejected). `frame_stride=5`, at most 400 processed frames per clip.
+
+### 6.1 What the detector actually boxes on these clips
+
+This matters, because it bounds what the class distribution can mean. Montages of the
+collected crops were inspected:
+
+- **`4457089` (bird, 2,975 crops from 124 frames)**: dusk cityscape. The real birds are
+  large, dark, backlit silhouettes - exactly the target case. But a large share of the crops
+  are **wind-moving tree foliage, rooflines and branches**, not birds. A *correct* classifier
+  would therefore not return 100% bird; it would return a mix of bird and rejected.
+- **`4446375` (drone, 239 crops from 32 frames)**: clean blue sky. Only roughly 40% of the
+  crops contain the drone; the rest are empty sky and cloud patches.
+- **`9623271` (passenger, 141 crops from 38 frames)**: bright sky with a dark airliner
+  silhouette, plus many crops of **thin dark power lines / cables** crossing the frame.
+
+### 6.2 Class distribution, old vs new, over identical crops
+
+Share of all detection crops (counts in the JSON, `devclip_check.json`):
+
+| clip (expected target) | model | airplane | bird | drone | helicopter | rejected |
+|---|---|---|---|---|---|---|
+| `4457089` bird, 2,975 crops | v1 | 0.066 | **0.026** | 0.046 | 0.178 | 0.685 |
+| | **v2** | 0.074 | **0.329** | 0.142 | 0.060 | 0.396 |
+| `4446375` drone, 239 crops | v1 | 0.180 | 0.000 | **0.021** | 0.096 | 0.703 |
+| | **v2** | 0.013 | 0.172 | **0.025** | 0.034 | 0.757 |
+| `9623271` passenger, 141 crops | v1 | **0.362** | 0.000 | 0.000 | 0.000 | 0.638 |
+| | **v2** | **0.206** | 0.305 | 0.000 | 0.000 | 0.489 |
+
+Read honestly, this is **one clear win and two regressions**:
+
+- **Bird clip: the reported failure is fixed.** The bird share goes 2.6% -> 32.9%
+  (76 -> 978 crops) and the "everything is a helicopter" share falls 17.8% -> 6.0%
+  (530 -> 179 crops). That is the specific symptom T-6-21 was dispatched for.
+- **Drone clip: no improvement.** The drone share moves 2.1% -> 2.5% (5 -> 6 crops), i.e.
+  nothing. v2 merely swaps v1's "airplane" error (43 crops) for a "bird" error (41 crops).
+  Neither model recognises this drone from these crops.
+- **Passenger clip: a regression.** v1 called 36% of the crops `airplane` and nothing `bird`;
+  v2 calls only 21% `airplane` and **31% `bird`**. Given §6.1, the most likely explanation is
+  that v2, now trained on thousands of dark bird silhouettes, maps **thin dark structures on
+  bright sky** (the power lines) to `bird`. v2 has traded one bias for another, narrower one.
+
+The common root cause of all three rows is visible in the "rejected" column: between 40% and
+76% of what the motion detector boxes on real video is **clutter the `background` class was
+never trained on** - foliage, rooftops, cables, empty cloud. Our `background` crops come only
+from cloud clips and box-free Halmstad sky. Fixing that needs hard negatives from real video
+clutter, which is new data work, not a training-recipe change (see the handoff).
+
+No accuracy, precision or recall is claimed for any of this: these clips have no hand labels.
+
+## 7. Controls
+
+| control | requirement | v1 | v2 | verdict |
+|---|---|---|---|---|
+| label shuffle (§4.2 cell A9) | balanced accuracy at chance (0.2000) | - | 0.2328 | pass |
+| pure uniform noise, 200 crops | not a confident target class | 100% `background`, 0% confident target | 100% `background`, 0% confident target | pass |
+| flat grey, 200 crops | as above | 100% `background` | 100% `background` | pass |
+| bright-sky gradient, 200 crops | as above | 100% `background` | 100% `background` | pass |
+| split audit | no source group in two splits | pass | pass | pass |
+| contamination guards | no Halmstad val/test frame in training | n/a (v1 never saw AOD-4) | all three guards on, asserted | pass |
+
+The noise controls are in `noise_check.json`; mean top-class confidence for v2 is 0.92-0.94,
+i.e. it is *confidently* background, which is the desired behaviour for the ADR-005 §3
+rejection role.
 
 TBD-VERDICT
