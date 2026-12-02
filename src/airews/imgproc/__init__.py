@@ -21,10 +21,36 @@ from airews.imgproc.config import (
     ImageProcChainConfig,
     MorphologyConfig,
 )
+from airews.imgproc.features import (
+    FEATURE_NAMES,
+    SegmentAnalysis,
+    analyze_block,
+    analyze_segment,
+    extract_features,
+    feature_vector,
+)
 from airews.imgproc.morphology import apply_closing, apply_opening
 from airews.imgproc.stages import RadarFrameStages
+from airews.imgproc.tdoppler import (
+    TDOPPLER_STAGE_NAMES,
+    TDopplerConfig,
+    TDopplerStages,
+    process_spectrogram,
+    stage_images,
+)
 
 __all__ = [
+    "FEATURE_NAMES",
+    "TDOPPLER_STAGE_NAMES",
+    "SegmentAnalysis",
+    "TDopplerConfig",
+    "TDopplerStages",
+    "analyze_block",
+    "analyze_segment",
+    "extract_features",
+    "feature_vector",
+    "process_spectrogram",
+    "stage_images",
     "STAGE_NAMES",
     "CFARConfig",
     "ComponentConfig",
