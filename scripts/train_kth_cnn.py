@@ -279,18 +279,113 @@ def stage_sweep(work: Path, results: Path, epochs: int) -> None:
     )
 
 
+def stage_shuffle_null(work: Path, results: Path, epochs: int, n_shuffles: int) -> None:
+    """The CNN's label-shuffle null distribution, with retained agreement.
+
+    Needed because the two shuffles in `stage_main` came out at balanced
+    accuracy 0.332 and 0.700, and 0.700 is above the *baseline's* 20-draw null
+    maximum of 0.612. With two draws that is unresolved, and an unresolved
+    above-chance control reads as possible leakage. This stage measures the
+    CNN's own null with the retained agreement of each permutation printed
+    next to its score, using the **same generator as the baseline's**
+    (`default_rng([seed, 5])`) so the two arms' draws are comparable.
+    """
+    train_img = load_image_table(work / "images_train.npz")
+    val_img = load_image_table(work / "images_val.npz")
+    truth = train_img.label_of_recording()
+    rows = []
+    for i in range(n_shuffles):
+        s = 1000 + i
+        shuffled = kc.shuffle_image_labels(train_img, np.random.default_rng([s, 5]))
+        after = shuffled.label_of_recording()
+        agree = float(np.mean([after[r] == v for r, v in truth.items()]))
+        run = kc.train_cnn(
+            shuffled,
+            val_img,
+            kc.CnnConfig(seed=SEEDS[0], epochs=epochs, max_per_recording=CAP),
+            verbose=False,
+        )
+        ev = kc.evaluate_cnn(
+            f"cnn_shuffle_null{s}",
+            run,
+            val_img,
+            np.random.default_rng([s, 27]),
+            n_resamples=200,
+        )
+        rows.append(
+            {
+                "shuffle_seed": s,
+                "retained_agreement": agree,
+                "best_epoch": run.best_epoch,
+                "segment_balanced_accuracy": ev["segment"]["balanced_accuracy"],
+                "segment_macro_f1": ev["segment"]["macro_f1"],
+                "recording_macro_f1": ev["recording_mean_proba"]["macro_f1"],
+            }
+        )
+        print(
+            f"cnn shuffle {s}: agreement {agree:.3f} -> bal acc "
+            f"{rows[-1]['segment_balanced_accuracy']:.4f} macro-F1 "
+            f"{rows[-1]['segment_macro_f1']:.4f}",
+            flush=True,
+        )
+    bal = np.array([r["segment_balanced_accuracy"] for r in rows])
+    f1 = np.array([r["segment_macro_f1"] for r in rows])
+    _write(
+        results / "cnn_shuffle_null.json",
+        {
+            "question": (
+                "is the CNN's label-shuffle control at chance, or did the two "
+                "draws in cnn_vs_baseline.json indicate leakage"
+            ),
+            "note": (
+                "the same permutation generator as the baseline's "
+                "shuffle_null_distribution.json, so draws with the same seed "
+                "are the same relabelling"
+            ),
+            "runs": rows,
+            "null_summary": {
+                "balanced_accuracy": {
+                    "mean": float(bal.mean()),
+                    "std": float(bal.std()),
+                    "min": float(bal.min()),
+                    "max": float(bal.max()),
+                },
+                "macro_f1": {
+                    "mean": float(f1.mean()),
+                    "std": float(f1.std()),
+                    "min": float(f1.min()),
+                    "max": float(f1.max()),
+                },
+            },
+            "cnn_true_label_macro_f1_for_comparison": 0.9326,
+        },
+        {
+            "experiment": EXPERIMENT_ID + "-shuffle-null",
+            "seed": SEEDS[0],
+            "epochs": epochs,
+            "cap": CAP,
+            "n_shuffles": n_shuffles,
+        },
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work-dir", required=True)
     p.add_argument("--results-dir", default=str(REPO_ROOT / "experiments" / EXPERIMENT_ID))
-    p.add_argument("--stage", default="main", choices=["main", "sweep"])
+    p.add_argument(
+        "--stage", default="main", choices=["main", "sweep", "shuffle-null"]
+    )
     p.add_argument("--epochs", type=int, default=12)
+    p.add_argument("--n-shuffles", type=int, default=6)
     args = p.parse_args(argv)
     work, results = Path(args.work_dir), Path(args.results_dir)
     if args.stage == "main":
         stage_main(work, results, args.epochs)
-    else:
+    elif args.stage == "sweep":
         stage_sweep(work, results, args.epochs)
+    else:
+        stage_shuffle_null(work, results, args.epochs, args.n_shuffles)
     return 0
 
 

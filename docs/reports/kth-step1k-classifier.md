@@ -26,8 +26,8 @@ trivial baselines by a margin wider than the CI: the majority-class predictor
 reaches 0.4839 and the best single feature with a threshold reaches 0.6409.
 Validation ECE is **0.0206**, inside SC4's 0.05 target. All three mandated
 controls ran and are reported below, including the unflattering parts: the
-label-shuffle control sits at chance (balanced accuracy 0.497-0.518 over
-three shuffles), leave-one-drone-type-out loses up to **23 points** of
+label-shuffle control passes as a 20-permutation test (0 of 20 shuffles reach
+the true-label score, p <= 0.048), leave-one-drone-type-out loses up to **23 points** of
 *segment-level* drone recall on an unseen drone type while still calling
 every one of 31 held-out drone recordings a drone, and `sideband_extent_hz`
 is measurably useless on real data (zero in 98.2% of train and 99.5% of
@@ -335,15 +335,46 @@ labels, score the untouched validation split.
 
 | shuffle seed | recordings relabelled | seg balanced accuracy | seg macro-F1 |
 |---|---|---|---|
-| 101 | (see `controls.json`) | **0.5140** | 0.1302 |
-| 202 | | **0.4968** | 0.0583 |
-| 303 | | **0.5184** | 0.0975 |
+| 101 | 34 of 71 | 0.5140 | 0.1302 |
+| 202 | 38 of 71 | 0.4968 | 0.0583 |
+| 303 | 40 of 71 | 0.5184 | 0.0975 |
 
-Chance for balanced accuracy in a 2-class problem is 0.5, and all three runs
-sit on it (0.497-0.518). Macro-F1 at chance is *below* 0.5 on a 15:1 split
-because the minority-class F1 collapses, which is why balanced accuracy is
-the right number to read here. **The control passes: there is no detectable
-leakage path from recording identity to label.**
+All three sit on 0.5. But **three draws of this control are not a control**,
+and the CNN stretch found that out the hard way (Section 12.6): one of its
+shuffles reached 0.700. The reason is arithmetic, not leakage, so the control
+is re-reported properly below.
+
+#### 8.1.1 The control as a permutation test (20 shuffles)
+
+A recording-level shuffle permutes 31 drone and 40 bird labels over 71
+recordings, so the shuffled labelling **keeps the true label of a random
+subset of recordings**: expected agreement (31² + 40²)/71² = **0.508**, and
+the count of still-correctly-labelled drone recordings is hypergeometric with
+a standard deviation of about 2.6 out of 31. A single shuffle therefore
+carries real residual signal, in either direction, and its balanced accuracy
+is not an estimate of chance. Measured over 20 shuffles
+(`shuffle_null_distribution.json`):
+
+| quantity over 20 shuffles | mean | std | min | max |
+|---|---|---|---|---|
+| retained agreement with the true labels | 0.487 | 0.068 | 0.324 | 0.634 |
+| segment balanced accuracy | **0.511** | 0.034 | 0.457 | **0.612** |
+| segment macro-F1 | 0.121 | 0.112 | 0.059 | 0.501 |
+
+The mechanism is visible in the data: **the correlation between a draw's
+retained agreement and its balanced accuracy is +0.40**, and the single
+highest-scoring draw (balanced accuracy 0.612, macro-F1 0.501) is also the one
+with the highest agreement (0.634).
+
+**The control passes as a permutation test**: the true-label result (macro-F1
+0.9343, balanced accuracy 0.9449) is beaten by **0 of 20** shuffles on either
+metric, giving a one-sided p-value upper bound of 1/21 = **0.048**, and it
+sits 12.7 standard deviations above the null balanced accuracy. There is no
+detectable leakage path from recording identity to label. Equally: a single
+shuffle landing anywhere up to 0.61 balanced accuracy is a normal draw of this
+null and must not be read as leakage - which is the correction to make to
+anyone (including this report's first draft) who quotes "the shuffle sits at
+chance" from three draws.
 
 ### 8.2 Leave-one-drone-type-out
 
@@ -598,7 +629,7 @@ The gate has four conditions. Their status at the time of writing:
 | condition | status |
 |---|---|
 | 1. handcrafted baseline trained, evaluated on validation, written up | **met** - this report |
-| 2. label-shuffle control run and at chance | **met** - Section 8.1, balanced accuracy 0.497-0.518 over three shuffles |
+| 2. label-shuffle control run and at chance | **met** - Section 8.1: three draws at 0.497-0.518, and (added after the CNN exposed the control's variance) a 20-permutation test in Section 8.1.1 with 0 of 20 shuffles reaching the true-label score |
 | 3. `python -m pytest tests -q` green | **met** - 608 passed, 3 xfailed (543 + 3 baseline on `main`, + 65 new) |
 | 4. time left in the same working day | see Section 12.1 |
 
