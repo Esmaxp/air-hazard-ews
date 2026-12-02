@@ -186,8 +186,10 @@ Consequences, stated plainly:
   in §5.
 - For the same reason every cell is under-trained; the ranking, not the level, is the result.
 
-For reference on the same 3,000-crop validation subsample, the **old model**
-(`E-visual-v1`) scores TBD-V1SUB.
+For reference on the same 3,002-crop validation subsample, the **old model**
+(`E-visual-v1`) scores macro-F1 **0.5412**, balanced accuracy 0.5669, accuracy 0.5753,
+bird recall **0.2487**, helicopter precision 0.5492 - i.e. essentially the same as on the
+full split (§3), so the subsample is not distorting the comparison.
 
 ### 4.2 Results
 
@@ -198,7 +200,17 @@ For reference on the same 3,000-crop validation subsample, the **old model**
 | A2 | **+ strong augmentation** (RandomResizedCrop, 20 deg rotation, strong jitter, RandomGrayscale, Gaussian blur, perspective, random erasing) + cosine LR + label smoothing 0.05 + lr 3e-4 + select on val macro-F1 | **0.8644** | 0.8634 | 0.8664 | 0.8948 | 0.8975 | 561 |
 | A3 | + `SilhouetteOnSky` augmentation (p=0.25) | 0.8417 | 0.8411 | 0.8424 | 0.8948 | 0.8344 | 529 |
 | A4 | A3 but class-balanced sampler instead of inverse-frequency class weights | 0.8405 | 0.8411 | 0.8421 | 0.8948 | 0.7846 | 576 |
-| A9 | label-shuffle control on the A3 recipe (4 epochs) | TBD-A9 | TBD-A9b | TBD-A9c | - | - | TBD-A9d |
+| A9 | label-shuffle control on the A3 recipe (4 epochs) | 0.2267 | 0.2328 | 0.2249 | 0.1586 | 0.0873 | 554 |
+
+Chance level for 5 classes is 0.2000. The label-shuffle control lands at balanced accuracy
+**0.2328** and macro-F1 0.2267, i.e. at chance, so the real models are learning class
+structure and not memorising the crop cache. (`v1` by comparison is at 0.5412 macro-F1 on
+these crops, and the best v2 cell at 0.8644.)
+
+`cpu_latency_ms` is also reported per cell in the JSON but is **not** usable from the
+ablation stage: those measurements were taken while other runs were competing for the same
+cores (values between 9.2 and 19.9 ms for identical architectures). The latency numbers used
+in this report are the dedicated measurements in §5.3.
 
 Reading it:
 
