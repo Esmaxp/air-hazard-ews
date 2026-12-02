@@ -4,7 +4,8 @@ Writes a `FeatureTable` `.npz` into a work directory. The feature cache is an
 artefact: it is never committed and never written under `data/`.
 
     python scripts/extract_kth_features.py --work-dir <dir> --split train
-    python scripts/extract_kth_features.py --work-dir <dir> --split val --noise-rel-db 0 --seed 20261202
+    python scripts/extract_kth_features.py --work-dir <dir> --split val
+        --noise-rel-db 0 --seed 20261202
 
 `--split test` is refused by `extract_split` (CLAUDE.md rule 11).
 """

@@ -1,0 +1,2894 @@
+{
+  "experiment_id": "E4-kth-baseline-v1",
+  "git_commit": "15a8c5f77786327108ff2591fbd2a5c10fa7837a",
+  "config_hash": "95bcefef9918c8ca154cdedb3df847fb75071baab6f704d293ae29d5c582c79c",
+  "frozen_config": {
+    "experiment_id": "E4-kth-baseline-v1",
+    "split_manifest": "src/airews/data/manifests/kth_split_v1.json",
+    "train_split": "train",
+    "selection_split": "val",
+    "max_per_recording": 200,
+    "decision_threshold": 0.5,
+    "calibration": "CalibratedClassifierCV(method=sigmoid, cv=GroupKFold(5) by recording_id)",
+    "scaler": "StandardScaler fitted on train only",
+    "class_weight": "balanced",
+    "include_edge_segments": false,
+    "feature_set": "airews.imgproc.features.FEATURE_NAMES (15, T-6-12)",
+    "recording_decision_rule": "mean of per-segment P(drone) >= threshold",
+    "seeds": [
+      11,
+      22,
+      33,
+      42,
+      7
+    ],
+    "bootstrap_resamples": 2000,
+    "bootstrap_unit": "recording"
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "sklearn": "1.9.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "created_utc": "2026-12-02T13:14:56Z",
+  "question": "which classical model, selected on validation only",
+  "seed": 11,
+  "train_summary": {
+    "n_segments": 9511,
+    "n_recordings": 71,
+    "segments_by_class": {
+      "bird": 3802,
+      "drone": 5709
+    },
+    "recordings_by_class": {
+      "bird": 40,
+      "drone": 31
+    },
+    "recordings_by_raw_label": {
+      "D1": 6,
+      "D2": 6,
+      "D3": 3,
+      "D4": 3,
+      "D5": 4,
+      "D6": 9,
+      "black-headed gull": 10,
+      "heron": 2,
+      "pigeon": 1,
+      "raven": 1,
+      "seagull": 23,
+      "seagull and black-headed gull": 3
+    },
+    "mixed_species_recordings": [
+      91,
+      93,
+      94
+    ],
+    "meta": {
+      "split": "train",
+      "recording_ids": [
+        0,
+        1,
+        2,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15,
+        16,
+        17,
+        19,
+        20,
+        21,
+        22,
+        23,
+        25,
+        26,
+        27,
+        28,
+        29,
+        31,
+        32,
+        33,
+        37,
+        38,
+        41,
+        42,
+        43,
+        55,
+        56,
+        57,
+        58,
+        60,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        70,
+        71,
+        72,
+        73,
+        76,
+        78,
+        80,
+        81,
+        84,
+        85,
+        87,
+        88,
+        90,
+        91,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        106,
+        109
+      ],
+      "noise_rel_db": null,
+      "seed": null,
+      "include_edge": false,
+      "extract_seconds": 288.55,
+      "spectrogram_config": {
+        "range_cells": [
+          2
+        ],
+        "azimuth_index_range": [
+          54,
+          204
+        ],
+        "window": "hann",
+        "nperseg": 64,
+        "hop": 8,
+        "normalization": "db_minus_median",
+        "prf_hz": 17000.0,
+        "carrier_hz": 77000000000.0
+      },
+      "subsample_per_recording": 200
+    }
+  },
+  "val_summary": {
+    "n_segments": 10106,
+    "n_recordings": 15,
+    "segments_by_class": {
+      "bird": 630,
+      "drone": 9476
+    },
+    "recordings_by_class": {
+      "bird": 8,
+      "drone": 7
+    },
+    "recordings_by_raw_label": {
+      "D2": 2,
+      "D3": 1,
+      "D4": 1,
+      "D6": 3,
+      "black-headed gull": 1,
+      "heron": 2,
+      "seagull": 5
+    },
+    "mixed_species_recordings": [],
+    "meta": {
+      "split": "val",
+      "recording_ids": [
+        12,
+        14,
+        18,
+        24,
+        34,
+        35,
+        36,
+        59,
+        61,
+        69,
+        77,
+        89,
+        105,
+        108,
+        110
+      ],
+      "noise_rel_db": null,
+      "seed": null,
+      "include_edge": false,
+      "extract_seconds": 57.08,
+      "spectrogram_config": {
+        "range_cells": [
+          2
+        ],
+        "azimuth_index_range": [
+          54,
+          204
+        ],
+        "window": "hann",
+        "nperseg": 64,
+        "hop": 8,
+        "normalization": "db_minus_median",
+        "prf_hz": 17000.0,
+        "carrier_hz": 77000000000.0
+      }
+    }
+  },
+  "train_feature_summary": [
+    {
+      "feature": "peak_excess_db",
+      "median_all": 32.489923619294714,
+      "std_all": 6.37242354917274,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 30.97576987052281,
+      "median_drone": 33.414540181751136
+    },
+    {
+      "feature": "doppler_centroid_hz",
+      "median_all": -39.308438177091546,
+      "std_all": 1584.6355141245465,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": -308.05655856342685,
+      "median_drone": -26.30116698260381
+    },
+    {
+      "feature": "doppler_spread_hz",
+      "median_all": 597.8592751858566,
+      "std_all": 525.069159217371,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 724.5546574323171,
+      "median_drone": 525.0957462438089
+    },
+    {
+      "feature": "spectral_entropy",
+      "median_all": 0.34687769192445245,
+      "std_all": 0.1288828012541984,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.36590290204974407,
+      "median_drone": 0.33404597021833266
+    },
+    {
+      "feature": "body_energy_ratio",
+      "median_all": 0.9700675063213173,
+      "std_all": 0.09731663249501667,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.9742717542169625,
+      "median_drone": 0.966891746923552
+    },
+    {
+      "feature": "occupied_bandwidth_hz",
+      "median_all": 1062.5,
+      "std_all": 270.05708784254915,
+      "n_unique": 9,
+      "constant": false,
+      "zero_fraction": 0.03722006098202082,
+      "median_bird": 1062.5,
+      "median_drone": 1062.5
+    },
+    {
+      "feature": "sideband_extent_hz",
+      "median_all": 0.0,
+      "std_all": 490.8245080359751,
+      "n_unique": 26,
+      "constant": false,
+      "zero_fraction": 0.9819156765850068,
+      "median_bird": 0.0,
+      "median_drone": 0.0
+    },
+    {
+      "feature": "mask_fill_fraction",
+      "median_all": 0.04971590909090909,
+      "std_all": 0.01622435760163233,
+      "n_unique": 66,
+      "constant": false,
+      "zero_fraction": 0.03722006098202082,
+      "median_bird": 0.05397727272727273,
+      "median_drone": 0.048295454545454544
+    },
+    {
+      "feature": "n_components",
+      "median_all": 1.0,
+      "std_all": 0.26167575475796173,
+      "n_unique": 4,
+      "constant": false,
+      "zero_fraction": 0.03795605088844496,
+      "median_bird": 1.0,
+      "median_drone": 1.0
+    },
+    {
+      "feature": "largest_component_cells",
+      "median_all": 35.0,
+      "std_all": 11.40755063539754,
+      "n_unique": 48,
+      "constant": false,
+      "zero_fraction": 0.03795605088844496,
+      "median_bird": 38.0,
+      "median_drone": 34.0
+    },
+    {
+      "feature": "centroid_time_std_hz",
+      "median_all": 61.464138885604676,
+      "std_all": 153.58098008859787,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 72.70641738077657,
+      "median_drone": 52.67494713991827
+    },
+    {
+      "feature": "cadence_hz",
+      "median_all": 1660.15625,
+      "std_all": 1964.2056302948456,
+      "n_unique": 226,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 3054.6875,
+      "median_drone": 1361.328125
+    },
+    {
+      "feature": "cadence_strength",
+      "median_all": 13.39676693217322,
+      "std_all": 429.09837824773524,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 7.979840404432985,
+      "median_drone": 18.97885416475354
+    },
+    {
+      "feature": "modulation_depth",
+      "median_all": 0.6851582152505129,
+      "std_all": 0.3245262958806075,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.8039544952195239,
+      "median_drone": 0.6074915059121567
+    },
+    {
+      "feature": "modulation_hf_fraction",
+      "median_all": 0.39844885467255,
+      "std_all": 0.2349921331695229,
+      "n_unique": 9478,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.38397364285533203,
+      "median_drone": 0.4040682428812905
+    }
+  ],
+  "val_feature_summary": [
+    {
+      "feature": "peak_excess_db",
+      "median_all": 35.716180443441566,
+      "std_all": 6.0455437401184895,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 30.32115726669383,
+      "median_drone": 36.03595614382186
+    },
+    {
+      "feature": "doppler_centroid_hz",
+      "median_all": -15.384519148356432,
+      "std_all": 636.3181481675007,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": -340.5142530856067,
+      "median_drone": -15.011445716914416
+    },
+    {
+      "feature": "doppler_spread_hz",
+      "median_all": 413.5001328759172,
+      "std_all": 304.46094891981136,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 752.781448505716,
+      "median_drone": 400.1731279469569
+    },
+    {
+      "feature": "spectral_entropy",
+      "median_all": 0.29612497745267896,
+      "std_all": 0.10326058017520706,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.38582974583942076,
+      "median_drone": 0.291703151799638
+    },
+    {
+      "feature": "body_energy_ratio",
+      "median_all": 0.9805585918380137,
+      "std_all": 0.058353810546749464,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.9729673212839258,
+      "median_drone": 0.9808887293661865
+    },
+    {
+      "feature": "occupied_bandwidth_hz",
+      "median_all": 1062.5,
+      "std_all": 192.75540514085841,
+      "n_unique": 10,
+      "constant": false,
+      "zero_fraction": 0.012170987532159113,
+      "median_bird": 1062.5,
+      "median_drone": 1062.5
+    },
+    {
+      "feature": "sideband_extent_hz",
+      "median_all": 0.0,
+      "std_all": 323.9149885461101,
+      "n_unique": 19,
+      "constant": false,
+      "zero_fraction": 0.9950524440926183,
+      "median_bird": 0.0,
+      "median_drone": 0.0
+    },
+    {
+      "feature": "mask_fill_fraction",
+      "median_all": 0.04971590909090909,
+      "std_all": 0.011374232281414917,
+      "n_unique": 60,
+      "constant": false,
+      "zero_fraction": 0.012170987532159113,
+      "median_bird": 0.052556818181818184,
+      "median_drone": 0.04971590909090909
+    },
+    {
+      "feature": "n_components",
+      "median_all": 1.0,
+      "std_all": 0.1658447898353442,
+      "n_unique": 4,
+      "constant": false,
+      "zero_fraction": 0.012566792004749654,
+      "median_bird": 1.0,
+      "median_drone": 1.0
+    },
+    {
+      "feature": "largest_component_cells",
+      "median_all": 35.0,
+      "std_all": 8.104957942285273,
+      "n_unique": 44,
+      "constant": false,
+      "zero_fraction": 0.012566792004749654,
+      "median_bird": 37.0,
+      "median_drone": 35.0
+    },
+    {
+      "feature": "centroid_time_std_hz",
+      "median_all": 30.887961931414154,
+      "std_all": 80.73041382491523,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 88.53462104829816,
+      "median_drone": 29.110984938385922
+    },
+    {
+      "feature": "cadence_hz",
+      "median_all": 1527.34375,
+      "std_all": 1260.3700576060412,
+      "n_unique": 224,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 3121.09375,
+      "median_drone": 1460.9375
+    },
+    {
+      "feature": "cadence_strength",
+      "median_all": 21.093934729129302,
+      "std_all": 374.9209724371551,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 7.935454808450038,
+      "median_drone": 22.641892607231348
+    },
+    {
+      "feature": "modulation_depth",
+      "median_all": 0.5274042395716112,
+      "std_all": 0.25515231066828065,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.848832924804656,
+      "median_drone": 0.5134300103727822
+    },
+    {
+      "feature": "modulation_hf_fraction",
+      "median_all": 0.37593544945775115,
+      "std_all": 0.18618923947987184,
+      "n_unique": 10106,
+      "constant": false,
+      "zero_fraction": 0.0,
+      "median_bird": 0.35152287290750445,
+      "median_drone": 0.376717550053808
+    }
+  ],
+  "models": [
+    {
+      "name": "majority",
+      "segment": {
+        "macro_f1": 0.48391379838627313,
+        "balanced_accuracy": 0.5,
+        "accuracy": 0.9376607955669899,
+        "per_class": {
+          "bird": {
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 630,
+            "predicted": 0
+          },
+          "drone": {
+            "precision": 0.9376607955669899,
+            "recall": 1.0,
+            "f1": 0.9678275967725463,
+            "support": 9476,
+            "predicted": 10106
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            630
+          ],
+          [
+            0,
+            9476
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 0.3181818181818182,
+        "balanced_accuracy": 0.5,
+        "accuracy": 0.4666666666666667,
+        "per_class": {
+          "bird": {
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8,
+            "predicted": 0
+          },
+          "drone": {
+            "precision": 0.4666666666666667,
+            "recall": 1.0,
+            "f1": 0.6363636363636364,
+            "support": 7,
+            "predicted": 15
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.6002523393964881,
+            0.600252339396488,
+            0.6002523393964881,
+            0.6002523393964883,
+            0.6002523393964881,
+            0.6002523393964881,
+            0.6002523393964881,
+            0.6002523393964885,
+            0.6002523393964881,
+            0.6002523393964881,
+            0.6002523393964881,
+            0.6002523393964883,
+            0.6002523393964883,
+            0.6002523393964885,
+            0.6002523393964884
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 0.3181818181818182,
+        "balanced_accuracy": 0.5,
+        "accuracy": 0.4666666666666667,
+        "per_class": {
+          "bird": {
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8,
+            "predicted": 0
+          },
+          "drone": {
+            "precision": 0.4666666666666667,
+            "recall": 1.0,
+            "f1": 0.6363636363636364,
+            "support": 7,
+            "predicted": 15
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.33740845617050175,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 10106,
+            "confidence": 0.6002523393964881,
+            "accuracy": 0.9376607955669899
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          }
+        ],
+        "mean_confidence": 0.6002523393964881,
+        "accuracy": 0.9376607955669899
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.48391379838627313,
+          "ci95": [
+            0.4419282821042086,
+            0.49527480371092675
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 0.3181818181818182,
+          "ci95": [
+            0.16666666666666669,
+            0.423076923076923
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.5,
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 0.5,
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 0.0
+    },
+    {
+      "name": "single_feature",
+      "segment": {
+        "macro_f1": 0.6409196959990124,
+        "balanced_accuracy": 0.7294625687618512,
+        "accuracy": 0.8705719374628933,
+        "per_class": {
+          "bird": {
+            "precision": 0.2568149210903874,
+            "recall": 0.5682539682539682,
+            "f1": 0.35375494071146246,
+            "support": 630,
+            "predicted": 1394
+          },
+          "drone": {
+            "precision": 0.9687786960514233,
+            "recall": 0.8906711692697341,
+            "f1": 0.9280844512865625,
+            "support": 9476,
+            "predicted": 8712
+          }
+        },
+        "confusion_matrix": [
+          [
+            358,
+            272
+          ],
+          [
+            1036,
+            8440
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 0.8660714285714286,
+        "balanced_accuracy": 0.875,
+        "accuracy": 0.8666666666666667,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571428571428571,
+            "support": 8,
+            "predicted": 6
+          },
+          "drone": {
+            "precision": 0.7777777777777778,
+            "recall": 1.0,
+            "f1": 0.8750000000000001,
+            "support": 7,
+            "predicted": 9
+          }
+        },
+        "confusion_matrix": [
+          [
+            6,
+            2
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.7463470103176084,
+            0.7447105067295897,
+            0.6105787439676875,
+            0.7264738777733307,
+            0.7001870017015944,
+            0.684798792461206,
+            0.67344216782284,
+            0.46553460623691617,
+            0.3744592019675527,
+            0.5757448456796995,
+            0.44003349304149436,
+            0.4545506930232254,
+            0.46362835821861453,
+            0.519302013576661,
+            0.4618399200182718
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 0.8660714285714286,
+        "balanced_accuracy": 0.875,
+        "accuracy": 0.8666666666666667,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571428571428571,
+            "support": 8,
+            "predicted": 6
+          },
+          "drone": {
+            "precision": 0.7777777777777778,
+            "recall": 1.0,
+            "f1": 0.8750000000000001,
+            "support": 7,
+            "predicted": 9
+          }
+        },
+        "confusion_matrix": [
+          [
+            6,
+            2
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.12298460882874884,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 10106,
+            "confidence": 0.7475873286341445,
+            "accuracy": 0.8705719374628933
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 0,
+            "confidence": null,
+            "accuracy": null
+          }
+        ],
+        "mean_confidence": 0.7475873286341445,
+        "accuracy": 0.8705719374628933
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.6409196959990124,
+          "ci95": [
+            0.513599874537921,
+            0.8059226166251778
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 0.8660714285714286,
+          "ci95": [
+            0.6411483253588517,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.7294625687618512,
+          "ci95": [
+            0.656633942959662,
+            0.7902518056727793
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 0.875,
+          "ci95": [
+            0.6875,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 0.24,
+      "chosen_feature": {
+        "feature": "cadence_hz",
+        "threshold": 2623.046875,
+        "sign": -1,
+        "train_balanced_accuracy": 0.7152657206074482,
+        "ranking_top5": [
+          {
+            "feature": "cadence_hz",
+            "train_balanced_accuracy": 0.7152657206074482,
+            "threshold": 2623.046875,
+            "sign": -1
+          },
+          {
+            "feature": "cadence_strength",
+            "train_balanced_accuracy": 0.711063237176661,
+            "threshold": 10.317587760478503,
+            "sign": 1
+          },
+          {
+            "feature": "doppler_centroid_hz",
+            "train_balanced_accuracy": 0.6433271330952199,
+            "threshold": -705.2500863357337,
+            "sign": 1
+          },
+          {
+            "feature": "modulation_depth",
+            "train_balanced_accuracy": 0.6300886710528122,
+            "threshold": 0.6318791185865062,
+            "sign": -1
+          },
+          {
+            "feature": "mask_fill_fraction",
+            "train_balanced_accuracy": 0.6189876279956645,
+            "threshold": 0.056818181818181816,
+            "sign": -1
+          }
+        ]
+      }
+    },
+    {
+      "name": "logreg",
+      "segment": {
+        "macro_f1": 0.7497082288261749,
+        "balanced_accuracy": 0.8329455533444559,
+        "accuracy": 0.9229170789629922,
+        "per_class": {
+          "bird": {
+            "precision": 0.4303086997193639,
+            "recall": 0.7301587301587301,
+            "f1": 0.5414949970570924,
+            "support": 630,
+            "predicted": 1069
+          },
+          "drone": {
+            "precision": 0.9811884474936373,
+            "recall": 0.9357323765301815,
+            "f1": 0.9579214605952574,
+            "support": 9476,
+            "predicted": 9037
+          }
+        },
+        "confusion_matrix": [
+          [
+            460,
+            170
+          ],
+          [
+            609,
+            8867
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.8124889157247037,
+            0.8456777250407577,
+            0.7388898094785554,
+            0.8428050565827845,
+            0.770011173648907,
+            0.7101714776219734,
+            0.7178482877679709,
+            0.2589240458007233,
+            0.44240347093955446,
+            0.4309691157342517,
+            0.2576772663455976,
+            0.296303776920065,
+            0.3513982699833597,
+            0.40570863573952864,
+            0.3104469277347204
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.1198199128234477,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 390,
+            "confidence": 0.5264119931284883,
+            "accuracy": 0.5769230769230769
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 438,
+            "confidence": 0.575437463049392,
+            "accuracy": 0.6986301369863014
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 525,
+            "confidence": 0.6245230316723005,
+            "accuracy": 0.7828571428571428
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 653,
+            "confidence": 0.6758470061903948,
+            "accuracy": 0.8575803981623277
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 857,
+            "confidence": 0.726826187608002,
+            "accuracy": 0.9043173862310385
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 1188,
+            "confidence": 0.7767634847953778,
+            "accuracy": 0.9318181818181818
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 1627,
+            "confidence": 0.8260247392293527,
+            "accuracy": 0.9760295021511985
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 2192,
+            "confidence": 0.8756156908045216,
+            "accuracy": 0.9863138686131386
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 1794,
+            "confidence": 0.9219027696306031,
+            "accuracy": 0.9827201783723523
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 442,
+            "confidence": 0.9653495741997076,
+            "accuracy": 0.9728506787330317
+          }
+        ],
+        "mean_confidence": 0.8030971661395445,
+        "accuracy": 0.9229170789629922
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.7497082288261749,
+          "ci95": [
+            0.6129755520220354,
+            0.8629638148494767
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.8329455533444559,
+          "ci95": [
+            0.7922518165641413,
+            0.8740400301061364
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 0.43
+    },
+    {
+      "name": "linear_svm",
+      "segment": {
+        "macro_f1": 0.7605748968999501,
+        "balanced_accuracy": 0.8365885076416946,
+        "accuracy": 0.9283593904611123,
+        "per_class": {
+          "bird": {
+            "precision": 0.453740157480315,
+            "recall": 0.7317460317460317,
+            "f1": 0.5601458080194411,
+            "support": 630,
+            "predicted": 1016
+          },
+          "drone": {
+            "precision": 0.9814081408140815,
+            "recall": 0.9414309835373575,
+            "f1": 0.961003985780459,
+            "support": 9476,
+            "predicted": 9090
+          }
+        },
+        "confusion_matrix": [
+          [
+            461,
+            169
+          ],
+          [
+            555,
+            8921
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.7991079768063348,
+            0.8364509952570343,
+            0.7446764249527804,
+            0.8464510772218713,
+            0.7774044209975957,
+            0.7195520894533002,
+            0.7262112842474612,
+            0.24831417483033336,
+            0.44891914490541424,
+            0.43459904497034146,
+            0.24634055403449295,
+            0.28363552196061464,
+            0.35682945752186773,
+            0.40954808939018744,
+            0.30713596625797657
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.12914124461043847,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 364,
+            "confidence": 0.5250141940152285,
+            "accuracy": 0.5576923076923077
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 433,
+            "confidence": 0.5751814986769906,
+            "accuracy": 0.7090069284064665
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 532,
+            "confidence": 0.6252160494739137,
+            "accuracy": 0.7857142857142857
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 651,
+            "confidence": 0.6764221525262586,
+            "accuracy": 0.8771121351766513
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 893,
+            "confidence": 0.7269244412657347,
+            "accuracy": 0.910414333706607
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 1295,
+            "confidence": 0.7771152790971094,
+            "accuracy": 0.9513513513513514
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 1758,
+            "confidence": 0.8261803462451586,
+            "accuracy": 0.9823663253697383
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 2356,
+            "confidence": 0.8752350861636853,
+            "accuracy": 0.985144312393888
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 1454,
+            "confidence": 0.9200425765812359,
+            "accuracy": 0.9855570839064649
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 370,
+            "confidence": 0.967444766830523,
+            "accuracy": 0.9648648648648649
+          }
+        ],
+        "mean_confidence": 0.7994070561469916,
+        "accuracy": 0.9283593904611123
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.7605748968999501,
+          "ci95": [
+            0.6244793556510578,
+            0.8696043647099574
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.8365885076416946,
+          "ci95": [
+            0.7950165313140023,
+            0.879048960934488
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 25.69
+    },
+    {
+      "name": "rbf_svm",
+      "segment": {
+        "macro_f1": 0.8506690941364123,
+        "balanced_accuracy": 0.9136455004120686,
+        "accuracy": 0.9589352859687315,
+        "per_class": {
+          "bird": {
+            "precision": 0.6234213547646383,
+            "recall": 0.861904761904762,
+            "f1": 0.7235176548967356,
+            "support": 630,
+            "predicted": 871
+          },
+          "drone": {
+            "precision": 0.9905793178126692,
+            "recall": 0.9653862389193753,
+            "f1": 0.977820533376089,
+            "support": 9476,
+            "predicted": 9235
+          }
+        },
+        "confusion_matrix": [
+          [
+            543,
+            87
+          ],
+          [
+            328,
+            9148
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.9625282373853349,
+            0.9740462503111162,
+            0.8430285199354904,
+            0.9477598827580639,
+            0.908931621052175,
+            0.860985918880084,
+            0.877807467775579,
+            0.052438577231404146,
+            0.2079956432926405,
+            0.3435857579081733,
+            0.13137839713470295,
+            0.10039604869519675,
+            0.24407337565012574,
+            0.3550678865348128,
+            0.18075722209787615
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.036259766377141144,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 139,
+            "confidence": 0.5265441901120902,
+            "accuracy": 0.5755395683453237
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 169,
+            "confidence": 0.5757137127765833,
+            "accuracy": 0.5680473372781065
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 162,
+            "confidence": 0.6236989678823908,
+            "accuracy": 0.6851851851851852
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 197,
+            "confidence": 0.6749859361380915,
+            "accuracy": 0.6751269035532995
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 238,
+            "confidence": 0.7245896476673537,
+            "accuracy": 0.8109243697478992
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 314,
+            "confidence": 0.776947458329526,
+            "accuracy": 0.8757961783439491
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 409,
+            "confidence": 0.8260310784395427,
+            "accuracy": 0.9144254278728606
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 720,
+            "confidence": 0.8779853180491093,
+            "accuracy": 0.9625
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 1504,
+            "confidence": 0.9292305283214471,
+            "accuracy": 0.9906914893617021
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 6254,
+            "confidence": 0.9815607005240219,
+            "accuracy": 0.9987208186760473
+          }
+        ],
+        "mean_confidence": 0.9229319251841577,
+        "accuracy": 0.9589352859687315
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.8506690941364123,
+          "ci95": [
+            0.7069593406255076,
+            0.9458385051873242
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.9136455004120686,
+          "ci95": [
+            0.8700685481832129,
+            0.9588907455405435
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 19.74
+    },
+    {
+      "name": "random_forest",
+      "segment": {
+        "macro_f1": 0.8968377867915329,
+        "balanced_accuracy": 0.9333616421100591,
+        "accuracy": 0.9736790025727291,
+        "per_class": {
+          "bird": {
+            "precision": 0.7413793103448276,
+            "recall": 0.8873015873015873,
+            "f1": 0.8078034682080925,
+            "support": 630,
+            "predicted": 754
+          },
+          "drone": {
+            "precision": 0.9924080410607357,
+            "recall": 0.979421696918531,
+            "f1": 0.9858721053749734,
+            "support": 9476,
+            "predicted": 9352
+          }
+        },
+        "confusion_matrix": [
+          [
+            559,
+            71
+          ],
+          [
+            195,
+            9281
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.9759443194490603,
+            0.9802411111559658,
+            0.918448252845152,
+            0.9476958251670813,
+            0.9069469550029999,
+            0.8688666963880959,
+            0.885675329001952,
+            0.058597921977154965,
+            0.18503355123664714,
+            0.27655203798771716,
+            0.09166829668667484,
+            0.07222226990574639,
+            0.18818489810218078,
+            0.3266802073054399,
+            0.13999629090967308
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.027512708754263038,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 82,
+            "confidence": 0.5228103105663922,
+            "accuracy": 0.5609756097560976
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 98,
+            "confidence": 0.5746291947390753,
+            "accuracy": 0.673469387755102
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 88,
+            "confidence": 0.6262059669247224,
+            "accuracy": 0.7159090909090909
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 114,
+            "confidence": 0.6751167158542731,
+            "accuracy": 0.8596491228070176
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 150,
+            "confidence": 0.7258425755208202,
+            "accuracy": 0.8466666666666667
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 173,
+            "confidence": 0.77404954365719,
+            "accuracy": 0.7976878612716763
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 251,
+            "confidence": 0.8276715558257256,
+            "accuracy": 0.900398406374502
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 445,
+            "confidence": 0.877801720503271,
+            "accuracy": 0.9258426966292135
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 968,
+            "confidence": 0.9299185169935494,
+            "accuracy": 0.9721074380165289
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 7737,
+            "confidence": 0.9809212382208862,
+            "accuracy": 0.9981905131187799
+          }
+        ],
+        "mean_confidence": 0.9461662938184661,
+        "accuracy": 0.9736790025727291
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.8968377867915329,
+          "ci95": [
+            0.7924804255394743,
+            0.9492217809100506
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.9333616421100591,
+          "ci95": [
+            0.8958911888029059,
+            0.9681341147487464
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 22.73
+    },
+    {
+      "name": "hist_gb",
+      "segment": {
+        "macro_f1": 0.93431295635846,
+        "balanced_accuracy": 0.9449345715491768,
+        "accuracy": 0.9842667722145261,
+        "per_class": {
+          "bird": {
+            "precision": 0.8552036199095022,
+            "recall": 0.9,
+            "f1": 0.8770301624129929,
+            "support": 630,
+            "predicted": 663
+          },
+          "drone": {
+            "precision": 0.9933283914010378,
+            "recall": 0.9898691430983537,
+            "f1": 0.9915957503039272,
+            "support": 9476,
+            "predicted": 9443
+          }
+        },
+        "confusion_matrix": [
+          [
+            567,
+            63
+          ],
+          [
+            96,
+            9380
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 10106
+      },
+      "recording_mean_proba": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15,
+        "decisions": {
+          "recording_ids": [
+            12,
+            14,
+            18,
+            24,
+            34,
+            35,
+            36,
+            59,
+            61,
+            69,
+            77,
+            89,
+            105,
+            108,
+            110
+          ],
+          "y_true": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_proba": [
+            0.989393991480334,
+            0.9889918321458014,
+            0.95927472964537,
+            0.9585141009437212,
+            0.933741492105849,
+            0.9037191241915057,
+            0.9409568846197128,
+            0.03309970038457123,
+            0.10563985953489259,
+            0.21375873262199588,
+            0.07329057849061048,
+            0.051803039488445564,
+            0.15264556986359157,
+            0.240045320802209,
+            0.10988157278327006
+          ],
+          "y_pred_mean_proba": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "y_pred_majority_vote": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "n_segments": [
+            2429,
+            1734,
+            2469,
+            957,
+            586,
+            857,
+            444,
+            63,
+            49,
+            89,
+            50,
+            100,
+            137,
+            63,
+            79
+          ]
+        }
+      },
+      "recording_majority_vote": {
+        "macro_f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "per_class": {
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8,
+            "predicted": 8
+          },
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7,
+            "predicted": 7
+          }
+        },
+        "confusion_matrix": [
+          [
+            8,
+            0
+          ],
+          [
+            0,
+            7
+          ]
+        ],
+        "confusion_matrix_axes": {
+          "rows": "true bird/drone",
+          "cols": "predicted bird/drone"
+        },
+        "n": 15
+      },
+      "calibration": {
+        "ece": 0.020550632379296115,
+        "n_bins": 10,
+        "bins": [
+          {
+            "lo": 0.5,
+            "hi": 0.55,
+            "n": 65,
+            "confidence": 0.5269399129138204,
+            "accuracy": 0.5538461538461539
+          },
+          {
+            "lo": 0.55,
+            "hi": 0.6,
+            "n": 60,
+            "confidence": 0.5739591224411473,
+            "accuracy": 0.4666666666666667
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.65,
+            "n": 60,
+            "confidence": 0.626682348708174,
+            "accuracy": 0.6333333333333333
+          },
+          {
+            "lo": 0.65,
+            "hi": 0.7,
+            "n": 68,
+            "confidence": 0.6767343023669355,
+            "accuracy": 0.75
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.75,
+            "n": 93,
+            "confidence": 0.725648756505512,
+            "accuracy": 0.8924731182795699
+          },
+          {
+            "lo": 0.75,
+            "hi": 0.8,
+            "n": 110,
+            "confidence": 0.7753721524107682,
+            "accuracy": 0.9363636363636364
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.8500000000000001,
+            "n": 170,
+            "confidence": 0.8260372924039526,
+            "accuracy": 0.9470588235294117
+          },
+          {
+            "lo": 0.8500000000000001,
+            "hi": 0.9,
+            "n": 311,
+            "confidence": 0.8770309748994078,
+            "accuracy": 0.9581993569131833
+          },
+          {
+            "lo": 0.9,
+            "hi": 0.95,
+            "n": 745,
+            "confidence": 0.9299845394838387,
+            "accuracy": 0.9812080536912752
+          },
+          {
+            "lo": 0.95,
+            "hi": 1.0,
+            "n": 8424,
+            "confidence": 0.9901573080199926,
+            "accuracy": 0.9992877492877493
+          }
+        ],
+        "mean_confidence": 0.9649901448513528,
+        "accuracy": 0.9842667722145261
+      },
+      "confidence_intervals": {
+        "segment_macro_f1": {
+          "point": 0.93431295635846,
+          "ci95": [
+            0.8645795848381532,
+            0.9641400302514552
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_macro_f1": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "segment_balanced_accuracy": {
+          "point": 0.9449345715491768,
+          "ci95": [
+            0.9176133662134438,
+            0.9729614928027113
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        },
+        "recording_balanced_accuracy": {
+          "point": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "resample_unit": "recording",
+          "n_recordings": 15
+        }
+      },
+      "train_seconds": 21.95
+    }
+  ]
+}

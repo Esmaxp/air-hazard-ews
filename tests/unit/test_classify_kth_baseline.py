@@ -294,6 +294,25 @@ def test_segment_metrics_against_a_hand_computed_confusion() -> None:
     assert m["accuracy"] == pytest.approx(6 / 10)
 
 
+def test_confusion_is_additive_over_recordings() -> None:
+    """What the fast bootstrap relies on: matrices sum, metrics do not."""
+    t = make_table([(1, 1, 30), (2, 0, 20), (3, 1, 10)])
+    rng = np.random.default_rng(0)
+    pred = rng.integers(0, 2, len(t))
+    total = kb.confusion(t.y, pred)
+    parts = sum(
+        kb.confusion(t.y[t.recording_id == r], pred[t.recording_id == r])
+        for r in t.recordings
+    )
+    assert np.array_equal(total, parts)
+    assert kb.metrics_from_confusion(total) == kb.segment_metrics(t.y, pred)
+
+
+def test_confusion_rejects_out_of_range_labels() -> None:
+    with pytest.raises(ValueError, match="labels must be"):
+        kb.confusion(np.array([0, 1, 2]), np.array([0, 1, 1]))
+
+
 def test_a_class_with_no_support_is_none_not_zero() -> None:
     """An absent class must not silently drag macro-F1 down (T-6-11 issue 1)."""
     m = kb.segment_metrics(np.ones(5, dtype=int), np.ones(5, dtype=int))

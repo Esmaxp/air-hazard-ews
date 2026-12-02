@@ -74,6 +74,7 @@ __all__ = [
     "evaluate",
     "expected_calibration_error",
     "label_shuffle",
+    "metrics_from_confusion",
     "recording_scores",
     "segment_metrics",
 ]
@@ -98,11 +99,20 @@ MODEL_NAMES: tuple[str, ...] = (
 
 
 def confusion(y_true: np.ndarray, y_pred: np.ndarray) -> np.ndarray:
-    """`(2, 2)` counts, rows = true class, columns = predicted class."""
-    m = np.zeros((len(CLASS_NAMES), len(CLASS_NAMES)), dtype=np.int64)
-    for t, p in zip(np.asarray(y_true), np.asarray(y_pred), strict=True):
-        m[int(t), int(p)] += 1
-    return m
+    """`(2, 2)` counts, rows = true class, columns = predicted class.
+
+    Vectorised with `bincount` rather than a Python loop: the recording-level
+    bootstrap calls this 2,000 times per statistic over ~10,000 pooled
+    segments, and the loop version made one model's evaluation take minutes.
+    """
+    k = len(CLASS_NAMES)
+    t = np.asarray(y_true, dtype=np.intp).ravel()
+    p = np.asarray(y_pred, dtype=np.intp).ravel()
+    if t.shape != p.shape:
+        raise ValueError(f"y_true {t.shape} and y_pred {p.shape} differ in length")
+    if t.size and (t.min() < 0 or t.max() >= k or p.min() < 0 or p.max() >= k):
+        raise ValueError(f"labels must be in 0..{k - 1} ({CLASS_NAMES})")
+    return np.bincount(t * k + p, minlength=k * k).reshape(k, k).astype(np.int64)
 
 
 def segment_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, Any]:
@@ -112,7 +122,18 @@ def segment_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, Any]:
     with zero support is reported as `None` rather than silently as 0.0, which
     would drag macro-F1 down for a class the split does not contain.
     """
-    m = confusion(y_true, y_pred)
+    return metrics_from_confusion(confusion(y_true, y_pred))
+
+
+def metrics_from_confusion(m: np.ndarray) -> dict[str, Any]:
+    """The same metrics straight from a confusion matrix.
+
+    Separate from `segment_metrics` because a confusion matrix is **additive
+    over recordings**: the recording-level bootstrap sums the per-recording
+    matrices of a resample instead of re-pooling tens of thousands of labels,
+    which is what makes 2,000 resamples affordable.
+    """
+    m = np.asarray(m)
     per_class: dict[str, Any] = {}
     f1s: list[float] = []
     recalls: list[float] = []
@@ -259,21 +280,25 @@ def bootstrap_recording_ci(
     per_rec_true = np.array([truth[int(r)] for r in ids], dtype=np.int8)
     if level == "recording" and recording_pred is None:
         raise ValueError("level='recording' needs recording_pred")
-    seg_true = {int(r): table.y[table.recording_id == r] for r in ids}
-    seg_pred = {
-        int(r): np.asarray(y_pred_segment)[table.recording_id == r] for r in ids
-    }
+
+    # One confusion matrix per recording; a resample is their sum.
+    k = len(CLASS_NAMES)
+    per_recording = np.empty((ids.size, k, k), dtype=np.int64)
+    for i, rid in enumerate(ids):
+        if level == "recording":
+            assert recording_pred is not None
+            per_recording[i] = confusion(
+                per_rec_true[i : i + 1], np.asarray(recording_pred)[i : i + 1]
+            )
+        else:
+            sel = table.recording_id == rid
+            per_recording[i] = confusion(
+                table.y[sel], np.asarray(y_pred_segment)[sel]
+            )
 
     def stat(index_sample: np.ndarray) -> float:
         idx = index_sample.astype(int)
-        if level == "recording":
-            assert recording_pred is not None
-            m = segment_metrics(per_rec_true[idx], np.asarray(recording_pred)[idx])
-        else:
-            yt = np.concatenate([seg_true[int(ids[i])] for i in idx])
-            yp = np.concatenate([seg_pred[int(ids[i])] for i in idx])
-            m = segment_metrics(yt, yp)
-        value = m[statistic]
+        value = metrics_from_confusion(per_recording[idx].sum(axis=0))[statistic]
         return float("nan") if value is None else float(value)
 
     point, lo, hi = bootstrap_ci(
