@@ -13,11 +13,26 @@ Design, and why it is this small
 The input is one normalized time-Doppler image, 64 Doppler bins x 11 time
 frames at T-6-12's defaults - 704 pixels, 11 frames. That is a very small
 image with a strongly anisotropic shape, so the architecture is two
-convolution blocks with pooling **only along Doppler** (pooling time would
-throw away 11 of the 11 frames in two steps), then global average pooling and
-a linear layer: about 12k parameters. A ResNet18 would have 11M parameters for
-704-pixel inputs and 9,511 training images, which is not a baseline-beating
-experiment but an overfitting demonstration.
+convolution blocks with max-pooling **only along Doppler** (pooling time would
+throw away 9 of the 11 frames in two steps), then pooling and a linear layer:
+about 5k parameters. A ResNet18 would have 11M parameters for 704-pixel inputs
+and 9,511 training images, which is not a baseline-beating experiment but an
+overfitting demonstration.
+
+A design flaw worth knowing about, found by this module's own unit test
+-----------------------------------------------------------------------
+The head originally used `AdaptiveAvgPool2d(1)`, i.e. a global average over
+**both** axes. That makes the classifier blind to *where* in Doppler the
+energy sits: a bright body line at +2 kHz and one at -2 kHz produce the same
+pooled vector. The handcrafted arm uses exactly that information -
+`doppler_centroid_hz` is its third most important feature by permutation
+importance - so the comparison was handicapping the CNN on one of the three
+features that carry the decision. `test_global_average_pooling_cannot_see_
+doppler_position` pins the behaviour, and `pooling="time_avg_keep_doppler"`
+is the corrected variant of the same size (it averages over time only and
+keeps the 16 pooled Doppler rows). Both are reported: the original because it
+is what `E4-kth-cnn-v1`'s first numbers came from, the corrected one because a
+negative result obtained with a self-inflicted handicap is not evidence.
 
 Assumptions
 -----------
@@ -87,6 +102,13 @@ class CnnConfig:
     class_weighted_loss: bool = True
     label_smoothing: float = 0.0
     augmentation: str = "none"
+    #: "global_avg" averages over both axes before the classifier, which
+    #: **discards where in Doppler the energy sits**; "time_avg_keep_doppler"
+    #: averages over time only and keeps the 16 pooled Doppler positions. The
+    #: first was the architecture originally run and is kept as the default so
+    #: that `E4-kth-cnn-v1`'s numbers reproduce; the second is the corrected
+    #: variant of the same size. See the module notes.
+    pooling: str = "global_avg"
     architecture: str = "SmallSpectrogramCnn(2 conv blocks, Doppler-only pooling)"
 
     def as_dict(self) -> dict[str, Any]:
@@ -137,12 +159,28 @@ def SmallSpectrogramCnn(config: CnnConfig) -> Any:  # noqa: N802 - factory
                 nn.ReLU(),
                 nn.MaxPool2d(kernel_size=(2, 1)),
             )
-            self.head = nn.Sequential(
-                nn.AdaptiveAvgPool2d(1),
-                nn.Flatten(),
-                nn.Dropout(config.dropout),
-                nn.Linear(c2, 2),
-            )
+            if config.pooling == "global_avg":
+                self.head = nn.Sequential(
+                    nn.AdaptiveAvgPool2d(1),
+                    nn.Flatten(),
+                    nn.Dropout(config.dropout),
+                    nn.Linear(c2, 2),
+                )
+            elif config.pooling == "time_avg_keep_doppler":
+                # Average over time (axis -1) only, keep the 16 pooled Doppler
+                # rows, so absolute Doppler position survives into the
+                # classifier. Same order of parameter count as global_avg.
+                self.head = nn.Sequential(
+                    nn.AdaptiveAvgPool2d((16, 1)),
+                    nn.Flatten(),
+                    nn.Dropout(config.dropout),
+                    nn.Linear(c2 * 16, 2),
+                )
+            else:
+                raise ValueError(
+                    f"unknown pooling {config.pooling!r}; known: "
+                    "'global_avg', 'time_avg_keep_doppler'"
+                )
 
         def forward(self, x: Any) -> Any:
             return self.head(self.features(x))

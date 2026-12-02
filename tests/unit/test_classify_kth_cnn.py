@@ -118,8 +118,9 @@ def test_image_extraction_refuses_the_test_split() -> None:
 # --------------------------------------------------------------------------- #
 
 
-def test_the_cnn_is_small_on_purpose() -> None:
-    model = kc.build_model(kc.CnnConfig())
+@pytest.mark.parametrize("pooling", ["global_avg", "time_avg_keep_doppler"])
+def test_the_cnn_is_small_on_purpose(pooling: str) -> None:
+    model = kc.build_model(kc.CnnConfig(pooling=pooling))
     n = sum(p.numel() for p in model.parameters())
     assert n < 20_000, f"{n} parameters: the stretch is meant to stay small"
 
@@ -168,11 +169,28 @@ def test_training_never_touches_the_numpy_global_rng() -> None:
 
 
 def test_the_cnn_module_never_calls_np_random_seed() -> None:
+    """Parsed, not grepped: the docstring *discusses* np.random.seed."""
+    import ast
     from pathlib import Path
 
-    src = Path(kc.__file__).read_text(encoding="utf-8")
-    assert "np.random.seed" not in src
-    assert "numpy.random.seed" not in src
+    tree = ast.parse(Path(kc.__file__).read_text(encoding="utf-8"))
+    offenders = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        fn = node.func
+        if isinstance(fn, ast.Attribute) and fn.attr == "seed":
+            parts = []
+            cur: ast.AST = fn
+            while isinstance(cur, ast.Attribute):
+                parts.append(cur.attr)
+                cur = cur.value
+            if isinstance(cur, ast.Name):
+                parts.append(cur.id)
+            dotted = ".".join(reversed(parts))
+            if dotted in {"np.random.seed", "numpy.random.seed", "random.seed"}:
+                offenders.append((dotted, node.lineno))
+    assert offenders == [], f"global seeding calls: {offenders}"
 
 
 def test_standardisation_uses_train_statistics_only() -> None:
@@ -194,13 +212,45 @@ def test_standardisation_uses_train_statistics_only() -> None:
     assert run.mean == pytest.approx(float(train.subsample_per_recording(200).x.mean()))
 
 
-def test_training_learns_a_separable_signal() -> None:
+def test_global_average_pooling_cannot_see_doppler_position() -> None:
+    """The design flaw, pinned: `make_images` separates the classes only by the
+    Doppler **row** of an otherwise identical bright line, and a head that
+    averages over both axes cannot represent that. The handcrafted arm's third
+    most important feature is `doppler_centroid_hz`, so this handicapped the
+    CNN arm; `time_avg_keep_doppler` is the same-size fix, tested below.
+    """
     train = make_images([(r, r % 2, 60) for r in range(1, 13)], separable=True)
     val = make_images([(r, r % 2, 30) for r in range(100, 108)], separable=True)
-    run = kc.train_cnn(train, val, kc.CnnConfig(seed=3, epochs=6, batch_size=32), verbose=False)
+    run = kc.train_cnn(
+        train, val, kc.CnnConfig(seed=3, epochs=6, batch_size=32), verbose=False
+    )
+    p = kc.predict_drone_proba(run, val)
+    m = kb.segment_metrics(val.y, (p >= 0.5).astype(np.int8))
+    assert m["macro_f1"] < 0.8, (
+        "global_avg unexpectedly learned a position-only signal; if the head "
+        "changed, this test and the report's Section 12.7 need revisiting"
+    )
+
+
+def test_keeping_the_doppler_axis_learns_a_position_only_signal() -> None:
+    train = make_images([(r, r % 2, 60) for r in range(1, 13)], separable=True)
+    val = make_images([(r, r % 2, 30) for r in range(100, 108)], separable=True)
+    run = kc.train_cnn(
+        train,
+        val,
+        kc.CnnConfig(
+            seed=3, epochs=6, batch_size=32, pooling="time_avg_keep_doppler"
+        ),
+        verbose=False,
+    )
     p = kc.predict_drone_proba(run, val)
     m = kb.segment_metrics(val.y, (p >= 0.5).astype(np.int8))
     assert m["macro_f1"] > 0.9
+
+
+def test_an_unknown_pooling_mode_raises() -> None:
+    with pytest.raises(ValueError, match="unknown pooling"):
+        kc.build_model(kc.CnnConfig(pooling="attention"))
 
 
 def test_evaluate_cnn_uses_the_baselines_metric_code() -> None:

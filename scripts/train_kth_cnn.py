@@ -39,6 +39,14 @@ SEEDS = (11, 22, 33, 42, 7)
 NOISE_LEVELS = (0.0, 5.0, 10.0, 15.0, 20.0)
 BASELINE_MODEL = "hist_gb"
 CAP = 200
+#: Set by `main`; "global_avg" is the architecture the first runs used and
+#: "time_avg_keep_doppler" is the same-size corrected variant (see
+#: `kth_cnn`'s module notes on the pooling flaw).
+POOLING = "global_avg"
+
+
+def _suffix() -> str:
+    return "" if POOLING == "global_avg" else f"_{POOLING}"
 
 
 def _env() -> dict[str, Any]:
@@ -87,7 +95,9 @@ def stage_main(work: Path, results: Path, epochs: int) -> None:
     runs = []
     best_run = None
     for seed in SEEDS:
-        cfg = kc.CnnConfig(seed=seed, epochs=epochs, max_per_recording=CAP)
+        cfg = kc.CnnConfig(
+            seed=seed, epochs=epochs, max_per_recording=CAP, pooling=POOLING
+        )
         print(f"--- CNN seed {seed} ---", flush=True)
         run = kc.train_cnn(train_img, val_img, cfg)
         ev = kc.evaluate_cnn(
@@ -128,7 +138,9 @@ def stage_main(work: Path, results: Path, epochs: int) -> None:
     shuffles = []
     for s in (101, 202):
         shuffled = kc.shuffle_image_labels(train_img, np.random.default_rng([s, 22]))
-        cfg = kc.CnnConfig(seed=SEEDS[0], epochs=epochs, max_per_recording=CAP)
+        cfg = kc.CnnConfig(
+            seed=SEEDS[0], epochs=epochs, max_per_recording=CAP, pooling=POOLING
+        )
         run = kc.train_cnn(shuffled, val_img, cfg, verbose=False)
         ev = kc.evaluate_cnn(
             f"cnn_shuffle{s}", run, val_img, np.random.default_rng([s, 23]), n_resamples=500
@@ -158,7 +170,7 @@ def stage_main(work: Path, results: Path, epochs: int) -> None:
 
     macro = [r["segment_macro_f1"] for r in runs]
     _write(
-        results / "cnn_vs_baseline.json",
+        results / f"cnn_vs_baseline{_suffix()}.json",
         {
             "question": (
                 "does a small CNN on the spectrogram image beat the "
@@ -195,7 +207,7 @@ def stage_main(work: Path, results: Path, epochs: int) -> None:
             "epochs": epochs,
             "cap": CAP,
             "baseline_model": BASELINE_MODEL,
-            "cnn_config": kc.CnnConfig(epochs=epochs).as_dict(),
+            "cnn_config": kc.CnnConfig(epochs=epochs, pooling=POOLING).as_dict(),
         },
     )
 
@@ -203,7 +215,9 @@ def stage_main(work: Path, results: Path, epochs: int) -> None:
 def stage_sweep(work: Path, results: Path, epochs: int) -> None:
     train_img = load_image_table(work / "images_train.npz")
     val_img = load_image_table(work / "images_val.npz")
-    cfg = kc.CnnConfig(seed=SEEDS[0], epochs=epochs, max_per_recording=CAP)
+    cfg = kc.CnnConfig(
+        seed=SEEDS[0], epochs=epochs, max_per_recording=CAP, pooling=POOLING
+    )
     run = kc.train_cnn(train_img, val_img, cfg)
     model, _ = _baseline_model(work)
 
@@ -258,7 +272,7 @@ def stage_sweep(work: Path, results: Path, epochs: int) -> None:
         )
 
     _write(
-        results / "cnn_snr_sweep.json",
+        results / f"cnn_snr_sweep{_suffix()}.json",
         {
             "question": (
                 "does the CNN beat the handcrafted baseline under the SNR "
@@ -270,6 +284,7 @@ def stage_sweep(work: Path, results: Path, epochs: int) -> None:
         },
         {
             "experiment": EXPERIMENT_ID + "-sweep",
+            "pooling": POOLING,
             "seed": SEEDS[0],
             "epochs": epochs,
             "cap": CAP,
@@ -302,7 +317,12 @@ def stage_shuffle_null(work: Path, results: Path, epochs: int, n_shuffles: int) 
         run = kc.train_cnn(
             shuffled,
             val_img,
-            kc.CnnConfig(seed=SEEDS[0], epochs=epochs, max_per_recording=CAP),
+            kc.CnnConfig(
+                seed=SEEDS[0],
+                epochs=epochs,
+                max_per_recording=CAP,
+                pooling=POOLING,
+            ),
             verbose=False,
         )
         ev = kc.evaluate_cnn(
@@ -331,7 +351,7 @@ def stage_shuffle_null(work: Path, results: Path, epochs: int, n_shuffles: int) 
     bal = np.array([r["segment_balanced_accuracy"] for r in rows])
     f1 = np.array([r["segment_macro_f1"] for r in rows])
     _write(
-        results / "cnn_shuffle_null.json",
+        results / f"cnn_shuffle_null{_suffix()}.json",
         {
             "question": (
                 "is the CNN's label-shuffle control at chance, or did the two "
@@ -378,7 +398,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--epochs", type=int, default=12)
     p.add_argument("--n-shuffles", type=int, default=6)
+    p.add_argument(
+        "--pooling", default="global_avg",
+        choices=["global_avg", "time_avg_keep_doppler"],
+    )
     args = p.parse_args(argv)
+    global POOLING  # noqa: PLW0603 - one process-wide run configuration
+    POOLING = args.pooling
     work, results = Path(args.work_dir), Path(args.results_dir)
     if args.stage == "main":
         stage_main(work, results, args.epochs)

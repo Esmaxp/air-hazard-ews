@@ -768,8 +768,34 @@ from the baseline's, so the two arms' shuffle numbers were never comparable
 draws in the first place.
 
 Section 8.1 is therefore re-reported as a proper permutation test over 20
-shuffles; see Section 8.1.1. The lesson for the next agent is in the handoff:
-**three draws of a high-variance control are not a control.**
+shuffles; see Section 8.1.1. And the CNN's own null was then measured over 6
+shuffles using **the same permutations as the baseline's**, so the two arms
+are comparable draw for draw (`cnn_shuffle_null.json`):
+
+| shuffle seed | retained agreement | CNN balanced accuracy | baseline balanced accuracy |
+|---|---|---|---|
+| 1000 | 0.465 | 0.3802 | 0.5719 |
+| 1001 | 0.465 | 0.4557 | 0.5000 |
+| 1002 | 0.465 | **0.7605** | 0.5001 |
+| 1003 | 0.437 | **0.2031** | 0.5027 |
+| 1004 | 0.437 | 0.2105 | 0.4942 |
+| 1005 | 0.465 | 0.5038 | 0.5008 |
+| **summary** | | **0.419 ± 0.190, range [0.203, 0.760]** | **0.511 ± 0.034, range [0.457, 0.612]** |
+
+On identical relabellings the CNN swings between 0.20 and 0.76 while the
+baseline stays within 0.06 of chance. So the 0.700 draw in Section 12.1's
+control is a normal draw of the **CNN's own** null, whose maximum over 6 draws
+is 0.760; its true-label macro-F1, 0.9326, sits far above that null's maximum
+of 0.622. **There is no leakage** - there is a high-variance model whose
+shuffle control needs many draws to interpret, which is the same property that
+makes its clean result an unreliable 0.9326. With 6 draws the CNN's
+permutation p-value upper bound is only 1/7 = 0.14, weaker than the baseline's
+0.048; it was not pushed further because the CNN is dropped on Section 12.4's
+evidence regardless.
+
+The lesson for the next agent, also in the handoff: **three draws of a
+high-variance control are not a control.** Report the null distribution and a
+permutation p-value, or report the retained agreement of the draw you used.
 
 ## 13. What this report does not claim
 
