@@ -13,8 +13,10 @@ The `.mat` is a MATLAB 5.0 file whose single variable is one `miCOMPRESSED`
 `airews.data.kth_matfile`. Two consequences, both measured in T-6-10 and
 recorded in the data card:
 
-- `scipy.io.loadmat` materialises all 130x6 cells at once. On the project
-  machine that peaked far above the free physical memory of the day.
+- `scipy.io.loadmat` materialises all 130x6 cells at once: **measured 13.3 s
+  and 1,564 MB peak working set** (commit peak 1,760 MB) on the project
+  machine, so it does fit, but every pass pays that price and holds the whole
+  dataset resident.
 - The streaming reader in `kth_matfile` walks the same bytes at ~120 MB peak
   RSS, but still has to inflate the whole stream (~18 s) for a late cell.
 
@@ -72,6 +74,7 @@ import hashlib
 import json
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from datetime import UTC
 from pathlib import Path
 from typing import Any, Literal
 
@@ -79,12 +82,12 @@ import numpy as np
 
 from airews.data.kth_matfile import iter_cell_array
 from contracts import RawSegment
+from contracts._base import ProjectClass
 from contracts.signal import (
     KTH_AZIMUTH_SAMPLES,
     KTH_N_RECORDINGS,
     KTH_RANGE_CELLS,
 )
-from contracts._base import ProjectClass
 
 __all__ = [
     "CACHE_VERSION",
@@ -105,6 +108,7 @@ __all__ = [
     "open_recording",
     "paper_split_spans_recordings",
     "iter_segments",
+    "resolve_data_root",
 ]
 
 #: Pinned source identity. Verified on the Zenodo record page 2026-11-26 and
@@ -204,6 +208,24 @@ def label_for(raw_label: str) -> KthLabel:
 # --------------------------------------------------------------------------- #
 # Paths
 # --------------------------------------------------------------------------- #
+
+
+def resolve_data_root(data_root: str | Path | None = None) -> Path:
+    """Resolve the data root, with the house convention of `visual_dataset`.
+
+    Explicit argument, else `AIREWS_DATA_ROOT`, else `<repo>/data`. Reused (not
+    reimplemented) so every loader in `airews.data` agrees on where data lives;
+    the error message is KTH-specific.
+    """
+    from airews.data.visual_dataset import resolve_data_root as _shared
+
+    try:
+        return _shared(data_root)
+    except FileNotFoundError as exc:
+        raise KthDataMissingError(
+            f"{exc}. KTH expects <data_root>/kth/{SOURCE_FILENAME}; see "
+            "docs/data_cards/kth_77ghz.md."
+        ) from exc
 
 
 def mat_path_for(data_root: str | Path) -> Path:
@@ -632,7 +654,7 @@ def build_cache(
             }
         )
 
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     index_json = {
         "cache_version": CACHE_VERSION,
@@ -641,7 +663,7 @@ def build_cache(
         "source_md5": SOURCE_MD5,
         "source_bytes": size,
         "source_md5_verified": md5_ok,
-        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "licence": "CC BY 4.0 - attribution required (Karlsson, Jansson, "
         "Hamalainen, RadarConf 2022); see docs/LICENSES.md",
         "recordings": recordings_json,
