@@ -64,3 +64,58 @@ These items stay cut and are reported honestly as "not run", never estimated:
 
 Only by a new ADR. If Phase B slips past 12-04, Phase C shrinks first; Phase D shrinks to E1/SC7 plus a
 CV-only lead-time curve. The never-drop list itself is unchanged.
+
+## 4. Amendment, 2026-12-02 (owner decision)
+
+**Context.** A progress audit on 2026-12-02 measured the project against its own success criteria rather
+than against the amount of code written. Two facts drove this amendment:
+
+- `configs/scenarios/` holds nothing but `.gitkeep`, and `src/airews/scenario/` contains camera geometry,
+  hazard labelling and the video adapter but **no trajectory generator**. Step 1's "200 deterministic
+  scenarios" were never built. Phase D as written therefore had to build the scenario families, render
+  them, run E1 including SC7, and produce the H1 lead-time vs false-alerts/h curve — four items, three of
+  them on the never-drop list — in one day.
+- `src/airews/forecast/` contains the CV forecaster only; "IMM" appears in it solely as a note that IMM
+  was cut. There is no IMM implementation to compare against.
+
+### 4a. T-6-13's CNN becomes a gated stretch, not a deliverable
+
+The **handcrafted-feature baseline on real KTH recordings is the deliverable** for T-6-13. The small CNN
+runs only if the baseline is finished, green, reported and still inside the same day.
+
+Rationale, not merely a schedule cut: CLAUDE.md rule 9 already makes the classical baseline the thing a
+learned model has to beat, and ADR-005 Section 6's kill criterion accepts "the deep classifier does not
+beat handcrafted features, so handcrafted features go into the surrogate" as a **successful, documented
+outcome**. A CNN trained without a finished baseline to compare against proves nothing either way. So the
+CNN was never load-bearing for SC3's real-trained arm; the baseline is.
+
+### 4b. The day saved goes to Phase D
+
+| Phase | Was | Now |
+|---|---|---|
+| B — KTH branch | 12-02 → 12-04 | **12-02 → 12-03** |
+| C — video demo quality | 12-05 | **12-04** |
+| D — synthetic radar + headline metric | 12-06 | **12-05 → 12-06** |
+| E — release | 12-07 → 12-08 | 12-07 → 12-08 (unchanged) |
+
+This schedule has **no buffer**: it uses the deadline day itself. Stated here so that the next slip is
+recognised as a scope decision for the owner, not absorbed silently.
+
+### 4c. IMM is reported as not run; the CV-only curve is completed instead
+
+Phase D delivers the **complete** H1 lead-time vs false-alerts-per-hour curve with the CV baseline and
+bootstrap CIs. IMM is **not implemented and is reported as "not run"**, per CLAUDE.md rule 10 (no
+estimated numbers).
+
+The consequence is stated rather than hidden: **SC2 asks for the comparison against both the CV and IMM
+baselines, so SC2 will be partially met**, and the report must say which half is missing and why. The
+alternative — a rushed IMM plus a half-measured curve — would leave both halves unciteable. A documented
+negative or partial result is the project's declared preference (CLAUDE.md rule 10, kill-criteria
+section).
+
+### 4d. What this amendment does not change
+
+The never-drop list, the truth firewall, the test-data discipline (rule 11: thresholds chosen on
+validation and then frozen, the real test set touched once by `eval-bench`), the split rules (rule 6), and
+the cut list in Section 2 above. SC3's synthetic-only and mixed arms stay unrun for the reason already
+recorded in Section 2 and in `src/airews/microdoppler/__init__.py`.
