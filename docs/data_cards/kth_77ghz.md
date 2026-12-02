@@ -1,7 +1,7 @@
 # Data card: KTH 77 GHz FMCW radar measurements (drones, birds, humans)
 
-Status: **pending download test** (record page verified 2026-11-30; download + md5 not yet run by `data-curator`)
-Owner: `data-curator`. Draft written by the lead from the record page and the reference paper; `data-curator` completes the open fields at T-0-01.
+Status: **verified** 2026-12-02 (file downloaded, md5 matched, every count below reproduced from the file by our own code; task T-6-10)
+Owner: `data-curator`. Draft written by the lead from the record page and the reference paper; completed at T-6-10, where the whole file was read once and the per-recording cache was built.
 
 Tags: `[V]` checked on the record page, `[P]` stated in the reference paper (not yet reproduced from the file), `[A]` assumption.
 
@@ -13,9 +13,9 @@ Tags: `[V]` checked on the record page, `[P]` stated in the reference paper (not
 | Pinned version | **v1.0**, Zenodo DOI 10.5281/zenodo.5511912, published 2021-09-16, last modified 2022-05-10 [V] |
 | File | `data_SAAB_SIRS_77GHz_FMCW.mat`, 1.5 GB [V] |
 | md5 (record page) | `5d4f212f27811a0b86049701894e1d46` [V] |
-| md5 (local, measured) | _to fill after download_ |
+| md5 (local, measured) | `5d4f212f27811a0b86049701894e1d46` — **matches the record page** [V 2026-12-02], 1,500,217,675 bytes |
 | Download URL | https://zenodo.org/records/5511912/files/data_SAAB_SIRS_77GHz_FMCW.mat?download=1 |
-| Download date | _to fill_ |
+| Download date | 2026-11-30 (local file mtime); md5 re-verified 2026-12-02 and again by `build_cache`, which records it in the cache index |
 | Local path | `data/kth/data_SAAB_SIRS_77GHz_FMCW.mat` (git-ignored) |
 | Licence | CC BY 4.0 [V]. Attribution required |
 | Citation | A. Karlsson, M. Jansson, M. Hämäläinen, "Model-Aided Drone Classification Using Convolutional Neural Networks," IEEE Radar Conference (RadarConf22), 2022 |
@@ -56,24 +56,90 @@ The paper's "about 4 ms in the 3 dB beam" agrees with our derived value (about 3
   6. edge flag (67 segments, noise-filled)
 - Labels (15): D1 DJI Matrice 200 V2, D2 DJI Mavic 2 Pro, D3 DJI Phantom 3, D4 custom FPV, D5 custom Tarot 680 Pro frame, D6 Syma X23W, human_walk, human_run, seagull, pigeon, raven, black-headed gull, seagull + black-headed gull mixture, heron, CR (corner reflector, 100 m² RCS at 77 GHz).
 
-## Expected segment counts [P] (paper Table I; `data-curator` must reproduce from the file)
-| Class | Segments |
-|---|---|
-| D1 | 6,921 |
-| D2 | 9,555 |
-| D3 | 10,212 |
-| D4 | 8,735 |
-| D5 | 12,093 |
-| D6 | 11,252 |
-| **Drones total** | **58,768** |
-| Humans | 6,028 |
-| Birds | 7,792 |
-| Corner reflector | 3,280 |
-| **Total** | **75,868** (matches the record page [V]) |
+## Measured counts [V 2026-12-02, T-6-10]
 
-Class imbalance: drones are about 77% of all segments. Splits and metrics must account for this (class-balanced split, per-class recall, balanced accuracy).
+Every number here was produced by `airews.data.kth` from the pinned file, not copied from the
+paper. They are asserted in `tests/unit/test_data_kth.py` (`MEASURED_SEGMENTS_PER_RAW_LABEL`,
+`MEASURED_RECORDINGS_PER_RAW_LABEL`), so a cache rebuilt from a different file fails the suite.
 
-To fill from the file: recordings per raw label, segments per raw label, segments per split (ours and column 5), edge-flagged count per class.
+| Raw label | Recordings | Segments |
+|---|---|---|
+| D1 | 8 | 6,921 |
+| D2 | 9 | 9,555 |
+| D3 | 4 | 10,212 |
+| D4 | 4 | 8,735 |
+| D5 | 4 | 12,093 |
+| D6 | 15 | 11,252 |
+| human_walk | 7 | 4,529 |
+| human_run | 4 | 1,499 |
+| seagull | 34 | 2,550 |
+| black-headed gull | 11 | 4,364 |
+| seagull and black-headed gull | 4 | 440 |
+| heron | 5 | 387 |
+| pigeon | 1 | 32 |
+| raven | 1 | 19 |
+| CR | 19 | 3,280 |
+| **Total** | **130** | **75,868** |
+
+By ADR-002 split group:
+
+| Group | Recordings | Segments | Role |
+|---|---|---|---|
+| drone | 44 | 58,768 | classifier class `drone` |
+| bird | 56 | 7,792 | classifier class `bird` |
+| human | 11 | 6,028 | not a classifier class; frozen OOD |
+| reflector | 19 | 3,280 | not a classifier class; calibration |
+
+- **The file reproduces the paper's Table I exactly** (per drone type and per group), so the
+  paper's segment counts are now `[V]`, not `[P]`.
+- Edge-flagged segments: **67** in total, matching the record page.
+- Class imbalance: drones are 77% of all segments, and at **recording** level the extremes are
+  1 pigeon and 1 raven recording against 34 seagull recordings. Splitting is therefore by
+  recording and class-balanced (CLAUDE.md rule 6); a class with one recording cannot appear in
+  more than one split, which is what ADR-002 Section 3 has to resolve (T-6-11).
+- **Column 5 (the paper's split) mixes every single recording across its three splits**:
+  all **130** recordings span more than one split value, with 57,868 / 9,000 / 9,000 segments in
+  values 1 / 2 / 3. It is therefore unusable as our split - a segment-level split leaks the same
+  target, the same pass and the same aspect angle between train and test - and it is kept only
+  to reproduce the paper's own numbers for comparison (ROADMAP 5.6 rule 4, ADR-002 Section 3).
+  `paper_split_spans_recordings()` returns this report; it is a test, not a claim.
+
+## Access and memory [V 2026-12-02, T-6-10]
+
+The single variable `data` is stored as **one zlib-compressed element** (1,500,217,539 bytes
+inflating to 1,555,188,824), so **no reader can seek to one recording**: the bytes of recording
+42 only exist after everything before them has been inflated.
+
+| Access path | Time | Peak working set |
+|---|---|---|
+| `scipy.io.loadmat` of the whole file | 13.3 s | **1,564 MB** (commit peak 1,760 MB) |
+| `kth_matfile.iter_cell_array` streaming pass | ~18 s | ~120 MB |
+| `open_recording(rid)` from the cache (`np.load(mmap_mode="r")`) | milliseconds | one recording's pages |
+
+So a full `loadmat` **does** fit on the project machine (16 GB, typically 3-6 GB free): the
+pre-T-6-10 worry that it would need several GB was an overestimate, and that is now measured
+rather than assumed. The cache still earns its place, because without it every task would pay
+13 s and 1.5 GB per pass, and the segment loop would hold the whole dataset resident.
+
+**Cache layout** (`data/kth/cache/v1/`, git-ignored, built once by
+`python -m airews.data.kth build --data-root data`):
+
+- `rec_000.npy` ... `rec_129.npy`: one recording each, `complex128`, shape
+  `(n_segments, 5, 256)`, C-order, so a segment slice is contiguous and memory-mappable.
+- `index.json`: cache and dataset version, source filename, size, md5 **and whether it was
+  verified**, creation time, licence line, and per recording: `recording_id`, raw label, ADR-002
+  group and classifier class, mixed-species flag, role, segment count, sha256 of the `.npy`,
+  per-segment range / time / paper-split / edge-flag vectors.
+- Total size **1.5 GB** (the same payload as the `.mat`, uncompressed and unpacked).
+
+**Verified against the source, not just self-consistent:** for recordings 0 (`D1`), 67
+(`pigeon`) and 129 (`CR`) the cached array is **bit-identical** to what `scipy.io.loadmat`
+returns for the same recording, including dtype (`complex128`) and segment count.
+
+**The `reshape(5, 256)` assumption is tested, not assumed** [A -> V]: under this layout the
+mean power across the five range cells peaks at the **centre** cell (index 2, 0-based) for
+target recordings, about 10 dB above the outer cells, which is what a target-centred dataset
+must look like; under the interleaved alternative the five cells are indistinguishable.
 
 ## Paper processing (for comparison, not a requirement) [P]
 - 150 of 256 azimuth samples (indices 54-203 per the record page [V]), about 2.3 deg.
@@ -87,7 +153,13 @@ To fill from the file: recordings per raw label, segments per raw label, segment
 - Pigeon and raven have very few samples; merged into "bird" (ADR-002).
 - The paper's split (column 5) may mix segments of one recording across train and test; not used until tested.
 - No target-free segments exist; the background-injection method is defined in ADR-002.
-- Memory: a 1.5 GB single file. Check peak RAM; load per row if needed.
+- Memory: measured, see "Access and memory" above. A full `loadmat` costs 13.3 s and 1,564 MB
+  peak; nothing downstream of `airews.data.kth` opens the `.mat` at all.
+- The cache is **not** in git (1.5 GB). Rebuild it with
+  `python -m airews.data.kth build --data-root data`; it hashes the source first and **raises**
+  on a mismatch with the pinned md5 rather than writing a cache from an unknown file
+  (`--no-md5` skips the check and then records `source_md5_verified: false` in the index).
+  `python -m airews.data.kth summary --data-root data` prints the counts above from the index.
 
 ## Corrections to the external summary of 2026-11-30
 An external research summary contained errors. The correct values are:
