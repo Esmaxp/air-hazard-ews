@@ -11,7 +11,7 @@
   ],
   "segments_per_recording_max": 150,
   "edge_flagged_excluded": true,
-  "note": "Dev recordings only; no test decision made from these numbers.",
+  "note": "Dev recordings only; no test decision made from these numbers. One of them (recording 3) later turned out to be a test recording - see test_split_check; its row must not be used as evidence.",
   "recordings": [
     {
       "recording_id": 0,
@@ -70,7 +70,9 @@
         "cadence_strength": 52.33898848266349,
         "modulation_depth": 0.7417818018294697,
         "modulation_hf_fraction": 0.4007613175101139
-      }
+      },
+      "test_split": false,
+      "use_as_evidence": true
     },
     {
       "recording_id": 1,
@@ -129,7 +131,9 @@
         "cadence_strength": 11.576288085676612,
         "modulation_depth": 1.31699186314023,
         "modulation_hf_fraction": 0.8656241559032163
-      }
+      },
+      "test_split": false,
+      "use_as_evidence": true
     },
     {
       "recording_id": 2,
@@ -188,7 +192,9 @@
         "cadence_strength": 76.93907908027401,
         "modulation_depth": 0.6552501777646059,
         "modulation_hf_fraction": 0.39548810678610347
-      }
+      },
+      "test_split": false,
+      "use_as_evidence": true
     },
     {
       "recording_id": 3,
@@ -247,7 +253,9 @@
         "cadence_strength": 10.092845385861839,
         "modulation_depth": 1.1905440375995804,
         "modulation_hf_fraction": 0.9308845803577613
-      }
+      },
+      "test_split": true,
+      "use_as_evidence": false
     },
     {
       "recording_id": 78,
@@ -306,7 +314,9 @@
         "cadence_strength": 23.820115976504407,
         "modulation_depth": 1.3108073762919974,
         "modulation_hf_fraction": 0.8558927448215145
-      }
+      },
+      "test_split": false,
+      "use_as_evidence": true
     },
     {
       "recording_id": 95,
@@ -365,7 +375,9 @@
         "cadence_strength": 56.85550644485079,
         "modulation_depth": 1.356927629724814,
         "modulation_hf_fraction": 0.7423825490360167
-      }
+      },
+      "test_split": false,
+      "use_as_evidence": true
     },
     {
       "recording_id": 99,
@@ -424,7 +436,19 @@
         "cadence_strength": 101.29272730778072,
         "modulation_depth": 1.2321406272036628,
         "modulation_hf_fraction": 0.7663050721724566
-      }
+      },
+      "test_split": false,
+      "use_as_evidence": true
     }
-  ]
+  ],
+  "test_split_check": {
+    "checked_against": "src/airews/data/manifests/kth_split_v1.json (T-6-11, frozen after this run)",
+    "checked_by": "lead, 2026-12-02",
+    "test_recordings_in_this_dev_set": [
+      3
+    ],
+    "finding": "recording 3 (D1) is in the frozen test split; it was read here because T-6-12 and T-6-11 ran in parallel and the split did not exist when the dev set was chosen (lead dispatch error)",
+    "exposure": "up to 150 strided non-edge segments through the chain, one aggregate row in this file and one 4-segment exploration plot; no parameter was fitted on it",
+    "handling": "the row is kept with use_as_evidence=false so the incident stays auditable; T-6-14 must report the test metric both over all 14 test recordings and over the 13 without recording 3"
+  }
 }
