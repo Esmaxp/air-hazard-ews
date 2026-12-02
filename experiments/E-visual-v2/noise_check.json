@@ -1,0 +1,56 @@
+{
+ "v1": {
+  "weights": "<repo>/models/visual_classifier_v1.pth",
+  "input_size_px": 96,
+  "kinds": {
+   "uniform_noise": {
+    "share": {
+     "background": 1.0
+    },
+    "mean_top_confidence": 0.8621,
+    "share_confident_target": 0.0
+   },
+   "flat_grey": {
+    "share": {
+     "background": 1.0
+    },
+    "mean_top_confidence": 0.2521,
+    "share_confident_target": 0.0
+   },
+   "bright_sky_gradient": {
+    "share": {
+     "background": 1.0
+    },
+    "mean_top_confidence": 0.855,
+    "share_confident_target": 0.0
+   }
+  }
+ },
+ "v2": {
+  "weights": "<repo>/models/visual_classifier.pth",
+  "input_size_px": 96,
+  "kinds": {
+   "uniform_noise": {
+    "share": {
+     "background": 1.0
+    },
+    "mean_top_confidence": 0.9163,
+    "share_confident_target": 0.0
+   },
+   "flat_grey": {
+    "share": {
+     "background": 1.0
+    },
+    "mean_top_confidence": 0.9398,
+    "share_confident_target": 0.0
+   },
+   "bright_sky_gradient": {
+    "share": {
+     "background": 1.0
+    },
+    "mean_top_confidence": 0.9217,
+    "share_confident_target": 0.0
+   }
+  }
+ }
+}

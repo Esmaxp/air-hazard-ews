@@ -3,7 +3,36 @@
 Task **T-6-21** (`classifier-ml`), 2026-12-02. Experiment ID **E-visual-v2**.
 Previous model: **E-visual-v1** (T-5-04, config hash `a71373159dc0`, git `89a7afc`).
 
-TBD-SUMMARY
+## Summary (one page)
+
+- **What was wrong.** `E-visual-v1` recovered **25.9%** of birds on the combined validation
+  split and **5.6%** on AOD-4; on real video it called birds *helicopter*. §1.3 and §3 show
+  the cause is the **training data**, not the recipe: Halmstad birds are 5-20 px dots on
+  uniform sky, so "large, structured, dark target" meant *helicopter* to v1.
+- **The ADR-005 §6 bar was not met by v1.** On the combined validation split the v1 CNN
+  (macro-F1 0.5413) is level with the handcrafted-feature baseline (0.5406). Under CLAUDE.md
+  rule 9, v1 on its own would have had to be dropped in favour of handcrafted features.
+- **What v2 changes.** Added AOD-4 crops (hundreds of cameras, backlit silhouettes) plus a
+  stronger recipe (strong augmentation, cosine LR, label smoothing, selection on val macro-F1).
+  Validation macro-F1 **0.5413 -> 0.9126**, bird recall **0.2593 -> 0.9232**. On the directly
+  comparable **Halmstad-only** subset macro-F1 rises 0.7719 -> 0.8943 (seed 7: 0.8701), so this
+  is not a trade of one domain for the other. **Caveat (§5.4):** Halmstad-only *bird recall*
+  is 0.7799 for seed 42 but 0.7137 for seed 7, against v1's 0.7009 - on that one subset the
+  gain is inside the seed spread, and only the AOD-4 and combined gains are robust.
+- **Stability.** Two full-data seeds, 42 and 7: macro-F1 **0.9126** and **0.9099**. The claimed
+  effect (+0.37) is about 100x the observed seed spread (0.0027). ROADMAP 10.2 asks for 5 seeds;
+  2 were run (§5.4 states the deviation and its cost).
+- **Controls pass.** Label shuffle at chance (balanced accuracy 0.2328 vs 0.2000); noise, grey
+  and sky-gradient inputs are classified `background` with 0.92-0.94 confidence; no source group
+  appears in two splits; all three AOD-4 contamination guards stayed on in every run.
+- **What is still broken, and it is not the model.** On the three dev clips the bird failure is
+  fixed (bird share 2.6% -> 32.9%), the drone clip is unchanged (2.1% -> 2.5%) and the passenger
+  clip **regresses**: v2 maps thin dark structures on bright sky (power lines) to `bird`.
+  40-76% of what the motion detector boxes on real video is foliage, rooflines, cables and
+  empty cloud, i.e. clutter the `background` class was never trained on. The fix is hard
+  negatives mined from real video, which is data work (see the handoff), not a recipe change.
+- **Verdict (§8).** Ship v2, keep v1 as the rollback artefact. Validation numbers only; no test
+  split of any dataset was touched and no field performance is claimed.
 
 ## 0. What this report is and is not
 
@@ -235,8 +264,8 @@ Reading it:
 | cell | not run because |
 |---|---|
 | A5 no class balancing at all | CPU budget; A4 already shows the balance knob is worth ~0.001, so the third variant was the least informative cell. |
-| A6 input 128 px instead of 96 px | TBD-A6 |
-| A7 `resnet18` instead of `mobilenet_v2` | TBD-A7 |
+| A6 input 128 px instead of 96 px | Not run. Budget plus a demo constraint: 128 px costs about 1.8x the compute per crop at both train and inference time, and §5.3 shows the classifier already spends ~20 ms per crop on this machine, which is why ADR-007 §5 runs the appearance detector only every third frame. Since the 96 px model clears the kill criterion by +0.37 macro-F1, a cell that could only buy a little more accuracy for more latency was not the best use of the remaining CPU. It is the **first thing to try** if bird recall ever has to go higher (the crop cache is already 128 px, so no re-caching is needed). |
+| A7 `resnet18` instead of `mobilenet_v2` | Not run, and it would not have changed the shipped model: `resnet18` has about 5x the parameters of `mobilenet_v2` (11.7 M vs 2.2 M) and costs several times its CPU latency per crop, which the ADR-007 §5 per-frame budget does not have. A win on validation would therefore not have been shippable in the live demo. |
 | A8 AOD-4 only (+ Halmstad background) | CPU budget; A1/A0 already bracket the data question from the other side. |
 | a deliberately contaminated run (`families=ALL_FAMILIES`) | Would cost a full run and could not enter any headline figure; the guards are instead asserted by unit tests (§1.1). |
 
@@ -308,11 +337,72 @@ macro average would divide by a class with zero support; the 5-class figures are
 Measured on an otherwise idle machine, batch size 1, 10 warm-up + 50 timed forwards, the same
 way for both models (`visual_trainer.measure_cpu_latency`):
 
-TBD-LATENCY
+`experiments/E-visual-v2/cpu_latency.json`, 20 warm-up + 200 timed single-crop forwards per
+model, then 10 timed batches of 32, `torch.set_num_threads(4)`:
+
+| | v1 (`E-visual-v1`) | v2 (`E-visual-v2`) |
+|---|---|---|
+| backbone / input | mobilenet_v2 / 96 px | mobilenet_v2 / 96 px |
+| parameters | 2,230,277 | 2,230,277 |
+| batch 1, median | 23.6 ms | 20.7 ms |
+| batch 1, p10 - p90 | 17.7 - 51.8 ms | 16.0 - 45.4 ms |
+| batch 32, median per crop | 11.0 ms | 10.1 ms |
+
+**The two models have the same architecture, the same input size and the same parameter count,
+so their inference cost is identical by construction.** The differences above are measurement
+noise, and the p10-p90 spread (a factor of three) shows how much: these runs were taken on a
+laptop that was not quiescent, so **no latency number in this report should be read to better
+than "about 20 ms per crop at batch 1, about 10 ms per crop at batch 32"**. The earlier
+single-number measurements quoted in §3 (11.02 ms) and in the final run's metrics JSON
+(17.24 ms) sit inside that same band and are not evidence of a change.
+
+What this means for the demo: the per-crop cost is unchanged by this task, so no ADR-007 §5
+budget decision has to be revisited. At ~20 ms per crop and up to ~10 detections per frame the
+classifier can cost ~0.2 s of a frame's budget at batch 1, which is why the appearance detector
+runs every third frame; batching the crops of one frame (~10 ms per crop) is the obvious
+further saving if it is ever needed.
 
 ### 5.4 Seeds
 
-TBD-SEEDS
+Two full-data runs of the chosen recipe, identical in **every** config field except `seed`
+(verified by diffing the two stored configs: `seed` is the only key that differs).
+`experiments/E-visual-v2/final/`:
+
+| | seed 42 (`e182343cd785`, shipped) | seed 7 (`0783bf08372b`) |
+|---|---|---|
+| macro-F1 | **0.9126** | 0.9099 |
+| balanced accuracy | 0.9123 | 0.9121 |
+| accuracy | 0.9138 | 0.9109 |
+| bird recall (combined) | 0.9232 | 0.8976 |
+| helicopter precision | 0.9514 | 0.9313 |
+| best epoch | 5 of 6 | 4 of 6 |
+| training time | 6,969 s | 5,047 s |
+| Halmstad-only macro-F1 | 0.8943 | 0.8701 |
+| Halmstad-only **bird recall** | 0.7799 | **0.7137** |
+| AOD-4-only bird recall | 0.9892 | 0.9823 |
+
+Mean macro-F1 **0.9113**, spread **0.0027** over two seeds.
+
+What that spread licenses, and what it does not:
+
+- The headline claim is safe. v2 beats v1 by **+0.3713** macro-F1 and the handcrafted baseline
+  by **+0.372**, which is about 100x the seed-to-seed spread. No plausible seed draw changes
+  the ADR-005 §6 verdict.
+- **The Halmstad-only bird-recall claim is not safe.** v1 scores 0.7009 there; the two v2 seeds
+  score 0.7799 and 0.7137. On that single 468-crop subset the improvement is **within seed
+  noise** and must not be quoted as a measured gain. The robust statement is the weaker one:
+  v2 does not lose Halmstad accuracy (macro-F1 0.8943 / 0.8701 vs 0.7719) while gaining an
+  order of magnitude on AOD-4 birds (0.989 / 0.982 vs 0.056).
+- **The shipped checkpoint is seed 42, and that was fixed before seed 7 ran** (seed 42 finished
+  13:34, seed 7 at 15:00; `models/visual_classifier.pth` has carried seed 42 since 13:37). The
+  better seed was not selected after the fact. Seed 7's weights were kept only in the run
+  directory and are not installed.
+
+**Deviation from ROADMAP 10.2, stated rather than hidden:** the roadmap asks for **at least 5
+seeds** per learned config; **2** were run. Each full-data run costs 1.4-1.9 h on 4 CPU threads
+and the KTH branch (Step 1K, SC3, never-drop) needs the same cores on 12-02/12-03. Three more
+seeds (~5 h) would be an overnight job; until they are run, every v2 number in this report is
+"2 seeds", and the figure to quote for macro-F1 is **0.911 +- 0.003 (n=2)**, not 0.9126.
 
 ## 6. Dev-clip check (qualitative -- NOT an accuracy claim)
 
@@ -389,4 +479,45 @@ The noise controls are in `noise_check.json`; mean top-class confidence for v2 i
 i.e. it is *confidently* background, which is the desired behaviour for the ADR-005 §3
 rejection role.
 
-TBD-VERDICT
+## 8. Verdict
+
+**Ship v2.** `models/visual_classifier.pth` = `E-visual-v2`, config hash `e182343cd785`, seed 42,
+best epoch 5. `models/visual_classifier_v1.pth` is kept unchanged as the rollback artefact, and
+`E-visual-v1` still reproduces (`visual_trainer.py` took lint fixes only).
+
+| question the task was dispatched with | answer |
+|---|---|
+| Does the retrained model beat v1? | Yes, on validation: macro-F1 0.5413 -> 0.9126 (2 seeds: 0.911 +- 0.003). |
+| Does it beat the classical baseline (ADR-005 §6, CLAUDE.md rule 9)? | Yes, +0.372 macro-F1 over handcrafted features + SVM. **v1 did not** (0.5413 vs 0.5406), so without this task the kill criterion would have fired on the CNN. |
+| Did the kill criterion fire? | No, for v2. It is recorded as **fired for v1** on the combined split. |
+| Bird recall next to v1's 0.705 (Halmstad val) | 0.7799 (seed 42) / 0.7137 (seed 7) vs 0.7009. Inside seed noise - see §5.4; do not quote it as a gain. |
+| Is the reported video bird failure fixed? | On the bird dev clip yes (bird share 2.6% -> 32.9%, helicopter 17.8% -> 6.0%). On the passenger clip v2 is **worse** (31% of crops called `bird`, §6.2). |
+| Latency cost of the change | None. Same architecture, same parameter count, ~20 ms per crop at batch 1 either way (§5.3). |
+
+**What is NOT claimed.** No test split of any dataset was touched, so no test number exists for
+either model. The dev-clip section is a distribution check on unlabelled clips, not an accuracy.
+Nothing here is evidence of field performance (CLAUDE.md, "simulation-validated method").
+
+**The one open defect, and it is a data defect.** Between 40% and 76% of what the motion
+detector boxes on real video is clutter the `background` class never saw: wind-moving foliage,
+rooflines, power lines, empty cloud. v2 traded v1's "everything is a helicopter" bias for
+"thin dark structure on bright sky is a bird". Training-recipe changes cannot fix this; hard
+negatives mined from real video clutter can. That is a data task, sized in the handoff.
+
+### 8.1 Provenance of this report
+
+Sections 0-7 were written by `classifier-ml` during the task. The task was interrupted by an
+account usage limit on 2026-12-02 with six placeholders open (summary, A6, A7, latency,
+seeds, verdict) and the seed-7 run still training. The lead finished the report on 2026-12-02 15:00-15:30: §4.3's A6/A7 rows (decisions,
+not measurements), §5.3 (re-measured, `cpu_latency.json`), §5.4 (seed 7 completed at 15:00,
+`final/final_seed7.json`), this section and the summary. Two of the agent's claims were
+re-verified independently before the merge: the §1.3 bird-audit statistics were regenerated from
+the crop cache and reproduce exactly (`audit_bird_train.json`), and the dev-clip check is
+restricted to the three dev clips by `ALLOWED_CLIP_IDS` and touched no other clip
+(`devclip_check.json`). No weights and no dataset content are committed.
+
+All JSON evidence cited above now lives in `experiments/E-visual-v2/` (machine paths redacted);
+the 1.8 GB crop cache and the montage images were left out on purpose - the cache is
+reproducible from `(seed=42, halmstad_frame_step=10, cache side 128 px)` and the montages
+contain third-party dataset imagery whose redistribution rights are an open owner decision
+(`docs/data_cards/aod4.md`).

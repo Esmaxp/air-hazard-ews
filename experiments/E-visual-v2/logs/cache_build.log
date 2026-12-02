@@ -1,0 +1,24 @@
+00:31:39 INFO visual_v2: split audit ok: {'halmstad_entries': 289, 'aod4_groups': 680, 'aod4_groups_in_guarded_families': 185, 'total_keys': 969}
+00:32:00 INFO airews.classify.visual_data_v2: train: cached 2000 crops
+00:32:20 INFO airews.classify.visual_data_v2: train: cached 4000 crops
+00:32:38 INFO airews.classify.visual_data_v2: train: cached 6000 crops
+00:32:59 INFO airews.classify.visual_data_v2: train: cached 8000 crops
+00:33:20 INFO airews.classify.visual_data_v2: train: cached 10000 crops
+00:33:41 INFO airews.classify.visual_data_v2: train: cached 12000 crops
+00:34:23 INFO airews.classify.visual_data_v2: train: cached 14000 crops
+00:34:46 INFO airews.classify.visual_data_v2: train: cached 16000 crops
+00:35:00 INFO airews.classify.visual_data_v2: train: cached 18000 crops
+00:35:10 INFO airews.classify.visual_data_v2: train: cached 20000 crops
+00:35:28 INFO airews.classify.visual_data_v2: train: cached 22000 crops
+00:35:46 INFO airews.classify.visual_data_v2: train: cached 24000 crops
+00:36:08 INFO airews.classify.visual_data_v2: train: cached 26000 crops
+00:36:24 INFO airews.classify.visual_data_v2: train: cached 28000 crops
+00:36:41 INFO airews.classify.visual_data_v2: train: cached 30000 crops
+00:36:54 INFO airews.classify.visual_data_v2: train: cached 31450 crops -> <work>\cache\train_crops_128.bin
+00:36:54 INFO visual_v2: train: n=31450 (315 s)
+00:37:10 INFO airews.classify.visual_data_v2: val: cached 2000 crops
+00:37:32 INFO airews.classify.visual_data_v2: val: cached 4000 crops
+00:37:51 INFO airews.classify.visual_data_v2: val: cached 6000 crops
+00:37:56 INFO airews.classify.visual_data_v2: val: cached 7444 crops -> <work>\cache\val_crops_128.bin
+00:37:56 INFO visual_v2: val: n=7444 (62 s)
+00:37:56 INFO visual_v2: wrote <work>\results\cache_summary.json

@@ -1,0 +1,59 @@
+=== starting A3_silhouette_both at 10:34:27
+10:34:27 INFO visual_v2: === A3_silhouette_both (hash cdbb44c9b28c) {'aug': 'strong_silhouette'}
+10:35:28 INFO airews.classify.visual_trainer_v2: A3_silhouette_both epoch 01: train=1.3911 val=1.2137 macroF1=0.5502 bird_rec=0.6177
+10:37:22 INFO airews.classify.visual_trainer_v2: A3_silhouette_both epoch 02: train=0.8807 val=0.6842 macroF1=0.7998 bird_rec=0.8347
+10:39:31 INFO airews.classify.visual_trainer_v2: A3_silhouette_both epoch 03: train=0.6911 val=0.6967 macroF1=0.8053 bird_rec=0.8932
+10:41:28 INFO airews.classify.visual_trainer_v2: A3_silhouette_both epoch 04: train=0.6090 val=0.5964 macroF1=0.8376 bird_rec=0.9065
+10:43:19 INFO airews.classify.visual_trainer_v2: A3_silhouette_both epoch 05: train=0.5808 val=0.5743 macroF1=0.8417 bird_rec=0.8948
+10:43:35 INFO visual_v2: A3_silhouette_both -> {'run_id': 'A3_silhouette_both', 'config_hash': 'cdbb44c9b28c', 'macro_f1': 0.8417, 'balanced_accuracy': 0.8411, 'accuracy': 0.8424, 'bird_recall': 0.8948, 'bird_f1': 0.8809, 'helicopter_precision': 0.8344, 'best_epoch': 5, 'train_seconds': 528.8, 'cpu_latency_ms': 9.24}
+10:43:35 INFO visual_v2: wrote <work>\results\ablation_summary.json
+=== finished A3_silhouette_both rc=0 at 10:43:35
+=== starting A0_v1recipe_both at 10:43:35
+10:43:36 INFO visual_v2: === A0_v1recipe_both (hash 866aa5fdbfa9) {'aug': 'v1', 'schedule': 'v1_step', 'select_on': 'val_loss', 'label_smoothing': 0.0, 'lr': 0.0001}
+10:44:26 INFO airews.classify.visual_trainer_v2: A0_v1recipe_both epoch 01: train=1.4710 val=1.3988 macroF1=0.4629 bird_rec=0.5242
+10:46:21 INFO airews.classify.visual_trainer_v2: A0_v1recipe_both epoch 02: train=1.2445 val=1.2432 macroF1=0.5602 bird_rec=0.6745
+10:48:18 INFO airews.classify.visual_trainer_v2: A0_v1recipe_both epoch 03: train=1.0917 val=1.1021 macroF1=0.5986 bird_rec=0.7579
+10:50:16 INFO airews.classify.visual_trainer_v2: A0_v1recipe_both epoch 04: train=0.9574 val=0.9900 macroF1=0.6289 bird_rec=0.7496
+10:52:15 INFO airews.classify.visual_trainer_v2: A0_v1recipe_both epoch 05: train=0.8398 val=0.9005 macroF1=0.6720 bird_rec=0.8381
+10:52:32 INFO visual_v2: A0_v1recipe_both -> {'run_id': 'A0_v1recipe_both', 'config_hash': '866aa5fdbfa9', 'macro_f1': 0.672, 'balanced_accuracy': 0.6763, 'accuracy': 0.6736, 'bird_recall': 0.8381, 'bird_f1': 0.7612, 'helicopter_precision': 0.6068, 'best_epoch': 5, 'train_seconds': 516.3, 'cpu_latency_ms': 11.67}
+10:52:32 INFO visual_v2: wrote <work>\results\ablation_summary.json
+=== finished A0_v1recipe_both rc=0 at 10:52:33
+=== starting A1_v1recipe_halmstad at 10:52:33
+10:52:33 INFO visual_v2: === A1_v1recipe_halmstad (hash e87f051d0bb4) {'aug': 'v1', 'schedule': 'v1_step', 'select_on': 'val_loss', 'label_smoothing': 0.0, 'lr': 0.0001, 'sources': 'halmstad'}
+10:53:33 INFO airews.classify.visual_trainer_v2: A1_v1recipe_halmstad epoch 01: train=1.5070 val=1.5198 macroF1=0.3246 bird_rec=0.2020
+10:55:41 INFO airews.classify.visual_trainer_v2: A1_v1recipe_halmstad epoch 02: train=1.3326 val=1.4627 macroF1=0.3716 bird_rec=0.1803
+10:58:09 INFO airews.classify.visual_trainer_v2: A1_v1recipe_halmstad epoch 03: train=1.2125 val=1.4082 macroF1=0.4088 bird_rec=0.2003
+11:00:32 INFO airews.classify.visual_trainer_v2: A1_v1recipe_halmstad epoch 04: train=1.0822 val=1.3829 macroF1=0.4396 bird_rec=0.2020
+11:02:33 INFO airews.classify.visual_trainer_v2: A1_v1recipe_halmstad epoch 05: train=1.0060 val=1.3566 macroF1=0.4622 bird_rec=0.2204
+11:02:52 INFO visual_v2: A1_v1recipe_halmstad -> {'run_id': 'A1_v1recipe_halmstad', 'config_hash': 'e87f051d0bb4', 'macro_f1': 0.4622, 'balanced_accuracy': 0.4919, 'accuracy': 0.499, 'bird_recall': 0.2204, 'bird_f1': 0.3255, 'helicopter_precision': 0.386, 'best_epoch': 5, 'train_seconds': 596.5, 'cpu_latency_ms': 9.2}
+11:02:52 INFO visual_v2: wrote <work>\results\ablation_summary.json
+=== finished A1_v1recipe_halmstad rc=0 at 11:02:52
+=== starting A2_strongaug_both at 11:02:53
+11:02:53 INFO visual_v2: === A2_strongaug_both (hash 3941ac550a3f) {'aug': 'strong'}
+11:03:53 INFO airews.classify.visual_trainer_v2: A2_strongaug_both epoch 01: train=1.3382 val=1.1794 macroF1=0.5731 bird_rec=0.6260
+11:06:03 INFO airews.classify.visual_trainer_v2: A2_strongaug_both epoch 02: train=0.7777 val=0.7057 macroF1=0.7846 bird_rec=0.8881
+11:08:17 INFO airews.classify.visual_trainer_v2: A2_strongaug_both epoch 03: train=0.5924 val=0.5538 macroF1=0.8532 bird_rec=0.8998
+11:10:44 INFO airews.classify.visual_trainer_v2: A2_strongaug_both epoch 04: train=0.5280 val=0.5505 macroF1=0.8644 bird_rec=0.8948
+11:13:20 INFO airews.classify.visual_trainer_v2: A2_strongaug_both epoch 05: train=0.5014 val=0.5419 macroF1=0.8633 bird_rec=0.8915
+11:13:39 INFO visual_v2: A2_strongaug_both -> {'run_id': 'A2_strongaug_both', 'config_hash': '3941ac550a3f', 'macro_f1': 0.8644, 'balanced_accuracy': 0.8634, 'accuracy': 0.8664, 'bird_recall': 0.8948, 'bird_f1': 0.8751, 'helicopter_precision': 0.8462, 'best_epoch': 4, 'train_seconds': 623.5, 'cpu_latency_ms': 10.76}
+11:13:39 INFO visual_v2: wrote <work>\results\ablation_summary.json
+=== finished A2_strongaug_both rc=0 at 11:13:40
+=== starting A4_silhouette_sampler at 11:13:40
+11:13:40 INFO visual_v2: === A4_silhouette_sampler (hash b1a6ec8349da) {'aug': 'strong_silhouette', 'balance': 'sampler'}
+11:14:45 INFO airews.classify.visual_trainer_v2: A4_silhouette_sampler epoch 01: train=1.3844 val=1.2204 macroF1=0.5319 bird_rec=0.6511
+11:16:46 INFO airews.classify.visual_trainer_v2: A4_silhouette_sampler epoch 02: train=0.8631 val=0.6479 macroF1=0.8202 bird_rec=0.9115
+11:18:54 INFO airews.classify.visual_trainer_v2: A4_silhouette_sampler epoch 03: train=0.6848 val=0.5905 macroF1=0.8405 bird_rec=0.8948
+11:21:02 INFO airews.classify.visual_trainer_v2: A4_silhouette_sampler epoch 04: train=0.6132 val=0.6338 macroF1=0.8197 bird_rec=0.8915
+11:23:19 INFO airews.classify.visual_trainer_v2: A4_silhouette_sampler epoch 05: train=0.5716 val=0.6163 macroF1=0.8395 bird_rec=0.9282
+11:23:37 INFO visual_v2: A4_silhouette_sampler -> {'run_id': 'A4_silhouette_sampler', 'config_hash': 'b1a6ec8349da', 'macro_f1': 0.8405, 'balanced_accuracy': 0.8411, 'accuracy': 0.8421, 'bird_recall': 0.8948, 'bird_f1': 0.8666, 'helicopter_precision': 0.7846, 'best_epoch': 3, 'train_seconds': 575.9, 'cpu_latency_ms': 12.1}
+11:23:37 INFO visual_v2: wrote <work>\results\ablation_summary.json
+=== finished A4_silhouette_sampler rc=0 at 11:23:37
+=== starting A9_label_shuffle_control at 11:23:37
+11:23:38 INFO visual_v2: === A9_label_shuffle_control (hash 055dea84602e) {'aug': 'strong_silhouette', 'shuffle_labels': True, 'epochs': 4, 'patience': 4}
+11:24:50 INFO airews.classify.visual_trainer_v2: A9_label_shuffle_control epoch 01: train=1.6459 val=1.6478 macroF1=0.1923 bird_rec=0.2688
+11:27:23 INFO airews.classify.visual_trainer_v2: A9_label_shuffle_control epoch 02: train=1.6379 val=1.6327 macroF1=0.2267 bird_rec=0.1586
+11:29:28 INFO airews.classify.visual_trainer_v2: A9_label_shuffle_control epoch 03: train=1.6198 val=1.6181 macroF1=0.1889 bird_rec=0.1336
+11:32:55 INFO airews.classify.visual_trainer_v2: A9_label_shuffle_control epoch 04: train=1.6181 val=1.6065 macroF1=0.2258 bird_rec=0.2070
+11:33:24 INFO visual_v2: A9_label_shuffle_control -> {'run_id': 'A9_label_shuffle_control', 'config_hash': '055dea84602e', 'macro_f1': 0.2267, 'balanced_accuracy': 0.2328, 'accuracy': 0.2249, 'bird_recall': 0.1586, 'bird_f1': 0.1772, 'helicopter_precision': 0.0873, 'best_epoch': 2, 'train_seconds': 553.5, 'cpu_latency_ms': 19.91}
+11:33:24 INFO visual_v2: wrote <work>\results\ablation_summary.json
+=== finished A9_label_shuffle_control rc=0 at 11:33:25

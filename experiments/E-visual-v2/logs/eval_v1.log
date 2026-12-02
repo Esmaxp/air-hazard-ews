@@ -1,0 +1,2 @@
+00:45:41 INFO visual_v2: wrote <work>\results\eval_visual_classifier_v1_val.json
+00:45:41 INFO visual_v2: <repo>/models/visual_classifier_v1.pth on val: macro-F1 0.5417 bird recall 0.2593

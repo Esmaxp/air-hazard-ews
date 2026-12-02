@@ -1,0 +1,275 @@
+{
+ "weights_path": "<repo>/models/visual_classifier_v1.pth",
+ "meta": {
+  "class_names": [
+   "airplane",
+   "background",
+   "bird",
+   "drone",
+   "helicopter"
+  ],
+  "backbone": "mobilenet_v2",
+  "input_size_px": 96,
+  "experiment_id": "E-visual-v1",
+  "config_hash": "a71373159dc0",
+  "git_commit": "89a7afc",
+  "best_epoch": 9,
+  "run_id": null
+ },
+ "input_size_px": 96,
+ "cpu_latency_ms": 11.02,
+ "val_metrics": {
+  "accuracy": 0.574,
+  "balanced_accuracy": 0.5656,
+  "macro_precision": 0.5853,
+  "macro_recall": 0.5656,
+  "macro_f1": 0.5413,
+  "per_class": {
+   "airplane": {
+    "precision": 0.4946,
+    "recall": 0.5294,
+    "f1": 0.5114,
+    "support": 1649
+   },
+   "background": {
+    "precision": 0.6474,
+    "recall": 0.9849,
+    "f1": 0.7812,
+    "support": 1521
+   },
+   "bird": {
+    "precision": 0.7461,
+    "recall": 0.2593,
+    "f1": 0.3848,
+    "support": 1485
+   },
+   "drone": {
+    "precision": 0.4812,
+    "recall": 0.355,
+    "f1": 0.4086,
+    "support": 1259
+   },
+   "helicopter": {
+    "precision": 0.5573,
+    "recall": 0.6993,
+    "f1": 0.6203,
+    "support": 1530
+   }
+  },
+  "confusion_matrix": [
+   [
+    873,
+    40,
+    55,
+    98,
+    583
+   ],
+   [
+    5,
+    1498,
+    2,
+    15,
+    1
+   ],
+   [
+    476,
+    143,
+    385,
+    269,
+    212
+   ],
+   [
+    301,
+    409,
+    48,
+    447,
+    54
+   ],
+   [
+    110,
+    224,
+    26,
+    100,
+    1070
+   ]
+  ],
+  "confusion_labels": [
+   "airplane",
+   "background",
+   "bird",
+   "drone",
+   "helicopter"
+  ],
+  "n_total": 7444
+ },
+ "val_metrics_by_source": {
+  "halmstad": {
+   "accuracy": 0.8463,
+   "balanced_accuracy": 0.7602,
+   "macro_precision": 0.7962,
+   "macro_recall": 0.7602,
+   "macro_f1": 0.7719,
+   "per_class": {
+    "airplane": {
+     "precision": 0.6856,
+     "recall": 0.6426,
+     "f1": 0.6634,
+     "support": 319
+    },
+    "background": {
+     "precision": 0.9868,
+     "recall": 0.9849,
+     "f1": 0.9859,
+     "support": 1521
+    },
+    "bird": {
+     "precision": 0.7273,
+     "recall": 0.7009,
+     "f1": 0.7138,
+     "support": 468
+    },
+    "drone": {
+     "precision": 0.6522,
+     "recall": 0.8093,
+     "f1": 0.7223,
+     "support": 540
+    },
+    "helicopter": {
+     "precision": 0.9289,
+     "recall": 0.6635,
+     "f1": 0.7741,
+     "support": 315
+    }
+   },
+   "confusion_matrix": [
+    [
+     205,
+     2,
+     47,
+     63,
+     2
+    ],
+    [
+     5,
+     1498,
+     2,
+     15,
+     1
+    ],
+    [
+     9,
+     6,
+     328,
+     113,
+     12
+    ],
+    [
+     52,
+     2,
+     48,
+     437,
+     1
+    ],
+    [
+     28,
+     10,
+     26,
+     42,
+     209
+    ]
+   ],
+   "confusion_labels": [
+    "airplane",
+    "background",
+    "bird",
+    "drone",
+    "helicopter"
+   ],
+   "n_total": 3163
+  },
+  "aod4": {
+   "accuracy": 0.3728,
+   "balanced_accuracy": 0.2562,
+   "macro_precision": 0.3758,
+   "macro_recall": 0.2562,
+   "macro_f1": 0.2391,
+   "per_class": {
+    "airplane": {
+     "precision": 0.4557,
+     "recall": 0.5023,
+     "f1": 0.4778,
+     "support": 1330
+    },
+    "background": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "bird": {
+     "precision": 0.8769,
+     "recall": 0.056,
+     "f1": 0.1054,
+     "support": 1017
+    },
+    "drone": {
+     "precision": 0.0386,
+     "recall": 0.0139,
+     "f1": 0.0204,
+     "support": 719
+    },
+    "helicopter": {
+     "precision": 0.508,
+     "recall": 0.7086,
+     "f1": 0.5918,
+     "support": 1215
+    }
+   },
+   "confusion_matrix": [
+    [
+     668,
+     38,
+     8,
+     35,
+     581
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     467,
+     137,
+     57,
+     156,
+     200
+    ],
+    [
+     249,
+     407,
+     0,
+     10,
+     53
+    ],
+    [
+     82,
+     214,
+     0,
+     58,
+     861
+    ]
+   ],
+   "confusion_labels": [
+    "airplane",
+    "background",
+    "bird",
+    "drone",
+    "helicopter"
+   ],
+   "n_total": 4281
+  }
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "aod4": {
+  "n_total": 5677,
+  "n_shown": 60,
+  "montage": "<work2>\\results\\audit_bird_aod4_train.png",
+  "mean_luminance": 158.2,
+  "median_luminance": 160.0,
+  "frac_crops_mean_lum_gt_170": 0.483,
+  "mean_lum_std_within_crop": 31.9,
+  "groups": 298
+ },
+ "halmstad": {
+  "n_total": 1309,
+  "n_shown": 60,
+  "montage": "<work2>\\results\\audit_bird_halmstad_train.png",
+  "mean_luminance": 141.4,
+  "median_luminance": 143.0,
+  "frac_crops_mean_lum_gt_170": 0.0,
+  "mean_lum_std_within_crop": 5.0,
+  "groups": 35
+ }
+}

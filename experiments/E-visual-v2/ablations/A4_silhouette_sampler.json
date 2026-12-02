@@ -1,0 +1,215 @@
+{
+ "summary": {
+  "run_id": "A4_silhouette_sampler",
+  "config_hash": "b1a6ec8349da",
+  "macro_f1": 0.8405,
+  "balanced_accuracy": 0.8411,
+  "accuracy": 0.8421,
+  "bird_recall": 0.8948,
+  "bird_f1": 0.8666,
+  "helicopter_precision": 0.7846,
+  "best_epoch": 3,
+  "train_seconds": 575.9,
+  "cpu_latency_ms": 12.1
+ },
+ "overrides": {
+  "aug": "strong_silhouette",
+  "balance": "sampler"
+ },
+ "config": {
+  "seed": 42,
+  "backbone": "mobilenet_v2",
+  "input_size_px": 96,
+  "batch_size": 32,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "epochs": 5,
+  "patience": 6,
+  "freeze_backbone_epochs": 1,
+  "label_smoothing": 0.05,
+  "aug": "strong_silhouette",
+  "balance": "sampler",
+  "schedule": "cosine",
+  "select_on": "val_macro_f1",
+  "sources": "both",
+  "train_subsample": 5000,
+  "shuffle_labels": false,
+  "class_weight_cap": 10.0,
+  "halmstad_frame_step": 10,
+  "cache_side_px": 128,
+  "device": "cpu",
+  "num_workers": 0
+ },
+ "result": {
+  "run_id": "A4_silhouette_sampler",
+  "experiment_id": "E-visual-v2",
+  "config": {
+   "seed": 42,
+   "backbone": "mobilenet_v2",
+   "input_size_px": 96,
+   "batch_size": 32,
+   "lr": 0.0003,
+   "weight_decay": 0.0001,
+   "epochs": 5,
+   "patience": 6,
+   "freeze_backbone_epochs": 1,
+   "label_smoothing": 0.05,
+   "aug": "strong_silhouette",
+   "balance": "sampler",
+   "schedule": "cosine",
+   "select_on": "val_macro_f1",
+   "sources": "both",
+   "train_subsample": 5000,
+   "shuffle_labels": false,
+   "class_weight_cap": 10.0,
+   "halmstad_frame_step": 10,
+   "cache_side_px": 128,
+   "device": "cpu",
+   "num_workers": 0
+  },
+  "config_hash": "b1a6ec8349da",
+  "git_commit": "5454ceb",
+  "best_epoch": 3,
+  "epochs_run": 5,
+  "train_losses": [
+   1.3844,
+   0.8631,
+   0.6848,
+   0.6132,
+   0.5716
+  ],
+  "val_losses": [
+   1.2204,
+   0.6479,
+   0.5905,
+   0.6338,
+   0.6163
+  ],
+  "val_macro_f1_per_epoch": [
+   0.5319,
+   0.8202,
+   0.8405,
+   0.8197,
+   0.8395
+  ],
+  "val_metrics": {
+   "accuracy": 0.8421,
+   "balanced_accuracy": 0.8411,
+   "macro_precision": 0.8426,
+   "macro_recall": 0.8411,
+   "macro_f1": 0.8405,
+   "per_class": {
+    "airplane": {
+     "precision": 0.7796,
+     "recall": 0.7128,
+     "f1": 0.7447,
+     "support": 665
+    },
+    "background": {
+     "precision": 0.9852,
+     "recall": 0.9804,
+     "f1": 0.9828,
+     "support": 613
+    },
+    "bird": {
+     "precision": 0.8401,
+     "recall": 0.8948,
+     "f1": 0.8666,
+     "support": 599
+    },
+    "drone": {
+     "precision": 0.8235,
+     "recall": 0.7441,
+     "f1": 0.7818,
+     "support": 508
+    },
+    "helicopter": {
+     "precision": 0.7846,
+     "recall": 0.8736,
+     "f1": 0.8267,
+     "support": 617
+    }
+   },
+   "confusion_matrix": [
+    [
+     474,
+     1,
+     66,
+     41,
+     83
+    ],
+    [
+     1,
+     601,
+     2,
+     8,
+     1
+    ],
+    [
+     8,
+     0,
+     536,
+     17,
+     38
+    ],
+    [
+     85,
+     1,
+     18,
+     378,
+     26
+    ],
+    [
+     40,
+     7,
+     16,
+     15,
+     539
+    ]
+   ],
+   "confusion_labels": [
+    "airplane",
+    "background",
+    "bird",
+    "drone",
+    "helicopter"
+   ],
+   "n_total": 3002
+  },
+  "val_metrics_by_source": {},
+  "train_counts": {
+   "airplane": 932,
+   "background": 1000,
+   "bird": 1111,
+   "drone": 1164,
+   "helicopter": 794
+  },
+  "train_counts_by_source": {
+   "halmstad": {
+    "airplane": 198,
+    "background": 1000,
+    "bird": 208,
+    "drone": 415,
+    "helicopter": 215
+   },
+   "aod4": {
+    "airplane": 734,
+    "bird": 903,
+    "drone": 749,
+    "helicopter": 579
+   }
+  },
+  "val_counts": {
+   "airplane": 665,
+   "background": 613,
+   "bird": 599,
+   "drone": 508,
+   "helicopter": 617
+  },
+  "cpu_latency_ms": 12.1,
+  "train_seconds": 575.857751100004,
+  "n_train": 5001,
+  "n_val": 3002
+ },
+ "val_subsample": 3000
+}
