@@ -9,7 +9,7 @@
 | Date | 2026-12-02 |
 | Split | `src/airews/data/manifests/kth_split_v1.json`, frozen by T-6-11, seed 20261202 |
 | Data | KTH 77 GHz FMCW v1.0, md5 `5d4f212f27811a0b86049701894e1d46`, CC BY 4.0 (Karlsson, Jansson, Hämäläinen, RadarConf 2022) |
-| Evidence | `experiments/E4-kth-baseline-v1/{selection,final,controls,snr_sweep,pure_noise_control,addenda}.json` |
+| Evidence | `experiments/E4-kth-baseline-v1/{selection,final,controls,snr_sweep,pure_noise_control,addenda,leakage_audit,segment_overlap_audit,overlap_impact,shuffle_null_distribution}.json`; the gated stretch in `experiments/E4-kth-cnn-v1/` (Section 12) |
 | Scope | ADR-006 Section 4a: the handcrafted-feature baseline is the deliverable; the CNN is a gated stretch |
 | Test recordings | **untouched.** Ids 3, 5, 13, 30, 39, 40, 74, 75, 79, 82, 83, 86, 92, 107 were never read by this task |
 
@@ -36,7 +36,11 @@ for, all in Section 11: the classifier calls **91% of target-free noise a
 drone** at mean confidence 0.83, **KTH recordings 88 and 98 are bit-identical
 under two different species labels**, and six validation segments are
 bit-identical to six train segments (worth 0.0006 of macro-F1). The CNN gate
-(ADR-006 Section 4a) is addressed in Section 12.
+(ADR-006 Section 4a) opened and two arms ran (Section 12): the second **beats**
+the baseline on clean validation data (0.9771 +- 0.0012 vs 0.9343) but loses at
+every injected-noise level with its calibration collapsing to ECE 0.77, so the
+kill criterion - which is worded "under the SNR sweep" - **fires, and the
+handcrafted model is what ships to the surrogate**.
 
 ## 2. What was trained, on what
 
@@ -622,7 +626,294 @@ and should run this audit before it reports a test number.** This is the
 concrete form of the risk CLAUDE.md rule 6 raised about the paper's own split
 column.
 
-@@SECTION12@@
+## 12. The CNN gate (ADR-006 Section 4a)
+
+| | |
+|---|---|
+| Experiment ID | **E4-kth-cnn-v1** |
+| Evidence | `experiments/E4-kth-cnn-v1/{cnn_vs_baseline,cnn_vs_baseline_time_avg_keep_doppler,cnn_snr_sweep,cnn_snr_sweep_time_avg_keep_doppler,cnn_shuffle_null,cnn_shuffle_null_time_avg_keep_doppler,cnn_latency}.json` |
+| Status | **stretch, not a deliverable** (ADR-006 Section 4a) |
+
+The gate's four conditions were all met before any CNN ran: the baseline was
+trained, evaluated and written up (Sections 1-11, committed first); its
+label-shuffle control was run and passes as a permutation test (Section
+8.1.1); `python -m pytest tests -q` was green; and time was left in the same
+day.
+
+### 12.1 Two arms were run, and the second reverses the first's verdict
+
+| | **Arm A** | **Arm B** |
+|---|---|---|
+| name in code | `pooling="global_avg"` | `pooling="time_avg_keep_doppler"` |
+| input to the network | the normalized 64 x 11 time-Doppler image | **identical** |
+| what the linear layer sees | 32 numbers: each channel averaged over **both** axes (`AdaptiveAvgPool2d(1)`) | 512 numbers: each channel averaged over **time only**, keeping 16 pooled Doppler rows (`AdaptiveAvgPool2d((16, 1))`) |
+| parameters | 4,962 | 5,922 |
+| **validation segment macro-F1, 5 seeds** | **0.9326 +- 0.0092** | **0.9771 +- 0.0012** |
+| against the baseline's 0.9343 | **loses** (-0.0017 on the mean) | **wins** (+0.0428, clear of the baseline's CI) |
+| config hash | `803f11352056` | `4a95297aeddf` |
+| commit | `854971d` | `4fcc7ff` |
+
+Arm A's result is **not** withdrawn and not replaced: it is the number that
+made the clean-condition comparison fail, and it stays on the record together
+with the reason it was superseded, so a reader can see what changed and judge
+it.
+
+One correction to the way this was dispatched to me, because the precision
+matters for how much the second arm should be trusted: **these are not two
+input representations.** Both arms read the same images, produced by the same
+`extract_image_split` call, with the same STFT config, the same range cell and
+the same normalization. What differs is one layer inside the network - the
+pooling that turns the convolutional feature map into the vector the linear
+classifier sees. Everything else is identical too: the same capped 9,511
+training segments, the same five seeds, the same 15 epochs, the same
+class-weighted loss, the same metric code.
+
+### 12.2 Why a second arm was run - the flaw, and the caveat that survives it
+
+**The flaw in Arm A, named.** Averaging over both axes before the linear layer
+makes the classifier blind to *where along Doppler* the energy sits: a body
+line at +2 kHz and one at -2 kHz produce the same pooled vector. The
+handcrafted arm uses exactly that information - `doppler_centroid_hz` is its
+**third most important feature** by permutation importance (Section 6, drop
+0.161) and `doppler_spread_hz` (0.171) is a second-moment statistic of the
+same axis. Arm A was therefore denied one of the three quantities that carry
+the baseline's decision, which makes it a mis-specified arm for a rule-9
+comparison rather than merely a weak one.
+
+**How it was found, which is the part that decides whether to believe this
+story.** Not by inspecting the architecture after seeing a disappointing
+number: by this task's own unit test. The test fixture builds two synthetic
+classes that differ *only* in the Doppler row of an otherwise identical bright
+line, and asserts that a CNN should learn it. Measured again while writing
+this section: Arm A reaches macro-F1 **0.5201** on that fixture - chance - and
+Arm B reaches **1.0000**. Both outcomes are pinned as tests, deliberately, so
+the finding cannot be quietly lost later:
+`test_global_average_pooling_cannot_see_doppler_position` asserts Arm A
+**cannot** do it, and
+`test_keeping_the_doppler_axis_learns_a_position_only_signal` asserts Arm B
+can. The commit that introduced Arm B (`4fcc7ff`) is the commit that added
+those tests.
+
+**The caveats that survive, stated because they are the honest reading:**
+
+1. **Arm B was chosen on validation.** Two heads were tried and the better one
+   is the one reported. A diagnosed architectural defect is a better reason
+   for a second attempt than "the first one lost", and the diagnosis came from
+   a failing test rather than from the validation score - but the *selection*
+   still happened on validation, and the +0.0428 therefore carries a selection
+   effect. Read it as an upper bound on Arm B's advantage, not an estimate of
+   it. Only T-6-14's single frozen test run can settle it, and this task must
+   not spend that run.
+2. **Two arms is a small search, but it is still a search.** What keeps it from
+   being representation-shopping is that nothing was tried *after* Arm B: it
+   won, and the search stopped there. Had it lost and a third head followed,
+   that would have been shopping, and the card forbids it ("do not retry with
+   a bigger model").
+3. **Both arms also select their epoch on validation.** Arm A's selected-epoch
+   mean is 0.9326 against a last-epoch mean of 0.9044, so 0.028 of its figure
+   is a maximum over 15 epochs. Arm B barely depends on it (0.9771 selected vs
+   **0.9726** last epoch, a 0.0045 gap), which is independent evidence that
+   Arm B is the better-conditioned model rather than the luckier draw.
+
+### 12.3 Clean condition, all three arms side by side
+
+| arm | segment macro-F1 (5 seeds) | per-seed range | last-epoch mean | rec macro-F1 | bird recall | bird precision | ECE |
+|---|---|---|---|---|---|---|---|
+| handcrafted baseline (**the deliverable**) | 0.9343 (deterministic) | - | n/a | 1.000 (15/15) | 0.9000 | 0.8552 | 0.0206 |
+| CNN Arm A `global_avg` | 0.9326 +- 0.0092 | 0.9200-0.9433 | 0.9044 +- 0.0061 | 1.000 (15/15) | 0.864-0.959 | 0.766-0.880 | 0.018-0.024 |
+| **CNN Arm B `time_avg_keep_doppler`** | **0.9771 +- 0.0012** | 0.9757-0.9791 | 0.9726 +- 0.0020 | 1.000 (15/15) | 0.959-0.975 | 0.941-0.957 | **0.0062-0.0130** |
+
+Arm B per seed (`cnn_vs_baseline_time_avg_keep_doppler.json`):
+
+| seed | 11 | 22 | 33 | 42 | 7 |
+|---|---|---|---|---|---|
+| segment macro-F1 | 0.9762 | 0.9757 | 0.9769 | 0.9776 | 0.9791 |
+| ECE | 0.0074 | 0.0068 | 0.0130 | 0.0062 | 0.0073 |
+| best epoch of 15 | 12 | 9 | 5 | 10 | 13 |
+
+Arm B's clean advantage is **not seed noise**: every seed lands inside
+[0.9757, 0.9791] (std 0.0012), and the whole range sits above the upper bound
+of the baseline's recording-bootstrapped CI (0.9651). Its seed-11 confusion
+matrix is [[611, 19], [38, 9438]] against the baseline's
+[[567, 63], [96, 9380]] - it roughly halves both error types - and its ECE is
+about three times better than the baseline's, comfortably inside SC4's 0.05.
+Arm A's seed-11 matrix, for completeness, is [[579, 51], [89, 9387]].
+
+Both CNN arms are scored by **one metric implementation**: `evaluate_cnn`
+wraps the network's probabilities in a feature-table proxy so
+`kth_baseline.evaluate` runs over them unchanged - same per-segment and
+per-recording metrics, same recording-resampled bootstrap, same ECE. A
+comparison across two metric implementations would not be a comparison; a test
+pins that the proxy does not change the number.
+
+### 12.4 Under the SNR sweep both arms lose - and that is the criterion's condition
+
+The kill criterion is worded (CLAUDE.md "Kill criteria", repeated in the
+knowledge pack): *"Deep classifier does not beat handcrafted features **under
+the SNR sweep** (real-trained, on KTH test recordings): use handcrafted
+features in the surrogate."* Same injection procedure as Section 9.1, same
+validation recordings, same metric code. Arm B at seed 11
+(`cnn_snr_sweep_time_avg_keep_doppler.json`, hash `bfb77f71432a`):
+
+| injected noise | median `peak_excess_db` | **Arm B macro-F1** | baseline macro-F1 | **B - baseline** | Arm B bal. acc. | baseline bal. acc. | **Arm B ECE** | baseline ECE | Arm A macro-F1 |
+|---|---|---|---|---|---|---|---|---|---|
+| none | 35.7 dB | **0.9762** | 0.9343 | **+0.0419** | 0.9829 | 0.9449 | 0.007 | 0.021 | 0.9424 |
+| +0 dB | 25.9 dB | 0.6258 | 0.6321 | **-0.0063** | 0.8686 | 0.8484 | 0.056 | 0.046 | 0.4849 |
+| +5 dB | 21.6 dB | 0.4463 | 0.5747 | **-0.1284** | 0.7326 | 0.7494 | 0.233 | 0.032 | 0.2920 |
+| +10 dB | 17.2 dB | 0.2453 | 0.5988 | **-0.3535** | 0.5756 | 0.6195 | 0.536 | 0.078 | 0.1433 |
+| +15 dB | 12.9 dB | 0.1282 | 0.5323 | **-0.4041** | 0.5070 | 0.5333 | 0.718 | 0.069 | 0.0945 |
+| +20 dB | 10.2 dB | 0.0988 | 0.5038 | **-0.4050** | 0.4885 | 0.5064 | **0.768** | 0.046 | 0.0884 |
+
+The repair does not change the shape of this result: **the CNN's advantage
+exists only in the clean condition.** Arm B is already behind at +0 dB and
+loses by 0.13 to 0.41 macro-F1 from +5 dB on. Its calibration fails with it -
+**ECE 0.72 at +15 dB against the baseline's 0.07** - so under noise the CNN is
+not merely wrong, it is confidently wrong, while the handcrafted model's
+probabilities stay usable (ECE <= 0.08 at every level). The one noise cell
+that favours Arm B is balanced accuracy at +0 dB (0.869 vs 0.848); every other
+noise cell on every metric favours the baseline.
+
+Why, mechanistically: the handcrafted features are statistics of a Doppler
+peak measured against an explicit noise floor (`peak_excess_db` is dB above
+the image median), so they degrade as the peak degrades. The CNN learned image
+texture across the whole 64 x 11 field, and injected noise replaces that
+texture rather than attenuating it.
+
+### 12.5 Verdict: the criterion is still fired; the handcrafted model ships
+
+**Still fired. The handcrafted baseline is what ships to the confusion
+surrogate and the demo; no CNN weights are exported or committed.**
+
+Stated so this is neither over- nor under-read:
+
+1. On **clean** KTH validation data the CNN (Arm B) **does** beat the
+   handcrafted baseline - robustly over 5 seeds, with three times better
+   calibration and roughly half of each error type. That is a real result, and
+   it is **not** the condition the kill criterion asks about.
+2. **Under the SNR sweep** - the criterion's own wording, and the condition a
+   radar classifier actually operates in - the CNN loses at every noise level
+   and its calibration collapses. The criterion therefore fires, and the
+   surrogate uses the handcrafted features.
+3. Independently of the numbers, **ADR-006 Section 4a makes the handcrafted
+   baseline the deliverable and the CNN a stretch.** Beating the baseline on
+   validation does not by itself promote a model.
+4. **No larger architecture was tried**, as the card requires.
+
+What a later promotion would need, listed so the owner can price it rather
+than as a recommendation: T-6-14's one-run test confirmation; a decision about
+low SNR, where the CNN is both the worse and the badly calibrated model; its
+shuffle control at full strength (Section 12.6); a torch dependency on the KTH
+path that the handcrafted arm does not have; and an exported artefact that
+does not exist today.
+
+### 12.6 The shuffle control per arm, and a methodological finding
+
+**Arm A exposed a flaw in the control itself.** Its first two shuffles came out
+at balanced accuracy **0.332** and **0.700**, not at the 0.5 the baseline's
+three draws had shown. An above-chance shuffle control means leakage and voids
+a result, so it was chased down. It is not leakage; it is arithmetic - a
+recording-level shuffle keeps the true label of a random subset of recordings,
+expected agreement (31^2 + 40^2)/71^2 = **0.508** with a hypergeometric spread
+of about 2.6 of the 31 drone recordings, so a single draw is not an estimate
+of chance. Section 8.1.1 now reports the baseline's control as a
+20-permutation test on that basis.
+
+All three arms' nulls were then measured on **identical permutations** (shuffle
+seeds 1000-1005 from the same generator, so a row below is the same
+relabelling for all three arms): `shuffle_null_distribution.json`,
+`cnn_shuffle_null.json`, `cnn_shuffle_null_time_avg_keep_doppler.json`.
+
+| shuffle seed | retained agreement | baseline bal. acc. | Arm A bal. acc. | Arm B bal. acc. |
+|---|---|---|---|---|
+| 1000 | 0.465 | 0.5719 | 0.3802 | 0.4804 |
+| 1001 | 0.465 | 0.5000 | 0.4557 | 0.4548 |
+| 1002 | 0.465 | 0.5001 | **0.7605** | **0.6575** |
+| 1003 | 0.437 | 0.5027 | 0.2031 | 0.3004 |
+| 1004 | 0.437 | 0.4942 | 0.2105 | 0.2785 |
+| 1005 | 0.465 | 0.5008 | 0.5038 | 0.5782 |
+
+| null over these 6 draws | baseline | Arm A | Arm B |
+|---|---|---|---|
+| mean balanced accuracy | 0.512 | 0.419 | **0.458** |
+| std | 0.030 | 0.208 | **0.150** |
+| max | 0.572 | 0.760 | **0.657** |
+| **true-label balanced accuracy** | **0.9449** | **0.9548** | **0.9829** |
+
+**No arm shows leakage**: every arm's true-label score sits far above its own
+null's maximum, on permutations that are the same for all three. The
+baseline's null is tight because the model is low-variance; the CNN nulls are
+wide, which is the same property that made Arm A's clean figure unreliable.
+Arm B's null is narrower than Arm A's (std 0.150 vs 0.208) and still five
+times wider than the baseline's.
+
+Strength of each control, stated rather than implied:
+
+| arm | shuffle draws | one-sided permutation p-value upper bound |
+|---|---|---|
+| handcrafted baseline | **20** | 1/21 = **0.048** |
+| CNN Arm A | 6 | 1/7 = 0.14 |
+| CNN Arm B | 6 | 1/7 = 0.14 |
+
+**Section 8.1.1's 20-permutation test covers the baseline only.** Each CNN arm
+has 6 draws, which is a weaker control: it rules out gross leakage but does
+not reach p <= 0.05. Arm B's control was run for this report rather than
+asserted from Arm A's - two draws existed when its clean numbers were first
+written up, and by this section's own rule two draws are not a control - but
+it was not pushed to 20, because the CNN is dropped on Section 12.4's evidence
+regardless and because the deliverable is the arm whose control is strong.
+Anyone who later promotes a CNN must redo its control at 20 draws first.
+
+**The transferable rule, offered for `docs/LESSONS.md`: three draws of a
+high-variance control are not a control.** Report the null distribution and a
+permutation p-value, or report the retained agreement of the draw you used.
+Section 8.1's original three-draw phrasing was corrected on exactly these
+grounds, and the correction came from the stretch, not from the deliverable.
+
+One defect in the evidence, recorded because it was found and fixed rather
+than quietly corrected: the shuffle-null writer held a **hard-coded**
+true-label reference score of 0.9326, correct for Arm A and wrong for Arm B.
+`scripts/train_kth_cnn.py` now keys that reference by pooling, and
+`cnn_shuffle_null_time_avg_keep_doppler.json` carries a `comparison_note`
+saying the field was corrected by hand after the run and that no measured
+value in `runs` or `null_summary` was touched.
+
+### 12.7 Where the CNN is better: inference cost
+
+| arm | ms/segment, batch 1 | ms/segment, batched | parameters |
+|---|---|---|---|
+| handcrafted: features + calibrated GBM | 72.25 | 1.30 | 15 features, 200 trees x 5 calibration members |
+| CNN forward pass (Arm A, 4,962 params) | **0.49** | **0.18** | ~5k |
+
+`cnn_latency.json`. Forward-pass cost is weight-independent, so a freshly
+initialised model was timed and the file says so; Arm B adds 960 parameters in
+one linear layer and is within noise of this. The CNN also skips the
+CFAR/morphology/CCL feature stage and needs only the spectrogram, where the
+handcrafted arm pays 5.74 ms/segment for the image chain
+(`E4-kth-baseline-v1/addenda.json`). This does not change the verdict - the
+baseline is ample for a 10 Hz scan rate - but it is the one axis on which the
+learned model wins, so it is recorded rather than omitted.
+
+### 12.8 What the CNN was
+
+Arm B, 5,922 parameters: two convolution blocks (16 then 32 channels) with
+max-pooling **only along Doppler** - the image is 64 x 11, so two time-pooling
+steps would leave 2 of the 11 frames - then average pooling over time keeping
+the 16 pooled Doppler rows, dropout 0.2, and one linear layer. Trained on the
+same capped 9,511 segments as the baseline with the same `[A]` per-recording
+cap, class-weighted cross-entropy matching the baseline's
+`class_weight="balanced"`, AdamW with cosine decay, 15 epochs, best epoch by
+validation macro-F1, about 108 s per run on 4 CPU threads. Seeds are passed as
+explicit `torch.Generator` and `numpy.random.Generator` objects (rule 5); an
+AST-based test fails if the module ever calls a global seeding function.
+
+**No augmentation**, deliberately: there is no label-preserving transform of a
+time-Doppler image that is physically defensible without an ADR - a Doppler
+flip changes the sign of radial velocity, a time flip reverses the dwell, and
+a translation moves the body line to a velocity the target did not have.
+T-6-21's silhouette augmentation is this project's own cautionary example of
+adding one anyway. A ResNet18 would bring 11M parameters to 704-pixel inputs
+and 9,511 training images, which is an overfitting demonstration rather than a
+rule-9 comparison.
 
 ## 13. What this report does not claim
 
@@ -644,6 +935,11 @@ column.
 - **Not field performance.** Simulation- and dataset-validated method only.
 - **No number from the KTH paper is presented as ours**, and no number above
   was rounded in our favour; the point estimates are printed as measured.
+- **Not a claim that the CNN is better.** Section 12's Arm B beats the
+  baseline on **clean validation** data only, with a head that was selected on
+  validation, with a 6-draw rather than 20-draw shuffle control, and it loses
+  at every injected-noise level. The shipped model is the handcrafted one and
+  no CNN weights exist in the repository.
 - **Not an E4 arm yet.** E4 needs the synthetic-only and mixed arms as well,
   which depend on Step 2's micro-Doppler simulator. This report is the
   real-trained arm alone.

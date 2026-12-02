@@ -44,6 +44,14 @@ CAP = 200
 #: `kth_cnn`'s module notes on the pooling flaw).
 POOLING = "global_avg"
 
+#: 5-seed means measured by the `main` stage, kept here only so the
+#: shuffle-null file can cross-reference the arm it belongs to. Update these
+#: if the `main` stage is re-run; they are not measured by the null stage.
+TRUE_LABEL_MACRO_F1_BY_POOLING = {
+    "global_avg": 0.9326,
+    "time_avg_keep_doppler": 0.9771,
+}
+
 
 def _suffix() -> str:
     return "" if POOLING == "global_avg" else f"_{POOLING}"
@@ -362,6 +370,11 @@ def stage_shuffle_null(work: Path, results: Path, epochs: int, n_shuffles: int) 
                 "shuffle_null_distribution.json, so draws with the same seed "
                 "are the same relabelling"
             ),
+            "comparison_note": (
+                "cnn_true_label_macro_f1_for_comparison is a cross-reference "
+                "to the 5-seed mean measured in cnn_vs_baseline*.json for the "
+                "same pooling, not a measurement of this stage"
+            ),
             "runs": rows,
             "null_summary": {
                 "balanced_accuracy": {
@@ -377,7 +390,9 @@ def stage_shuffle_null(work: Path, results: Path, epochs: int, n_shuffles: int) 
                     "max": float(f1.max()),
                 },
             },
-            "cnn_true_label_macro_f1_for_comparison": 0.9326,
+            "cnn_true_label_macro_f1_for_comparison": (
+                TRUE_LABEL_MACRO_F1_BY_POOLING[POOLING]
+            ),
         },
         {
             "experiment": EXPERIMENT_ID + "-shuffle-null",

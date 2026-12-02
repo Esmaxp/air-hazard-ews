@@ -228,7 +228,7 @@ def test_global_average_pooling_cannot_see_doppler_position() -> None:
     m = kb.segment_metrics(val.y, (p >= 0.5).astype(np.int8))
     assert m["macro_f1"] < 0.8, (
         "global_avg unexpectedly learned a position-only signal; if the head "
-        "changed, this test and the report's Section 12.7 need revisiting"
+        "changed, this test and the report's Section 12.2 need revisiting"
     )
 
 
