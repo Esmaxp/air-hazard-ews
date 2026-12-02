@@ -82,6 +82,7 @@ __all__ = [
     "extract_split",
     "load_feature_table",
     "segment_level_power",
+    "subsample_per_recording",
 ]
 
 #: [A] ADR-002 project classes used by this classifier, in label-index order.
@@ -217,6 +218,38 @@ class FeatureTable:
             meta=np.array(json.dumps(self.meta, default=str), dtype=object),
         )
         return path
+
+
+def subsample_per_recording(table: FeatureTable, max_per_recording: int) -> FeatureTable:
+    """Cap each recording's row count by taking evenly strided segments.
+
+    Why this exists: in the train split one drone recording averages ~1,300
+    segments and one bird recording ~140, so an uncapped fit is dominated both
+    by the drone class and by a handful of long passes -- the model would be
+    fitted mostly to a few targets. Capping equalises each recording's
+    influence and shrinks the 15:1 segment imbalance, without discarding any
+    recording.
+
+    The stride is deterministic (`np.linspace` over the recording's rows in
+    file order), so no RNG is involved and the subsample is part of the config
+    hash rather than of the seed. `max_per_recording <= 0` returns the table
+    unchanged.
+    """
+    if max_per_recording <= 0:
+        return table
+    keep = np.zeros(len(table), dtype=bool)
+    for rid in table.recordings:
+        idx = np.flatnonzero(table.recording_id == rid)
+        if idx.size <= max_per_recording:
+            keep[idx] = True
+            continue
+        picked = np.unique(
+            np.linspace(0, idx.size - 1, max_per_recording).round().astype(int)
+        )
+        keep[idx[picked]] = True
+    out = table.select(keep)
+    out.meta["subsample_per_recording"] = int(max_per_recording)
+    return out
 
 
 def load_feature_table(path: str | Path) -> FeatureTable:
