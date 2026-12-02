@@ -1,0 +1,382 @@
+{
+ "summary": {
+  "run_id": "final_seed42",
+  "config_hash": "e182343cd785",
+  "macro_f1": 0.9126,
+  "balanced_accuracy": 0.9123,
+  "accuracy": 0.9138,
+  "bird_recall": 0.9232,
+  "bird_f1": 0.9047,
+  "helicopter_precision": 0.9514,
+  "best_epoch": 5,
+  "train_seconds": 6969.4,
+  "cpu_latency_ms": 17.24
+ },
+ "config": {
+  "seed": 42,
+  "backbone": "mobilenet_v2",
+  "input_size_px": 96,
+  "batch_size": 32,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "epochs": 6,
+  "patience": 6,
+  "freeze_backbone_epochs": 1,
+  "label_smoothing": 0.05,
+  "aug": "strong",
+  "balance": "class_weights",
+  "schedule": "cosine",
+  "select_on": "val_macro_f1",
+  "sources": "both",
+  "train_subsample": null,
+  "shuffle_labels": false,
+  "class_weight_cap": 10.0,
+  "halmstad_frame_step": 10,
+  "cache_side_px": 128,
+  "device": "cpu",
+  "num_workers": 0
+ },
+ "result": {
+  "run_id": "final_seed42",
+  "experiment_id": "E-visual-v2",
+  "config": {
+   "seed": 42,
+   "backbone": "mobilenet_v2",
+   "input_size_px": 96,
+   "batch_size": 32,
+   "lr": 0.0003,
+   "weight_decay": 0.0001,
+   "epochs": 6,
+   "patience": 6,
+   "freeze_backbone_epochs": 1,
+   "label_smoothing": 0.05,
+   "aug": "strong",
+   "balance": "class_weights",
+   "schedule": "cosine",
+   "select_on": "val_macro_f1",
+   "sources": "both",
+   "train_subsample": null,
+   "shuffle_labels": false,
+   "class_weight_cap": 10.0,
+   "halmstad_frame_step": 10,
+   "cache_side_px": 128,
+   "device": "cpu",
+   "num_workers": 0
+  },
+  "config_hash": "e182343cd785",
+  "git_commit": "ef8358a",
+  "best_epoch": 5,
+  "epochs_run": 6,
+  "train_losses": [
+   1.0803,
+   0.568,
+   0.4288,
+   0.3835,
+   0.3494,
+   0.3341
+  ],
+  "val_losses": [
+   0.9684,
+   0.5483,
+   0.5445,
+   0.4931,
+   0.4404,
+   0.4671
+  ],
+  "val_macro_f1_per_epoch": [
+   0.644,
+   0.8559,
+   0.8667,
+   0.8894,
+   0.9126,
+   0.9013
+  ],
+  "val_metrics": {
+   "accuracy": 0.9138,
+   "balanced_accuracy": 0.9123,
+   "macro_precision": 0.9136,
+   "macro_recall": 0.9123,
+   "macro_f1": 0.9126,
+   "per_class": {
+    "airplane": {
+     "precision": 0.873,
+     "recall": 0.9005,
+     "f1": 0.8866,
+     "support": 1649
+    },
+    "background": {
+     "precision": 0.9908,
+     "recall": 0.9921,
+     "f1": 0.9915,
+     "support": 1521
+    },
+    "bird": {
+     "precision": 0.8868,
+     "recall": 0.9232,
+     "f1": 0.9047,
+     "support": 1485
+    },
+    "drone": {
+     "precision": 0.8659,
+     "recall": 0.8618,
+     "f1": 0.8639,
+     "support": 1259
+    },
+    "helicopter": {
+     "precision": 0.9514,
+     "recall": 0.8837,
+     "f1": 0.9163,
+     "support": 1530
+    }
+   },
+   "confusion_matrix": [
+    [
+     1485,
+     0,
+     75,
+     30,
+     59
+    ],
+    [
+     4,
+     1509,
+     5,
+     3,
+     0
+    ],
+    [
+     11,
+     1,
+     1371,
+     95,
+     7
+    ],
+    [
+     90,
+     8,
+     73,
+     1085,
+     3
+    ],
+    [
+     111,
+     5,
+     22,
+     40,
+     1352
+    ]
+   ],
+   "confusion_labels": [
+    "airplane",
+    "background",
+    "bird",
+    "drone",
+    "helicopter"
+   ],
+   "n_total": 7444
+  },
+  "val_metrics_by_source": {
+   "halmstad": {
+    "accuracy": 0.9267,
+    "balanced_accuracy": 0.892,
+    "macro_precision": 0.9025,
+    "macro_recall": 0.892,
+    "macro_f1": 0.8943,
+    "per_class": {
+     "airplane": {
+      "precision": 0.829,
+      "recall": 0.8966,
+      "f1": 0.8614,
+      "support": 319
+     },
+     "background": {
+      "precision": 0.996,
+      "recall": 0.9921,
+      "f1": 0.9941,
+      "support": 1521
+     },
+     "bird": {
+      "precision": 0.9288,
+      "recall": 0.7799,
+      "f1": 0.8479,
+      "support": 468
+     },
+     "drone": {
+      "precision": 0.7936,
+      "recall": 0.9185,
+      "f1": 0.8515,
+      "support": 540
+     },
+     "helicopter": {
+      "precision": 0.9649,
+      "recall": 0.873,
+      "f1": 0.9167,
+      "support": 315
+     }
+    },
+    "confusion_matrix": [
+     [
+      286,
+      0,
+      12,
+      18,
+      3
+     ],
+     [
+      4,
+      1509,
+      5,
+      3,
+      0
+     ],
+     [
+      3,
+      1,
+      365,
+      92,
+      7
+     ],
+     [
+      40,
+      0,
+      4,
+      496,
+      0
+     ],
+     [
+      12,
+      5,
+      7,
+      16,
+      275
+     ]
+    ],
+    "confusion_labels": [
+     "airplane",
+     "background",
+     "bird",
+     "drone",
+     "helicopter"
+    ],
+    "n_total": 3163
+   },
+   "aod4": {
+    "accuracy": 0.9042,
+    "balanced_accuracy": 0.7193,
+    "macro_precision": 0.7285,
+    "macro_recall": 0.7193,
+    "macro_f1": 0.7221,
+    "per_class": {
+     "airplane": {
+      "precision": 0.8842,
+      "recall": 0.9015,
+      "f1": 0.8928,
+      "support": 1330
+     },
+     "background": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "bird": {
+      "precision": 0.8725,
+      "recall": 0.9892,
+      "f1": 0.9272,
+      "support": 1017
+     },
+     "drone": {
+      "precision": 0.9379,
+      "recall": 0.8192,
+      "f1": 0.8745,
+      "support": 719
+     },
+     "helicopter": {
+      "precision": 0.9481,
+      "recall": 0.8864,
+      "f1": 0.9162,
+      "support": 1215
+     }
+    },
+    "confusion_matrix": [
+     [
+      1199,
+      0,
+      63,
+      12,
+      56
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      8,
+      0,
+      1006,
+      3,
+      0
+     ],
+     [
+      50,
+      8,
+      69,
+      589,
+      3
+     ],
+     [
+      99,
+      0,
+      15,
+      24,
+      1077
+     ]
+    ],
+    "confusion_labels": [
+     "airplane",
+     "background",
+     "bird",
+     "drone",
+     "helicopter"
+    ],
+    "n_total": 4281
+   }
+  },
+  "train_counts": {
+   "airplane": 5863,
+   "background": 6287,
+   "bird": 6986,
+   "drone": 7321,
+   "helicopter": 4993
+  },
+  "train_counts_by_source": {
+   "halmstad": {
+    "airplane": 1247,
+    "background": 6287,
+    "bird": 1309,
+    "drone": 2608,
+    "helicopter": 1353
+   },
+   "aod4": {
+    "airplane": 4616,
+    "bird": 5677,
+    "drone": 4713,
+    "helicopter": 3640
+   }
+  },
+  "val_counts": {
+   "airplane": 1649,
+   "background": 1521,
+   "bird": 1485,
+   "drone": 1259,
+   "helicopter": 1530
+  },
+  "cpu_latency_ms": 17.24,
+  "train_seconds": 6969.4219361,
+  "n_train": 31450,
+  "n_val": 7444
+ }
+}

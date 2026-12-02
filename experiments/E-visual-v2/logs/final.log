@@ -1,0 +1,24 @@
+=== final seed 42 starting at 11:35:53
+11:35:54 INFO visual_v2: === final_seed42 (hash e182343cd785)
+11:47:36 INFO airews.classify.visual_trainer_v2: final_seed42 epoch 01: train=1.0803 val=0.9684 macroF1=0.6440 bird_rec=0.8108
+12:13:40 INFO airews.classify.visual_trainer_v2: final_seed42 epoch 02: train=0.5680 val=0.5483 macroF1=0.8559 bird_rec=0.9293
+12:37:32 INFO airews.classify.visual_trainer_v2: final_seed42 epoch 03: train=0.4288 val=0.5445 macroF1=0.8667 bird_rec=0.9084
+12:55:58 INFO airews.classify.visual_trainer_v2: final_seed42 epoch 04: train=0.3835 val=0.4931 macroF1=0.8894 bird_rec=0.9219
+13:12:33 INFO airews.classify.visual_trainer_v2: final_seed42 epoch 05: train=0.3494 val=0.4404 macroF1=0.9126 bird_rec=0.9232
+13:32:10 INFO airews.classify.visual_trainer_v2: final_seed42 epoch 06: train=0.3341 val=0.4671 macroF1=0.9013 bird_rec=0.9111
+13:34:48 INFO visual_v2: final_seed42 -> {'run_id': 'final_seed42', 'config_hash': 'e182343cd785', 'macro_f1': 0.9126, 'balanced_accuracy': 0.9123, 'accuracy': 0.9138, 'bird_recall': 0.9232, 'bird_f1': 0.9047, 'helicopter_precision': 0.9514, 'best_epoch': 5, 'train_seconds': 6969.4, 'cpu_latency_ms': 17.24}
+13:34:48 INFO visual_v2: wrote <work>\results\final_summary.json
+=== final seed 42 finished rc=0 at 13:34:50
+=== final seed 7 starting at 13:34:50
+13:34:51 INFO visual_v2: === final_seed7 (hash 0783bf08372b)
+13:42:00 INFO airews.classify.visual_trainer_v2: final_seed7 epoch 01: train=1.0718 val=0.9489 macroF1=0.6532 bird_rec=0.8545
+13:58:05 INFO airews.classify.visual_trainer_v2: final_seed7 epoch 02: train=0.5671 val=0.5786 macroF1=0.8520 bird_rec=0.9077
+14:13:53 INFO airews.classify.visual_trainer_v2: final_seed7 epoch 03: train=0.4289 val=0.4791 macroF1=0.8891 bird_rec=0.9279
+14:29:10 INFO airews.classify.visual_trainer_v2: final_seed7 epoch 04: train=0.3825 val=0.4377 macroF1=0.9099 bird_rec=0.8976
+14:43:37 INFO airews.classify.visual_trainer_v2: final_seed7 epoch 05: train=0.3482 val=0.4842 macroF1=0.8951 bird_rec=0.8781
+14:59:04 INFO airews.classify.visual_trainer_v2: final_seed7 epoch 06: train=0.3312 val=0.4606 macroF1=0.9033 bird_rec=0.8862
+15:00:53 INFO visual_v2: final_seed7 -> {'run_id': 'final_seed7', 'config_hash': '0783bf08372b', 'macro_f1': 0.9099, 'balanced_accuracy': 0.9121, 'accuracy': 0.9109, 'bird_recall': 0.8976, 'bird_f1': 0.8958, 'helicopter_precision': 0.9313, 'best_epoch': 4, 'train_seconds': 5047.3, 'cpu_latency_ms': 11.32}
+15:00:53 INFO visual_v2: wrote <work>\results\final_summary.json
+=== final seed 7 finished rc=0 at 15:00:57
+=== final seed 13 starting at 15:00:57
+15:00:57 INFO visual_v2: === final_seed13 (hash 2bbcdea298c8)

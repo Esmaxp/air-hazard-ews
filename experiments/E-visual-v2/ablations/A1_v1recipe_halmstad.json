@@ -1,0 +1,214 @@
+{
+ "summary": {
+  "run_id": "A1_v1recipe_halmstad",
+  "config_hash": "e87f051d0bb4",
+  "macro_f1": 0.4622,
+  "balanced_accuracy": 0.4919,
+  "accuracy": 0.499,
+  "bird_recall": 0.2204,
+  "bird_f1": 0.3255,
+  "helicopter_precision": 0.386,
+  "best_epoch": 5,
+  "train_seconds": 596.5,
+  "cpu_latency_ms": 9.2
+ },
+ "overrides": {
+  "aug": "v1",
+  "schedule": "v1_step",
+  "select_on": "val_loss",
+  "label_smoothing": 0.0,
+  "lr": 0.0001,
+  "sources": "halmstad"
+ },
+ "config": {
+  "seed": 42,
+  "backbone": "mobilenet_v2",
+  "input_size_px": 96,
+  "batch_size": 32,
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "epochs": 5,
+  "patience": 6,
+  "freeze_backbone_epochs": 1,
+  "label_smoothing": 0.0,
+  "aug": "v1",
+  "balance": "class_weights",
+  "schedule": "v1_step",
+  "select_on": "val_loss",
+  "sources": "halmstad",
+  "train_subsample": 5000,
+  "shuffle_labels": false,
+  "class_weight_cap": 10.0,
+  "halmstad_frame_step": 10,
+  "cache_side_px": 128,
+  "device": "cpu",
+  "num_workers": 0
+ },
+ "result": {
+  "run_id": "A1_v1recipe_halmstad",
+  "experiment_id": "E-visual-v2",
+  "config": {
+   "seed": 42,
+   "backbone": "mobilenet_v2",
+   "input_size_px": 96,
+   "batch_size": 32,
+   "lr": 0.0001,
+   "weight_decay": 0.0001,
+   "epochs": 5,
+   "patience": 6,
+   "freeze_backbone_epochs": 1,
+   "label_smoothing": 0.0,
+   "aug": "v1",
+   "balance": "class_weights",
+   "schedule": "v1_step",
+   "select_on": "val_loss",
+   "sources": "halmstad",
+   "train_subsample": 5000,
+   "shuffle_labels": false,
+   "class_weight_cap": 10.0,
+   "halmstad_frame_step": 10,
+   "cache_side_px": 128,
+   "device": "cpu",
+   "num_workers": 0
+  },
+  "config_hash": "e87f051d0bb4",
+  "git_commit": "5454ceb",
+  "best_epoch": 5,
+  "epochs_run": 5,
+  "train_losses": [
+   1.507,
+   1.3326,
+   1.2125,
+   1.0822,
+   1.006
+  ],
+  "val_losses": [
+   1.5198,
+   1.4627,
+   1.4082,
+   1.3829,
+   1.3566
+  ],
+  "val_macro_f1_per_epoch": [
+   0.3246,
+   0.3716,
+   0.4088,
+   0.4396,
+   0.4622
+  ],
+  "val_metrics": {
+   "accuracy": 0.499,
+   "balanced_accuracy": 0.4919,
+   "macro_precision": 0.5154,
+   "macro_recall": 0.4919,
+   "macro_f1": 0.4622,
+   "per_class": {
+    "airplane": {
+     "precision": 0.4354,
+     "recall": 0.3444,
+     "f1": 0.3846,
+     "support": 665
+    },
+    "background": {
+     "precision": 0.6461,
+     "recall": 0.956,
+     "f1": 0.7711,
+     "support": 613
+    },
+    "bird": {
+     "precision": 0.6226,
+     "recall": 0.2204,
+     "f1": 0.3255,
+     "support": 599
+    },
+    "drone": {
+     "precision": 0.487,
+     "recall": 0.2579,
+     "f1": 0.3372,
+     "support": 508
+    },
+    "helicopter": {
+     "precision": 0.386,
+     "recall": 0.6807,
+     "f1": 0.4927,
+     "support": 617
+    }
+   },
+   "confusion_matrix": [
+    [
+     229,
+     23,
+     24,
+     36,
+     353
+    ],
+    [
+     18,
+     586,
+     0,
+     6,
+     3
+    ],
+    [
+     147,
+     59,
+     132,
+     77,
+     184
+    ],
+    [
+     66,
+     143,
+     40,
+     131,
+     128
+    ],
+    [
+     66,
+     96,
+     16,
+     19,
+     420
+    ]
+   ],
+   "confusion_labels": [
+    "airplane",
+    "background",
+    "bird",
+    "drone",
+    "helicopter"
+   ],
+   "n_total": 3002
+  },
+  "val_metrics_by_source": {},
+  "train_counts": {
+   "airplane": 487,
+   "background": 2455,
+   "bird": 511,
+   "drone": 1018,
+   "helicopter": 528
+  },
+  "train_counts_by_source": {
+   "halmstad": {
+    "airplane": 487,
+    "background": 2455,
+    "bird": 511,
+    "drone": 1018,
+    "helicopter": 528
+   },
+   "aod4": {}
+  },
+  "val_counts": {
+   "airplane": 665,
+   "background": 613,
+   "bird": 599,
+   "drone": 508,
+   "helicopter": 617
+  },
+  "cpu_latency_ms": 9.2,
+  "train_seconds": 596.5431825999985,
+  "n_train": 4999,
+  "n_val": 3002
+ },
+ "val_subsample": 3000
+}

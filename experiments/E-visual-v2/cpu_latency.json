@@ -1,0 +1,32 @@
+{
+ "torch": "2.15.0+cpu",
+ "threads": 4,
+ "n_warmup": 20,
+ "n_measure": 200,
+ "models": {
+  "v1": {
+   "experiment_id": "E-visual-v1",
+   "config_hash": "a71373159dc0",
+   "backbone": "mobilenet_v2",
+   "input_size_px": 96,
+   "n_parameters": 2230277,
+   "batch1_median_ms": 23.61,
+   "batch1_mean_ms": 30.34,
+   "batch1_p10_ms": 17.65,
+   "batch1_p90_ms": 51.75,
+   "batch32_median_ms_per_crop": 10.99
+  },
+  "v2": {
+   "experiment_id": "E-visual-v2",
+   "config_hash": "e182343cd785",
+   "backbone": "mobilenet_v2",
+   "input_size_px": 96,
+   "n_parameters": 2230277,
+   "batch1_median_ms": 20.69,
+   "batch1_mean_ms": 25.15,
+   "batch1_p10_ms": 16.04,
+   "batch1_p90_ms": 45.38,
+   "batch32_median_ms_per_crop": 10.12
+  }
+ }
+}

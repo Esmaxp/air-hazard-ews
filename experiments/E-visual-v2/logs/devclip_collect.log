@@ -1,0 +1,12 @@
+00:51:52 INFO: 4457089-hd_1920_1080_30fps.mp4: 124 processed frames, 2975 detection crops
+00:51:55 INFO: 4446375-uhd_3840_2160_25fps.mp4: 32 processed frames, 239 detection crops
+00:51:57 INFO: 9623271-hd_1920_1080_30fps.mp4: 38 processed frames, 141 detection crops
+{
+ "method": "detector boxes collected once per clip with the classifier and the appearance detector off; the same crops are then classified by every checkpoint (production decision rule)",
+ "note": "qualitative only: these clips have no hand labels (SC8 open)",
+ "frame_stride": 5,
+ "max_frames": 400,
+ "background_rejection_threshold": 0.5,
+ "clips": {}
+}
+

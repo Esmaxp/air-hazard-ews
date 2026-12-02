@@ -1,0 +1,104 @@
+{
+ "weights": "<repo>/models/visual_classifier_v1.pth",
+ "meta": {
+  "class_names": [
+   "airplane",
+   "background",
+   "bird",
+   "drone",
+   "helicopter"
+  ],
+  "backbone": "mobilenet_v2",
+  "input_size_px": 96,
+  "experiment_id": "E-visual-v1",
+  "config_hash": "a71373159dc0",
+  "git_commit": "89a7afc",
+  "best_epoch": 9,
+  "run_id": null
+ },
+ "n_val_subsample": 3002,
+ "val_metrics": {
+  "accuracy": 0.5753,
+  "balanced_accuracy": 0.5669,
+  "macro_precision": 0.5854,
+  "macro_recall": 0.5669,
+  "macro_f1": 0.5412,
+  "per_class": {
+   "airplane": {
+    "precision": 0.5057,
+    "recall": 0.5338,
+    "f1": 0.5194,
+    "support": 665
+   },
+   "background": {
+    "precision": 0.653,
+    "recall": 0.9886,
+    "f1": 0.7865,
+    "support": 613
+   },
+   "bird": {
+    "precision": 0.7376,
+    "recall": 0.2487,
+    "f1": 0.372,
+    "support": 599
+   },
+   "drone": {
+    "precision": 0.4815,
+    "recall": 0.3583,
+    "f1": 0.4108,
+    "support": 508
+   },
+   "helicopter": {
+    "precision": 0.5492,
+    "recall": 0.705,
+    "f1": 0.6175,
+    "support": 617
+   }
+  },
+  "confusion_matrix": [
+   [
+    355,
+    19,
+    17,
+    39,
+    235
+   ],
+   [
+    2,
+    606,
+    0,
+    4,
+    1
+   ],
+   [
+    186,
+    55,
+    149,
+    114,
+    95
+   ],
+   [
+    109,
+    166,
+    25,
+    182,
+    26
+   ],
+   [
+    50,
+    82,
+    11,
+    39,
+    435
+   ]
+  ],
+  "confusion_labels": [
+   "airplane",
+   "background",
+   "bird",
+   "drone",
+   "helicopter"
+  ],
+  "n_total": 3002
+ }
+}

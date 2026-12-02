@@ -1,0 +1,180 @@
+{
+ "method": "detector boxes collected once per clip with the classifier and the appearance detector off; the same crops are then classified by every checkpoint (production decision rule)",
+ "note": "qualitative only: these clips have no hand labels (SC8 open)",
+ "frame_stride": 5,
+ "max_frames": 400,
+ "background_rejection_threshold": 0.5,
+ "clips": {
+  "4457089": {
+   "file": "4457089-hd_1920_1080_30fps.mp4",
+   "expected_dominant_target": "bird",
+   "n_crops": 2975,
+   "models": {
+    "v1_E-visual-v1": {
+     "weights": "<repo>\\models\\visual_classifier_v1.pth",
+     "experiment_id": "E-visual-v1",
+     "config_hash": "a71373159dc0",
+     "input_size_px": 96,
+     "n_crops": 2975,
+     "counts": {
+      "airplane": 196,
+      "bird": 76,
+      "drone": 136,
+      "helicopter": 530,
+      "rejected_background_or_lowconf": 2037
+     },
+     "share": {
+      "airplane": 0.0659,
+      "bird": 0.0255,
+      "drone": 0.0457,
+      "helicopter": 0.1782,
+      "rejected_background_or_lowconf": 0.6847
+     },
+     "mean_confidence": {
+      "airplane": 0.7062,
+      "bird": 0.6181,
+      "drone": 0.5964,
+      "helicopter": 0.6635,
+      "rejected_background_or_lowconf": 0.5389
+     }
+    },
+    "v2_E-visual-v2": {
+     "weights": "<repo>\\models\\visual_classifier.pth",
+     "experiment_id": "E-visual-v2",
+     "config_hash": "e182343cd785",
+     "input_size_px": 96,
+     "n_crops": 2975,
+     "counts": {
+      "airplane": 219,
+      "bird": 978,
+      "drone": 421,
+      "helicopter": 179,
+      "rejected_background_or_lowconf": 1178
+     },
+     "share": {
+      "airplane": 0.0736,
+      "bird": 0.3287,
+      "drone": 0.1415,
+      "helicopter": 0.0602,
+      "rejected_background_or_lowconf": 0.396
+     },
+     "mean_confidence": {
+      "airplane": 0.648,
+      "bird": 0.8518,
+      "drone": 0.6922,
+      "helicopter": 0.6958,
+      "rejected_background_or_lowconf": 0.5231
+     }
+    }
+   }
+  },
+  "4446375": {
+   "file": "4446375-uhd_3840_2160_25fps.mp4",
+   "expected_dominant_target": "drone",
+   "n_crops": 239,
+   "models": {
+    "v1_E-visual-v1": {
+     "weights": "<repo>\\models\\visual_classifier_v1.pth",
+     "experiment_id": "E-visual-v1",
+     "config_hash": "a71373159dc0",
+     "input_size_px": 96,
+     "n_crops": 239,
+     "counts": {
+      "airplane": 43,
+      "drone": 5,
+      "helicopter": 23,
+      "rejected_background_or_lowconf": 168
+     },
+     "share": {
+      "airplane": 0.1799,
+      "drone": 0.0209,
+      "helicopter": 0.0962,
+      "rejected_background_or_lowconf": 0.7029
+     },
+     "mean_confidence": {
+      "airplane": 0.6879,
+      "drone": 0.6512,
+      "helicopter": 0.677,
+      "rejected_background_or_lowconf": 0.8131
+     }
+    },
+    "v2_E-visual-v2": {
+     "weights": "<repo>\\models\\visual_classifier.pth",
+     "experiment_id": "E-visual-v2",
+     "config_hash": "e182343cd785",
+     "input_size_px": 96,
+     "n_crops": 239,
+     "counts": {
+      "airplane": 3,
+      "bird": 41,
+      "drone": 6,
+      "helicopter": 8,
+      "rejected_background_or_lowconf": 181
+     },
+     "share": {
+      "airplane": 0.0126,
+      "bird": 0.1715,
+      "drone": 0.0251,
+      "helicopter": 0.0335,
+      "rejected_background_or_lowconf": 0.7573
+     },
+     "mean_confidence": {
+      "airplane": 0.5378,
+      "bird": 0.8753,
+      "drone": 0.649,
+      "helicopter": 0.6109,
+      "rejected_background_or_lowconf": 0.8685
+     }
+    }
+   }
+  },
+  "9623271": {
+   "file": "9623271-hd_1920_1080_30fps.mp4",
+   "expected_dominant_target": "passenger",
+   "n_crops": 141,
+   "models": {
+    "v1_E-visual-v1": {
+     "weights": "<repo>\\models\\visual_classifier_v1.pth",
+     "experiment_id": "E-visual-v1",
+     "config_hash": "a71373159dc0",
+     "input_size_px": 96,
+     "n_crops": 141,
+     "counts": {
+      "airplane": 51,
+      "rejected_background_or_lowconf": 90
+     },
+     "share": {
+      "airplane": 0.3617,
+      "rejected_background_or_lowconf": 0.6383
+     },
+     "mean_confidence": {
+      "airplane": 0.7883,
+      "rejected_background_or_lowconf": 0.7077
+     }
+    },
+    "v2_E-visual-v2": {
+     "weights": "<repo>\\models\\visual_classifier.pth",
+     "experiment_id": "E-visual-v2",
+     "config_hash": "e182343cd785",
+     "input_size_px": 96,
+     "n_crops": 141,
+     "counts": {
+      "airplane": 29,
+      "bird": 43,
+      "rejected_background_or_lowconf": 69
+     },
+     "share": {
+      "airplane": 0.2057,
+      "bird": 0.305,
+      "rejected_background_or_lowconf": 0.4894
+     },
+     "mean_confidence": {
+      "airplane": 0.8487,
+      "bird": 0.7268,
+      "rejected_background_or_lowconf": 0.7022
+     }
+    }
+   }
+  }
+ }
+}

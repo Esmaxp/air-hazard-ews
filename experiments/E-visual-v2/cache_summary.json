@@ -1,0 +1,68 @@
+{
+ "split_audit": {
+  "halmstad_entries": 289,
+  "aod4_groups": 680,
+  "aod4_groups_in_guarded_families": 185,
+  "total_keys": 969
+ },
+ "splits": {
+  "train": {
+   "split": "train",
+   "side_px": 128,
+   "n": 31450,
+   "counts_by_source_label": {
+    "halmstad": {
+     "airplane": 1247,
+     "background": 6287,
+     "bird": 1309,
+     "drone": 2608,
+     "helicopter": 1353
+    },
+    "aod4": {
+     "airplane": 4616,
+     "bird": 5677,
+     "drone": 4713,
+     "helicopter": 3640
+    }
+   },
+   "groups_by_source": {
+    "halmstad": 196,
+    "aod4": 347
+   },
+   "options": {
+    "seed": 42,
+    "halmstad_frame_step": 10
+   },
+   "decode_seconds": 149.0
+  },
+  "val": {
+   "split": "val",
+   "side_px": 128,
+   "n": 7444,
+   "counts_by_source_label": {
+    "halmstad": {
+     "airplane": 319,
+     "background": 1521,
+     "bird": 468,
+     "drone": 540,
+     "helicopter": 315
+    },
+    "aod4": {
+     "airplane": 1330,
+     "bird": 1017,
+     "drone": 719,
+     "helicopter": 1215
+    }
+   },
+   "groups_by_source": {
+    "halmstad": 46,
+    "aod4": 74
+   },
+   "options": {
+    "seed": 42,
+    "halmstad_frame_step": 10
+   },
+   "decode_seconds": 29.9
+  }
+ }
+}
