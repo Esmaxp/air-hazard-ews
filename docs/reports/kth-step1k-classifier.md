@@ -602,15 +602,71 @@ The gate has four conditions. Their status at the time of writing:
 | 3. `python -m pytest tests -q` green | **met** - 608 passed, 3 xfailed (543 + 3 baseline on `main`, + 65 new) |
 | 4. time left in the same working day | see Section 12.1 |
 
-### 12.1 What was done about it
+All four were met, so the CNN ran - **after** the baseline above was written
+up and committed, in the card's order. Experiment ID **E4-kth-cnn-v1**,
+evidence in `experiments/E4-kth-cnn-v1/`.
 
-See the handoff note `docs/handoffs/T-6-13.md` for the decision actually
-taken and, if a CNN was trained, Section 13 below for its numbers measured on
-the same split with the same controls. The card's rule applies either way:
-**if the CNN does not beat this baseline, the kill criterion fires, the
-baseline is what goes into the surrogate and the demo, and the negative result
-is the reported outcome** (CLAUDE.md rule 9, ADR-005 Section 6). No bigger
-model is to be tried after a loss.
+### 12.1 Verdict: the CNN does not beat the baseline, so the kill criterion fires
+
+| arm | segment macro-F1 | spread | rec macro-F1 | ECE | parameters | train time |
+|---|---|---|---|---|---|---|
+| handcrafted features + gradient boosting (**deliverable**) | **0.9343** | ±0.0000 over 5 seeds (deterministic) | 1.000 (15/15) | 0.0206 | - (15 features, 200 boosting iterations) | 21 s |
+| small CNN on the spectrogram image | **0.9326** | **±0.0091** over 5 seeds | 1.000 (15/15) | 0.0177-0.0239 | 4,962 | ~165 s |
+
+Per-seed CNN results (`cnn_vs_baseline.json`):
+
+| seed | 11 | 22 | 33 | 42 | 7 | mean ± std |
+|---|---|---|---|---|---|---|
+| segment macro-F1 | 0.9424 | 0.9317 | 0.9255 | 0.9433 | 0.9200 | **0.9326 ± 0.0091** |
+| ECE | 0.0177 | 0.0239 | 0.0236 | 0.0179 | 0.0229 | 0.0212 |
+| recording macro-F1 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+**The CNN's mean is 0.0017 *below* the baseline**, its best seed is 0.0090
+above and its worst 0.0143 below, and the whole spread sits inside the
+baseline's [0.862, 0.964] recording-level interval. Two of five seeds beat the
+baseline and three do not. By CLAUDE.md rule 9 and ADR-005 Section 6 that is a
+loss, not a tie in the CNN's favour: **the handcrafted baseline stays the
+deliverable, goes into the confusion surrogate and the demo, and no larger
+model is tried.** The card is explicit that this is a successful documented
+outcome.
+
+### 12.2 Why the CNN's number should be read as an upper bound
+
+Two reasons to trust the CNN *less* than its 0.9326, both visible in the
+committed per-epoch history:
+
+1. **The best epoch was selected on validation, and the epoch-to-epoch
+   variance is large.** Seed 11's validation macro-F1 over 15 epochs went
+   0.618, 0.605, 0.783, 0.758, 0.868, 0.871, 0.797, 0.901, ..., 0.793, 0.942,
+   0.922, 0.933, 0.910 - a swing of 0.15 between adjacent epochs. Taking the
+   maximum of 15 such draws is an optimistic estimator, and the baseline gets
+   no equivalent favour (it has no epochs to choose from). A last-epoch
+   comparison would put the CNN further behind.
+2. **It spends validation twice**: once for epoch selection and once as the
+   reported score. The baseline spends it once, for model choice.
+
+### 12.3 What the CNN was and was not
+
+Deliberately small: two convolution blocks (16 then 32 channels), pooling
+**only along Doppler** because the image is 64 x 11 and two time-pooling steps
+would leave 2 of the 11 frames, then global average pooling and a linear
+layer - 4,962 parameters. Trained on the same capped 9,511 segments as the
+baseline, with the same `[A]` per-recording cap, class-weighted
+cross-entropy (matching `class_weight="balanced"`), AdamW with cosine decay,
+and **no augmentation**: there is no label-preserving transform of a
+time-Doppler image that is physically defensible without an ADR (a Doppler
+flip changes the sign of radial velocity, a time flip reverses the dwell, a
+translation moves the body line to a velocity the target did not have), and
+T-6-21's silhouette augmentation is the cautionary example of adding one
+anyway. A ResNet18 would bring 11M parameters to 704-pixel inputs and 9,511
+training images; that is an overfitting demonstration, not a rule-9
+comparison.
+
+Both arms are scored by **the same metric code** - `evaluate_cnn` wraps the
+CNN's probabilities so `kth_baseline.evaluate` runs over them unchanged, with
+the same per-segment and per-recording metrics, the same recording-level
+bootstrap and the same ECE. A comparison across two metric implementations
+would not be a comparison.
 
 ## 13. What this report does not claim
 
