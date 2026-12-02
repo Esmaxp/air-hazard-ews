@@ -11,6 +11,8 @@ Stages (each writes one JSON under `--results-dir`, which is
     noise     the pure-noise rejection control
     addenda   end-to-end latency, the binomial interval for the per-recording
               result, and the seed spread of a stochastic model
+    shuffle-null  the label-shuffle control's null distribution over many
+              permutations, with each draw's retained agreement
 
 Feature tables come from `scripts/extract_kth_features.py` and live in
 `--work-dir` (an artefact directory, never committed, never under `data/`).
@@ -463,6 +465,120 @@ def stage_noise(work: Path, results: Path, model_name: str) -> None:
     )
 
 
+def stage_shuffle_null(work: Path, results: Path, model_name: str, n_shuffles: int) -> None:
+    """The label-shuffle control's **null distribution**, not three draws of it.
+
+    Why this stage exists. A recording-level label shuffle permutes 31 drone
+    and 40 bird labels over 71 recordings, so the shuffled labelling keeps the
+    true label of a random subset of recordings: the expected agreement is
+    (31^2 + 40^2) / 71^2 = 0.508, and the count of correctly-relabelled drone
+    recordings is hypergeometric with standard deviation about 2.6 of 31. A
+    single shuffle therefore carries real residual signal - positive or
+    negative - and its balanced accuracy is **not** an estimate of chance.
+
+    This was found the hard way: the CNN stretch's second shuffle reached
+    balanced accuracy 0.700, which looks like leakage until the retained
+    agreement of that particular permutation (55%) is read off. So the control
+    is reported here as a distribution over `n_shuffles` permutations, with
+    each draw's retained agreement next to its score, and the true-label
+    result is judged against that distribution the way a permutation test
+    should be.
+    """
+    train, val = _tables(work)
+    seed0 = FROZEN["seeds"][0]
+    truth = train.label_of_recording()
+    rows = []
+    for i in range(n_shuffles):
+        s = 1000 + i
+        rng = np.random.default_rng([s, 5])
+        shuffled = kb.label_shuffle(train, rng)
+        after = shuffled.label_of_recording()
+        agree = float(
+            np.mean([after[r] == v for r, v in truth.items()])
+        )
+        model = kb.fit_model(kb.build_model(model_name, seed0), shuffled)
+        ev = kb.evaluate(
+            f"shuffle{s}", model, val, np.random.default_rng([s, 6]), with_ci=False
+        ).as_dict()
+        rows.append(
+            {
+                "shuffle_seed": s,
+                "n_recordings_relabelled": shuffled.meta["label_shuffle"][
+                    "n_recordings_relabelled"
+                ],
+                "retained_agreement": agree,
+                "segment_balanced_accuracy": ev["segment"]["balanced_accuracy"],
+                "segment_macro_f1": ev["segment"]["macro_f1"],
+                "recording_macro_f1": ev["recording_mean_proba"]["macro_f1"],
+            }
+        )
+        print(
+            f"shuffle {s}: agreement {agree:.3f} -> bal acc "
+            f"{rows[-1]['segment_balanced_accuracy']:.4f} macro-F1 "
+            f"{rows[-1]['segment_macro_f1']:.4f}",
+            flush=True,
+        )
+
+    bal = np.array([r["segment_balanced_accuracy"] for r in rows])
+    f1 = np.array([r["segment_macro_f1"] for r in rows])
+    agr = np.array([r["retained_agreement"] for r in rows])
+    true_model = kb.fit_model(kb.build_model(model_name, seed0), train)
+    true_ev = kb.evaluate(
+        model_name, true_model, val, np.random.default_rng([seed0, 7]), with_ci=False
+    ).as_dict()
+    true_f1 = float(true_ev["segment"]["macro_f1"])
+    true_bal = float(true_ev["segment"]["balanced_accuracy"])
+    _write(
+        results / "shuffle_null_distribution.json",
+        {
+            "question": (
+                "what is the label-shuffle control's null distribution, and "
+                "does the true-label result lie outside it"
+            ),
+            "model": model_name,
+            "n_shuffles": n_shuffles,
+            "expected_agreement_by_arithmetic": (31**2 + 40**2) / 71**2,
+            "runs": rows,
+            "null_summary": {
+                "balanced_accuracy": {
+                    "mean": float(bal.mean()),
+                    "std": float(bal.std()),
+                    "min": float(bal.min()),
+                    "max": float(bal.max()),
+                },
+                "macro_f1": {
+                    "mean": float(f1.mean()),
+                    "std": float(f1.std()),
+                    "min": float(f1.min()),
+                    "max": float(f1.max()),
+                },
+                "retained_agreement": {
+                    "mean": float(agr.mean()),
+                    "std": float(agr.std()),
+                    "min": float(agr.min()),
+                    "max": float(agr.max()),
+                },
+                "correlation_agreement_vs_balanced_accuracy": float(
+                    np.corrcoef(agr, bal)[0, 1]
+                ),
+            },
+            "true_labels": {
+                "segment_macro_f1": true_f1,
+                "segment_balanced_accuracy": true_bal,
+            },
+            "permutation_test": {
+                "n_shuffles_at_or_above_true_macro_f1": int(np.sum(f1 >= true_f1)),
+                "n_shuffles_at_or_above_true_balanced_accuracy": int(
+                    np.sum(bal >= true_bal)
+                ),
+                "p_value_upper_bound_macro_f1": float(
+                    (np.sum(f1 >= true_f1) + 1) / (n_shuffles + 1)
+                ),
+            },
+        },
+    )
+
+
 def stage_addenda(work: Path, results: Path, model_name: str) -> None:
     """Three numbers the other stages cannot produce on their own.
 
@@ -602,12 +718,21 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "stage",
-        choices=["select", "final", "controls", "sweep", "noise", "addenda"],
+        choices=[
+            "select",
+            "final",
+            "controls",
+            "sweep",
+            "noise",
+            "addenda",
+            "shuffle-null",
+        ],
     )
     p.add_argument("--work-dir", required=True)
     p.add_argument("--results-dir", default=str(REPO_ROOT / "experiments" / EXPERIMENT_ID))
     p.add_argument("--model", default="random_forest")
     p.add_argument("--seed", type=int, default=FROZEN["seeds"][0])
+    p.add_argument("--n-shuffles", type=int, default=20)
     args = p.parse_args(argv)
 
     work, results = Path(args.work_dir), Path(args.results_dir)
@@ -621,6 +746,8 @@ def main(argv: list[str] | None = None) -> int:
         stage_sweep(work, results, args.model)
     elif args.stage == "noise":
         stage_noise(work, results, args.model)
+    elif args.stage == "shuffle-null":
+        stage_shuffle_null(work, results, args.model, args.n_shuffles)
     else:
         stage_addenda(work, results, args.model)
     return 0

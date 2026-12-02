@@ -668,6 +668,78 @@ the same per-segment and per-recording metrics, the same recording-level
 bootstrap and the same ECE. A comparison across two metric implementations
 would not be a comparison.
 
+Measured size of the epoch-selection advantage (`cnn_vs_baseline.json`
+`cnn_runs[].history`):
+
+| | selected epoch | last epoch |
+|---|---|---|
+| segment macro-F1, mean over 5 seeds | **0.9326 ± 0.0092** | **0.9044 ± 0.0054** |
+
+So 0.028 of the CNN's score is the maximum-over-15-epochs effect. Even the
+optimistic figure does not beat the baseline.
+
+### 12.4 Under the SNR sweep the CNN loses decisively
+
+This is the comparison the knowledge pack's kill criterion actually names.
+Same noise conditions as Section 9.1, same validation recordings, CNN seed 11
+(its *best* seed), `cnn_snr_sweep.json`:
+
+| injected noise | median `peak_excess_db` | CNN macro-F1 | baseline macro-F1 | **CNN − baseline** | CNN bal. acc. | baseline bal. acc. | CNN ECE | baseline ECE |
+|---|---|---|---|---|---|---|---|---|
+| none | 35.7 dB | 0.9424 | 0.9343 | **+0.0081** | 0.9548 | 0.9449 | 0.018 | 0.021 |
+| +0 dB | 25.9 dB | 0.4849 | 0.6321 | **−0.1472** | 0.7551 | 0.8484 | 0.164 | 0.046 |
+| +5 dB | 21.6 dB | 0.2920 | 0.5747 | **−0.2827** | 0.6066 | 0.7494 | 0.444 | 0.032 |
+| +10 dB | 17.2 dB | 0.1433 | 0.5988 | **−0.4555** | 0.5087 | 0.6195 | 0.667 | 0.078 |
+| +15 dB | 12.9 dB | 0.0945 | 0.5323 | **−0.4378** | 0.4862 | 0.5333 | 0.738 | 0.069 |
+| +20 dB | 10.2 dB | 0.0884 | 0.5038 | **−0.4154** | 0.4913 | 0.5064 | 0.744 | 0.046 |
+
+The CNN's advantage exists only in the clean condition, is worth 0.008 there,
+and reverses to a 0.15-0.46 deficit as soon as any noise is injected. Its
+calibration collapses with it: **ECE 0.74 against the baseline's 0.05** at
++15 dB, i.e. the CNN becomes confidently wrong exactly where it stops being
+right, while the handcrafted model's probabilities stay usable. The
+per-recording decision degrades from 1.000 to 0.348 for the CNN by +5 dB,
+against 0.866 for the baseline at the same level.
+
+The knowledge pack's kill criterion is worded "if the CNN does not beat
+handcrafted features **under the SNR sweep**, the surrogate and the demo use
+the handcrafted model." It does not, by a wide margin. **Decision: the
+handcrafted baseline is the model. The CNN is a documented negative result and
+no larger architecture is tried** (the card forbids retrying after a loss).
+
+### 12.5 Where the CNN *is* better: inference cost
+
+| arm | ms/segment, batch 1 | ms/segment, batched | parameters |
+|---|---|---|---|
+| handcrafted: features + calibrated GBM | 72.25 | 1.30 | 15 features, 200 trees x 5 calibration members |
+| CNN forward pass | **0.49** | **0.18** | 4,962 |
+
+`cnn_latency.json` (forward-pass timing is weight-independent, so a freshly
+initialised model was timed; this is stated in the file). The CNN also skips
+the CFAR/morphology/CCL feature stage and needs only the spectrogram. None of
+that changes the verdict - the baseline is fast enough at 7 ms/segment
+end-to-end batched - but it is the one axis on which the learned model wins,
+and it is recorded rather than omitted.
+
+### 12.6 A methodological finding from the CNN's shuffle control
+
+The CNN's two label-shuffle runs came out at balanced accuracy **0.332** and
+**0.700**, not at the 0.5 the baseline's three draws showed. That looks like
+leakage and is not. A recording-level shuffle permutes 31 drone and 40 bird
+labels over 71 recordings, so the shuffled labelling **keeps the true label of
+a random subset of recordings**: the expected agreement is
+(31² + 40²)/71² = 0.508, and the number of still-correctly-labelled drone
+recordings is hypergeometric with a standard deviation of about 2.6 out of 31.
+One shuffle therefore carries real residual signal, positive or negative, and
+its balanced accuracy is **not an estimate of chance**. The CNN's two draws
+retained 55% and 49% agreement respectively, and used a different generator
+from the baseline's, so the two arms' shuffle numbers were never comparable
+draws in the first place.
+
+Section 8.1 is therefore re-reported as a proper permutation test over 20
+shuffles; see Section 8.1.1. The lesson for the next agent is in the handoff:
+**three draws of a high-variance control are not a control.**
+
 ## 13. What this report does not claim
 
 - **Not a test number.** Everything above is train-fitted and
