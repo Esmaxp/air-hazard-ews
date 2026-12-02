@@ -1,0 +1,298 @@
+"""Run T-6-13's gated CNN stretch and compare it with the handcrafted baseline.
+
+    python scripts/train_kth_cnn.py --work-dir <dir>                  # seeds + controls
+    python scripts/train_kth_cnn.py --work-dir <dir> --stage sweep    # SNR sweep
+
+The comparison that decides the kill criterion (CLAUDE.md rule 9, ADR-005
+Section 6) is CNN vs handcrafted baseline on the **same** validation
+recordings, scored by the **same** metric code, clean and under the SNR sweep.
+Nothing here reads the test split.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "src"))
+sys.path.insert(0, str(REPO_ROOT))
+
+from airews.classify import kth_baseline as kb  # noqa: E402
+from airews.classify import kth_cnn as kc  # noqa: E402
+from airews.classify.kth_features import (  # noqa: E402
+    load_feature_table,
+    subsample_per_recording,
+)
+from airews.classify.kth_images import load_image_table  # noqa: E402
+from experiments.runner import config_hash, git_commit  # noqa: E402
+
+EXPERIMENT_ID = "E4-kth-cnn-v1"
+SEEDS = (11, 22, 33, 42, 7)
+NOISE_LEVELS = (0.0, 5.0, 10.0, 15.0, 20.0)
+BASELINE_MODEL = "hist_gb"
+CAP = 200
+
+
+def _env() -> dict[str, Any]:
+    import sklearn
+    import torch
+
+    return {
+        "python": sys.version.split()[0],
+        "numpy": np.__version__,
+        "sklearn": sklearn.__version__,
+        "torch": torch.__version__,
+        "platform": platform.platform(),
+        "torch_threads": torch.get_num_threads(),
+    }
+
+
+def _write(path: Path, payload: dict[str, Any], config: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = {
+        "experiment_id": EXPERIMENT_ID,
+        "git_commit": git_commit(REPO_ROOT),
+        "config_hash": config_hash(config),
+        "config": config,
+        "environment": _env(),
+        "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "gate": (
+            "ADR-006 Section 4a: this is the stretch. The handcrafted baseline "
+            "in experiments/E4-kth-baseline-v1 is the deliverable."
+        ),
+        **payload,
+    }
+    path.write_text(json.dumps(body, indent=2, default=str), encoding="utf-8")
+    print(f"wrote {path.name}")
+
+
+def _baseline_model(work: Path) -> Any:
+    train = subsample_per_recording(load_feature_table(work / "features_train.npz"), CAP)
+    return kb.fit_model(kb.build_model(BASELINE_MODEL, SEEDS[0]), train), train
+
+
+def stage_main(work: Path, results: Path, epochs: int) -> None:
+    train_img = load_image_table(work / "images_train.npz")
+    val_img = load_image_table(work / "images_val.npz")
+    val_feat = load_feature_table(work / "features_val.npz")
+
+    runs = []
+    best_run = None
+    for seed in SEEDS:
+        cfg = kc.CnnConfig(seed=seed, epochs=epochs, max_per_recording=CAP)
+        print(f"--- CNN seed {seed} ---", flush=True)
+        run = kc.train_cnn(train_img, val_img, cfg)
+        ev = kc.evaluate_cnn(
+            f"cnn_seed{seed}", run, val_img, np.random.default_rng([seed, 21])
+        )
+        runs.append(
+            {
+                "seed": seed,
+                "config": cfg.as_dict(),
+                "n_parameters": run.n_parameters,
+                "best_epoch": run.best_epoch,
+                "train_seconds": run.train_seconds,
+                "history": run.history,
+                "segment_macro_f1": ev["segment"]["macro_f1"],
+                "segment_macro_f1_ci95": ev["confidence_intervals"][
+                    "segment_macro_f1"
+                ]["ci95"],
+                "segment_balanced_accuracy": ev["segment"]["balanced_accuracy"],
+                "bird_recall": ev["segment"]["per_class"]["bird"]["recall"],
+                "bird_precision": ev["segment"]["per_class"]["bird"]["precision"],
+                "drone_recall": ev["segment"]["per_class"]["drone"]["recall"],
+                "recording_macro_f1": ev["recording_mean_proba"]["macro_f1"],
+                "confusion_matrix": ev["segment"]["confusion_matrix"],
+                "ece": ev["calibration"]["ece"],
+            }
+        )
+        print(
+            f"seed {seed}: seg macro-F1 {runs[-1]['segment_macro_f1']:.4f} "
+            f"rec {runs[-1]['recording_macro_f1']:.4f} ECE {runs[-1]['ece']:.4f}",
+            flush=True,
+        )
+        if best_run is None or run.best_val_macro_f1 > best_run.best_val_macro_f1:
+            best_run = run
+
+    assert best_run is not None
+
+    # --- label-shuffle control, same unit as the baseline's ----------------- #
+    shuffles = []
+    for s in (101, 202):
+        shuffled = kc.shuffle_image_labels(train_img, np.random.default_rng([s, 22]))
+        cfg = kc.CnnConfig(seed=SEEDS[0], epochs=epochs, max_per_recording=CAP)
+        run = kc.train_cnn(shuffled, val_img, cfg, verbose=False)
+        ev = kc.evaluate_cnn(
+            f"cnn_shuffle{s}", run, val_img, np.random.default_rng([s, 23]), n_resamples=500
+        )
+        shuffles.append(
+            {
+                "shuffle_seed": s,
+                "n_recordings_relabelled": shuffled.meta["label_shuffle"][
+                    "n_recordings_relabelled"
+                ],
+                "segment_macro_f1": ev["segment"]["macro_f1"],
+                "segment_balanced_accuracy": ev["segment"]["balanced_accuracy"],
+                "recording_macro_f1": ev["recording_mean_proba"]["macro_f1"],
+                "confusion_matrix": ev["segment"]["confusion_matrix"],
+            }
+        )
+        print(
+            f"shuffle {s}: bal acc {shuffles[-1]['segment_balanced_accuracy']:.4f}",
+            flush=True,
+        )
+
+    # --- the baseline arm, re-measured here so both numbers share a run ----- #
+    model, train_feat = _baseline_model(work)
+    base = kb.evaluate(
+        BASELINE_MODEL, model, val_feat, np.random.default_rng([SEEDS[0], 24])
+    ).as_dict()
+
+    macro = [r["segment_macro_f1"] for r in runs]
+    _write(
+        results / "cnn_vs_baseline.json",
+        {
+            "question": (
+                "does a small CNN on the spectrogram image beat the "
+                "handcrafted-feature baseline on validation (rule 9)"
+            ),
+            "train_images": len(train_img),
+            "train_images_after_cap": len(train_img.subsample_per_recording(CAP)),
+            "val_images": len(val_img),
+            "cnn_runs": runs,
+            "cnn_seed_spread": {
+                "segment_macro_f1_mean": float(np.mean(macro)),
+                "segment_macro_f1_std": float(np.std(macro)),
+                "segment_macro_f1_values": macro,
+                "n_seeds": len(SEEDS),
+            },
+            "cnn_label_shuffle": shuffles,
+            "baseline_arm": {
+                "model": BASELINE_MODEL,
+                "train_rows": len(train_feat),
+                "segment_macro_f1": base["segment"]["macro_f1"],
+                "segment_macro_f1_ci95": base["confidence_intervals"][
+                    "segment_macro_f1"
+                ]["ci95"],
+                "segment_balanced_accuracy": base["segment"]["balanced_accuracy"],
+                "bird_recall": base["segment"]["per_class"]["bird"]["recall"],
+                "drone_recall": base["segment"]["per_class"]["drone"]["recall"],
+                "recording_macro_f1": base["recording_mean_proba"]["macro_f1"],
+                "ece": base["calibration"]["ece"],
+            },
+        },
+        {
+            "experiment": EXPERIMENT_ID,
+            "seeds": list(SEEDS),
+            "epochs": epochs,
+            "cap": CAP,
+            "baseline_model": BASELINE_MODEL,
+            "cnn_config": kc.CnnConfig(epochs=epochs).as_dict(),
+        },
+    )
+
+
+def stage_sweep(work: Path, results: Path, epochs: int) -> None:
+    train_img = load_image_table(work / "images_train.npz")
+    val_img = load_image_table(work / "images_val.npz")
+    cfg = kc.CnnConfig(seed=SEEDS[0], epochs=epochs, max_per_recording=CAP)
+    run = kc.train_cnn(train_img, val_img, cfg)
+    model, _ = _baseline_model(work)
+
+    rows = []
+    for level in (None, *NOISE_LEVELS):
+        if level is None:
+            img, feat, tag = val_img, work / "features_val.npz", "clean"
+        else:
+            img_path = work / f"images_val_noise{level:+g}.npz"
+            feat = work / f"features_val_noise{level:+g}.npz"
+            if not img_path.is_file() or not feat.is_file():
+                print(f"missing tables for {level:+g} dB; skipping")
+                continue
+            img, tag = load_image_table(img_path), f"{level:+g} dB"
+        ev_cnn = kc.evaluate_cnn(
+            f"cnn:{tag}", run, img, np.random.default_rng([SEEDS[0], 25]), n_resamples=500
+        )
+        feat_table = load_feature_table(feat)
+        ev_base = kb.evaluate(
+            f"baseline:{tag}",
+            model,
+            feat_table,
+            np.random.default_rng([SEEDS[0], 26]),
+            n_resamples=500,
+        ).as_dict()
+        rows.append(
+            {
+                "noise_rel_db": level,
+                "median_peak_excess_db": float(np.median(feat_table.x[:, 0])),
+                "cnn_segment_macro_f1": ev_cnn["segment"]["macro_f1"],
+                "cnn_segment_balanced_accuracy": ev_cnn["segment"]["balanced_accuracy"],
+                "cnn_recording_macro_f1": ev_cnn["recording_mean_proba"]["macro_f1"],
+                "cnn_ece": ev_cnn["calibration"]["ece"],
+                "baseline_segment_macro_f1": ev_base["segment"]["macro_f1"],
+                "baseline_segment_balanced_accuracy": ev_base["segment"][
+                    "balanced_accuracy"
+                ],
+                "baseline_recording_macro_f1": ev_base["recording_mean_proba"][
+                    "macro_f1"
+                ],
+                "baseline_ece": ev_base["calibration"]["ece"],
+                "cnn_minus_baseline_macro_f1": (
+                    ev_cnn["segment"]["macro_f1"] - ev_base["segment"]["macro_f1"]
+                ),
+            }
+        )
+        print(
+            f"{tag:>8s}: CNN {rows[-1]['cnn_segment_macro_f1']:.4f} vs baseline "
+            f"{rows[-1]['baseline_segment_macro_f1']:.4f} "
+            f"(delta {rows[-1]['cnn_minus_baseline_macro_f1']:+.4f})",
+            flush=True,
+        )
+
+    _write(
+        results / "cnn_snr_sweep.json",
+        {
+            "question": (
+                "does the CNN beat the handcrafted baseline under the SNR "
+                "sweep (the knowledge pack's kill criterion)"
+            ),
+            "cnn_seed": SEEDS[0],
+            "cnn_best_epoch": run.best_epoch,
+            "rows": rows,
+        },
+        {
+            "experiment": EXPERIMENT_ID + "-sweep",
+            "seed": SEEDS[0],
+            "epochs": epochs,
+            "cap": CAP,
+            "baseline_model": BASELINE_MODEL,
+            "noise_levels": list(NOISE_LEVELS),
+        },
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--work-dir", required=True)
+    p.add_argument("--results-dir", default=str(REPO_ROOT / "experiments" / EXPERIMENT_ID))
+    p.add_argument("--stage", default="main", choices=["main", "sweep"])
+    p.add_argument("--epochs", type=int, default=12)
+    args = p.parse_args(argv)
+    work, results = Path(args.work_dir), Path(args.results_dir)
+    if args.stage == "main":
+        stage_main(work, results, args.epochs)
+    else:
+        stage_sweep(work, results, args.epochs)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
