@@ -35,7 +35,7 @@ from pydantic import BaseModel, ValidationError
 from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
 from airews.stream.session import DEFAULT_MAX_WIDTH_PX, FusedSession
 from airews.stream.video_source import VideoSource, VideoSourceError, resize_for_wire
-from airews.stream.wire import stream_message_to_wire
+from airews.stream.wire import encode_scalar_field_db, stream_message_to_wire
 from airews.stream.zone import ZonePolygon
 from airews.video.errors import VideoFrontEndError
 
@@ -157,6 +157,15 @@ class StartControl(BaseModel):
     realtime: bool = True
 
 
+def _wire_with_fixed_db_scale(message):
+    """Wire form of a message whose radar image uses a fixed dB window (see wire.py)."""
+    wire = stream_message_to_wire(message)
+    frame = getattr(message, "frame", None)
+    if frame is not None and getattr(frame, "scale", None) == "linear_power" and wire.get("frame"):
+        wire["frame"]["image"] = encode_scalar_field_db(frame.image)
+    return wire
+
+
 @app.websocket("/ws/video")
 async def ws_video(websocket: WebSocket) -> None:
     await websocket.accept()
@@ -189,7 +198,7 @@ async def ws_video(websocket: WebSocket) -> None:
         await websocket.send_json({"type": "started", **session.info})
         for message, stages in session.run():
             await websocket.send_json(
-                {"type": "frame", "message": stream_message_to_wire(message), "stages": stages}
+                {"type": "frame", "message": _wire_with_fixed_db_scale(message), "stages": stages}
             )
     except WebSocketDisconnect:
         logger.info("client disconnected from /ws/video")

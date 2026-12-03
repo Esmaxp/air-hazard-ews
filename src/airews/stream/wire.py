@@ -85,9 +85,9 @@ def encode_scalar_field(arr: np.ndarray) -> dict[str, Any]:
         if vmax <= vmin:
             vmax = vmin + 1.0
         normalized = np.zeros_like(finite, dtype=np.uint8)
-        normalized[mask] = np.clip(
-            (finite[mask] - vmin) / (vmax - vmin) * 255.0, 0, 255
-        ).astype(np.uint8)
+        normalized[mask] = np.clip((finite[mask] - vmin) / (vmax - vmin) * 255.0, 0, 255).astype(
+            np.uint8
+        )
     ok, buf = cv2.imencode(".png", normalized)
     if not ok:
         raise ValueError("failed to encode scalar field array for the wire")
@@ -97,6 +97,33 @@ def encode_scalar_field(arr: np.ndarray) -> dict[str, Any]:
         "shape": list(arr.shape),
         "vmin": vmin,
         "vmax": vmax,
+        "data_b64": base64.b64encode(buf.tobytes()).decode("ascii"),
+    }
+
+
+def encode_scalar_field_db(
+    arr_linear: np.ndarray, lo_db: float = -5.0, hi_db: float = 35.0
+) -> dict[str, Any]:
+    """Linear power -> dB, mapped onto a FIXED window and sent as an 8-bit PNG.
+
+    `encode_scalar_field` rescales every frame to its own min/max, so one strong target
+    turns the noise floor black and the colours mean something different each frame. Here
+    the window is the same for every frame: 0 dB is the noise floor (the demo normalises
+    noise power to 1.0), `lo_db`..`hi_db` is what the legend shows. Values outside clip.
+    """
+    arr = np.asarray(arr_linear, dtype=np.float64)
+    db = 10.0 * np.log10(np.maximum(arr, 1e-6))
+    norm = np.rint(np.clip((db - lo_db) / (hi_db - lo_db) * 255.0, 0, 255)).astype(np.uint8)
+    ok, buf = cv2.imencode(".png", norm)
+    if not ok:
+        raise ValueError("failed to encode dB field for the wire")
+    return {
+        "__kind__": _SCALAR_FIELD_KIND,
+        "format": "png",
+        "shape": list(arr.shape),
+        "vmin": lo_db,
+        "vmax": hi_db,
+        "units": "dB re. noise floor (0 dB = noise power 1.0)",
         "data_b64": base64.b64encode(buf.tobytes()).decode("ascii"),
     }
 

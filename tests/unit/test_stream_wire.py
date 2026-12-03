@@ -70,3 +70,28 @@ def test_stage_images_are_downscaled_to_display_width():
     mask = np.zeros((720, 1280), dtype=np.uint8)
     assert encode_stage_image(mask, max_width_px=640)["shape"] == [360, 640]
     assert encode_stage_image(mask)["shape"] == [720, 1280]
+
+
+def test_db_field_uses_a_fixed_window_so_colours_do_not_drift_between_frames():
+    """Per-frame min/max scaling turned the noise black next to a strong target and let one
+    colour mean different levels each frame. The dB encoder must not depend on the frame."""
+    import base64
+
+    import cv2
+
+    from airews.stream.wire import encode_scalar_field_db
+
+    def decode(d):
+        raw = np.frombuffer(base64.b64decode(d["data_b64"]), np.uint8)
+        return cv2.imdecode(raw, cv2.IMREAD_UNCHANGED)
+
+    quiet = np.ones((6, 6))  # pure noise floor, 0 dB
+    loud = np.ones((6, 6))
+    loud[2, 2] = 1000.0  # +30 dB target
+    a, b = encode_scalar_field_db(quiet), encode_scalar_field_db(loud)
+    assert (a["vmin"], a["vmax"]) == (b["vmin"], b["vmax"]) == (-5.0, 35.0)
+    ia, ib = decode(a), decode(b)
+    assert ia[0, 0] == ib[0, 0], "the same noise cell must get the same colour in both frames"
+    assert ib[0, 0] == round(5 / 40 * 255) and ib[2, 2] == round(35 / 40 * 255)
+    assert ib[2, 2] > ib[0, 0] > 0, "noise stays visible (not crushed to black) next to a target"
+    assert "dB" in b["units"]

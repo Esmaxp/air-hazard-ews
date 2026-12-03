@@ -546,11 +546,37 @@ function sizeRadarCanvas() {
   radarCanvas.height = Math.round(w * 0.75);
 }
 
+// Fixed dB colour scale: the server maps power to dB on a window that never changes
+// (wire.encode_scalar_field_db), so one colour always means the same level. The legend is
+// drawn from that window's own vmin/vmax; it is skipped for mask stages (no units).
+const radarLegend = $("radar-legend");
+function drawRadarLegend(imageObj) {
+  if (!radarLegend) return;
+  var c = radarLegend.getContext("2d");
+  c.clearRect(0, 0, radarLegend.width, radarLegend.height);
+  if (!imageObj || typeof imageObj.units !== "string") return;
+  var W = radarLegend.width, barH = 12, x0 = 40, x1 = W - 40;
+  for (var x = x0; x < x1; x++) {
+    var v = Math.round((x - x0) / (x1 - x0) * 255);
+    c.fillStyle = "rgb(" + RADAR_LUT[v * 3] + "," + RADAR_LUT[v * 3 + 1] + "," + RADAR_LUT[v * 3 + 2] + ")";
+    c.fillRect(x, 2, 1, barH);
+  }
+  c.fillStyle = "#5b6b7c"; c.font = "11px sans-serif"; c.textAlign = "center";
+  var lo = imageObj.vmin, hi = imageObj.vmax;
+  for (var d = Math.ceil(lo / 10) * 10; d <= hi; d += 10) {
+    var tx = x0 + (d - lo) / (hi - lo) * (x1 - x0);
+    c.fillRect(tx, 2 + barH, 1, 3);
+    c.fillText(d + " dB", tx, 2 + barH + 15);
+  }
+  c.textAlign = "right"; c.fillText("sabit ölçek: gürültü tabanı ≈ 0 dB", W - 2, radarLegend.height - 3);
+}
+
 function renderRadarPanel(message) {
   var stageKey = activeRadarStage;
   var imageObj = stageKey ? latestStages.radar[stageKey] : (message.frame ? message.frame.image : null);
   updateRadarAxisCaption(message.frame);
   if (!hasImage(imageObj)) return;
+  drawRadarLegend(stageKey ? null : imageObj);
   var seq = ++_radarSeq;
   bitmapFromTagged(imageObj).then(function(bmp) {
     if (_radarSeq !== seq) { bmp.close(); return; }
