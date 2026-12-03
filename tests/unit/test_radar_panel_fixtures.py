@@ -23,3 +23,31 @@ def test_known_target_fixtures_pass(monkeypatch, capsys):
     assert mod.main() == 0
     out = capsys.readouterr().out
     assert "documented limit" in out and "FAIL" not in out
+
+
+def test_a_moved_limit_or_wrong_position_fails_control_arm(monkeypatch, capsys, tmp_path):
+    """Control: if the chain's behaviour differed from a fixture, main() must return 1."""
+    import json
+
+    mod = _load()
+    bad = {
+        "name": "control",
+        "cases": [
+            # masking claims 0 plots for 40 m apart; claim 2 instead -> must fail
+            {
+                "id": "wrong_limit",
+                "kind": "limit",
+                "expect_plots": 2,
+                "must_match": [],
+                "entities": [
+                    {"range_m": 300, "azimuth_deg": 0},
+                    {"range_m": 340, "azimuth_deg": 0},
+                ],
+            },
+        ],
+    }
+    fx = tmp_path / "bad.json"
+    fx.write_text(json.dumps(bad), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["eval_radar_panel.py", "--fixtures", str(fx)])
+    assert mod.main() == 1
+    assert "FAIL (limit moved)" in capsys.readouterr().out

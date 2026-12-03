@@ -45,6 +45,7 @@ Windows'ta make yoksa bir kez kurun: `winget install GnuWin32.Make` veya `choco 
 
 - Yol haritası: `docs/ROADMAP.md`
 - Proje kuralları: `CLAUDE.md`
+- Kapsam çiti (yapmadıklarımız ve ölçülmüş sınırlar): `docs/SCOPE-FENCE.md`
 - Veri kartları: `docs/data_cards/`, lisanslar: `docs/LICENSES.md`
 
 ## Veri ve atıf

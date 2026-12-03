@@ -1,30 +1,17 @@
 {
   "name": "radar_panel_known_targets",
-  "comment": "Targets injected through the real renderer; ground truth by construction. 'detect': one plot within one grid cell. 'miss': a documented detection-range limit (measured 2026-12-03: beyond ~450 m the CFAR mask of a drone-RCS target shrinks to 4 cells and the 4-connected opening erases it). If the limit moves, this fails.",
-  "targets": [
-    {
-      "id": "t400_0",
-      "range_m": 400,
-      "azimuth_deg": 0,
-      "expect": "detect"
-    },
-    {
-      "id": "t40_0",
-      "range_m": 40,
-      "azimuth_deg": 0,
-      "expect": "detect"
-    },
-    {
-      "id": "t200_m14",
-      "range_m": 200,
-      "azimuth_deg": -14,
-      "expect": "detect"
-    },
-    {
-      "id": "t600_12",
-      "range_m": 600,
-      "azimuth_deg": 12,
-      "expect": "miss"
-    }
+  "comment": "Scenes injected through the real renderer; ground truth by construction, rendered at t_s (default 1.0). A case passes when the chain returns exactly expect_plots plots and every entity listed in must_match has its own plot within one grid cell of its true position at t_s. 'kind' says what the case documents: 'detect' = should work; 'limit' = a measured limitation recorded so that a change in it is noticed (measured 2026-12-03, CA-CFAR train 8 / guard 2 cells, pfa 1e-4). Drone RCS for every entity.",
+  "cases": [
+    {"id": "t400_0", "kind": "detect", "entities": [{"range_m": 400, "azimuth_deg": 0}], "expect_plots": 1, "must_match": [0]},
+    {"id": "t40_0", "kind": "detect", "entities": [{"range_m": 40, "azimuth_deg": 0}], "expect_plots": 1, "must_match": [0]},
+    {"id": "t200_m14", "kind": "detect", "entities": [{"range_m": 200, "azimuth_deg": -14}], "expect_plots": 1, "must_match": [0]},
+    {"id": "moving_t0", "kind": "detect", "t_s": 0.0, "entities": [{"range_m": 300, "azimuth_deg": 0, "vel_east_mps": 20}], "expect_plots": 1, "must_match": [0]},
+    {"id": "moving_t5", "kind": "detect", "t_s": 5.0, "entities": [{"range_m": 300, "azimuth_deg": 0, "vel_east_mps": 20}], "expect_plots": 1, "must_match": [0]},
+    {"id": "two_separated", "kind": "detect", "entities": [{"range_m": 200, "azimuth_deg": -10}, {"range_m": 350, "azimuth_deg": 10}], "expect_plots": 2, "must_match": [0, 1]},
+    {"id": "noise_only", "kind": "detect", "entities": [], "expect_plots": 0, "must_match": [], "seeds": 20},
+    {"id": "t600_12", "kind": "limit", "note": "detection range: beyond ~450 m the CFAR mask of a drone-RCS target shrinks to 4 cells and the 4-connected opening erases it", "entities": [{"range_m": 600, "azimuth_deg": 12}], "expect_plots": 0, "must_match": []},
+    {"id": "merge_az_4deg", "kind": "limit", "note": "resolution: two targets 4 deg apart at the same range come out as ONE plot between them", "entities": [{"range_m": 300, "azimuth_deg": -2}, {"range_m": 300, "azimuth_deg": 2}], "expect_plots": 1, "must_match": []},
+    {"id": "masked_r_40m", "kind": "limit", "note": "multi-target masking: two targets 40 m apart in range (inside each other's CA-CFAR training window) are BOTH lost", "entities": [{"range_m": 300, "azimuth_deg": 0}, {"range_m": 340, "azimuth_deg": 0}], "expect_plots": 0, "must_match": []},
+    {"id": "masked_r_80m", "kind": "limit", "note": "multi-target masking: 80 m apart in range, only one of the two is detected", "entities": [{"range_m": 300, "azimuth_deg": 0}, {"range_m": 380, "azimuth_deg": 0}], "expect_plots": 1, "must_match": []}
   ]
 }
