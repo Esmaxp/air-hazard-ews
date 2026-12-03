@@ -19,7 +19,7 @@ Gerçek bir radar donanımı **yoktur**. Hiçbir sonuç saha performansı değil
 ## Süreç yönetimi
 
 `scripts/run.ps1 start|stop|status|logs` demoyu başlatır, durdurur ve kayıtları `logs/` altında tutur
-(Windows'ta `make` gerekmez). Port 8000.
+(Windows'ta `make` gerekmez). Port 8000. Dedektör CUDA gerektirir: betik `.venv-gpu` ortamını kullanır (torch 2.7.1+cu118; içinde fastapi/uvicorn kurulu olmalı). Ortam yoksa CPU'ya düşer, çok yavaştır.
 
 ## Kurulum
 

@@ -8,7 +8,10 @@
 
  Env: AIREWS_PORT (default 8000), AIREWS_HOST (default 127.0.0.1).
  Logs rotate per run: logs/demo.log is the live file, the previous run is kept as
- logs/demo-<timestamp>.log. Requires `uv` and the video-classifier extra (make setup-demo).
+ logs/demo-<timestamp>.log.
+ The fixed-camera detector needs CUDA torch, which lives in the separate .venv-gpu
+ (torch 2.7.1+cu118, see ADR-010). Override with AIREWS_PYTHON; if .venv-gpu is missing the
+ script falls back to `uv run` (CPU torch, much slower detector).
 #>
 param([Parameter(Position = 0)][ValidateSet('start', 'stop', 'status', 'logs')][string]$Cmd = 'status')
 
@@ -33,10 +36,20 @@ switch ($Cmd) {
         if (Get-DemoPid) { Write-Output "already running (pid $(Get-DemoPid)) on http://${BindHost}:${Port}"; break }
         New-Item -ItemType Directory -Force $LogDir | Out-Null
         if (Test-Path $Log) { Move-Item $Log (Join-Path $LogDir ("demo-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))) }
-        $p = Start-Process -FilePath 'uv' -WorkingDirectory $Root -PassThru -WindowStyle Hidden `
+        $gpuPy = Join-Path $Root '.venv-gpu\Scripts\python.exe'
+        $py = if ($env:AIREWS_PYTHON) { $env:AIREWS_PYTHON } elseif (Test-Path $gpuPy) { $gpuPy } else { $null }
+        $uvArgs = @('-m', 'uvicorn', 'airews.stream.app:app', '--host', $BindHost, '--port', $Port)
+        if ($py) {
+            # the venv does not install the project itself: put src and the repo root on the path
+            $env:PYTHONPATH = "$Root\src;$Root"
+            $exe = $py; $argList = $uvArgs
+        } else {
+            Write-Warning 'no .venv-gpu: falling back to uv run (CPU torch)'
+            $exe = 'uv'; $argList = @('run', '--extra', 'video-classifier', 'python') + $uvArgs
+        }
+        $p = Start-Process -FilePath $exe -WorkingDirectory $Root -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput $Log -RedirectStandardError (Join-Path $LogDir 'demo.err.log') `
-            -ArgumentList @('run', '--extra', 'video-classifier', 'python', '-m', 'uvicorn',
-                'airews.stream.app:app', '--host', $BindHost, '--port', $Port)
+            -ArgumentList $argList
         $p.Id | Set-Content $PidFile
         Write-Output "started (pid $($p.Id)) -> http://${BindHost}:${Port}  logs: $Log"
     }
