@@ -1,0 +1,31 @@
+{
+  "model": "E-detector-v1",
+  "threshold": 0.7,
+  "stride": 3,
+  "videos": [
+    {
+      "video": "15322657-hd_1080_1920_30fps.mp4",
+      "duration_s": 58.9,
+      "frames_processed": 589,
+      "raw_detections_total": 23,
+      "events_by_level": {
+        "BILGI": 1
+      },
+      "alarms_per_min": 0.0,
+      "uyari_per_min": 0.0,
+      "events": [
+        {
+          "t_s": 54.2,
+          "level": "BILGI",
+          "class": "airplane",
+          "confidence": 0.848,
+          "track_id": 2
+        }
+      ],
+      "camera_shift_px_at_240": {
+        "median": 0.45894505765168303,
+        "max": 4.162787186312009
+      }
+    }
+  ]
+}
