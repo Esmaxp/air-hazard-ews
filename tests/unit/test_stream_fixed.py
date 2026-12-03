@@ -1,4 +1,4 @@
-"""Fixed-camera session and websocket: events, snapshots, false alarms, legacy off by default."""
+"""Fixed-camera session and websocket: events, snapshots, false alarms, old UI removed."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def test_websocket_streams_events_and_the_page_is_the_fixed_ui(tmp_path, monkeyp
     )
     client = TestClient(app_mod.app)
     assert "fixed.js" in client.get("/").text
-    assert "app.js" in client.get("/legacy.html").text, "the old UI is kept, off the default page"
+    assert client.get("/legacy.html").status_code == 404, "the old UI was removed"
     with client.websocket_connect("/ws/fixed") as ws:
         ws.send_json(
             {

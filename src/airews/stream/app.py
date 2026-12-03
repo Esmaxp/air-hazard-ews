@@ -1,5 +1,5 @@
-"""FastAPI + WebSocket backend for the fused video+radar demo (T-5-01/T-5-05,
-ADR-005). Local-only: no auth, no external hosting.
+"""FastAPI + WebSocket backend for the local demo (ADR-010; the old fused motion-first
+endpoint was removed, see ADR-010 amendment). Local-only: no auth, no external hosting.
 
 Endpoints:
 - `GET  /api/health`                  liveness check.
@@ -8,12 +8,13 @@ Endpoints:
 - `GET  /api/videos`                  lists `data/video/` and `data/uploads/`.
 - `GET  /api/video/preview?path=...`  opens the given local video just long
   enough to read its first frame and report fps/resolution.
-- `WS   /ws/video`                    streams fused `StreamMessage`s.
+- `WS   /ws/fixed`                    fixed-camera detector + warning engine.
+- `WS   /ws/radar`                    simulated radar targets (SIMULATION, no alarms).
 - `GET  /`                            serves the local static frontend.
 
 Assumptions:
 - [A] Single-session local demo: the event loop is blocked while reading/
-  pacing frames inside `ws_video`.
+  pacing frames inside the session loop.
 - [A] Mid-stream stop: the client sends `{"type":"stop"}` then closes the
   socket.
 """
@@ -33,11 +34,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
 from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
-from airews.stream.session import DEFAULT_MAX_WIDTH_PX, FusedSession
+from airews.stream.radar_source import RadarTargetSource, snapshot_to_wire
 from airews.stream.video_source import VideoSource, VideoSourceError, resize_for_wire
-from airews.stream.wire import encode_scalar_field_db, stream_message_to_wire
 from airews.stream.zone import ZonePolygon
-from airews.video.errors import VideoFrontEndError
 
 logger = logging.getLogger("airews.stream")
 
@@ -48,6 +47,7 @@ VIDEO_LIBRARY_DIR = REPO_ROOT / "data" / "video"
 UPLOAD_DIR = REPO_ROOT / "data" / "uploads"
 VIDEO_EXTENSIONS = frozenset({".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"})
 UPLOAD_CHUNK_BYTES = 1 << 20
+DEFAULT_MAX_WIDTH_PX = 960  # preview frames sent to the browser
 
 app = FastAPI(title="airews video+radar fused demo (local only)")
 
@@ -151,70 +151,7 @@ class StartControl(BaseModel):
     type: Literal["start"]
     video_path: str
     zone_polygon_xy: tuple[tuple[float, float], ...] = ()
-    max_fps: float = 15.0
-    seed: int = 0
-    record_mp4_path: str | None = None
     realtime: bool = True
-
-
-def _wire_with_fixed_db_scale(message):
-    """Wire form of a message whose radar image uses a fixed dB window (see wire.py)."""
-    wire = stream_message_to_wire(message)
-    frame = getattr(message, "frame", None)
-    if frame is not None and getattr(frame, "scale", None) == "linear_power" and wire.get("frame"):
-        wire["frame"]["image"] = encode_scalar_field_db(frame.image)
-    return wire
-
-
-@app.websocket("/ws/video")
-async def ws_video(websocket: WebSocket) -> None:
-    await websocket.accept()
-    session: FusedSession | None = None
-    try:
-        raw = await websocket.receive_json()
-        if raw.get("type") != "start":
-            await websocket.send_json(
-                {"type": "error", "message": "first message must be {'type': 'start', ...}"}
-            )
-            return
-        try:
-            control = StartControl.model_validate(raw)
-        except ValidationError as exc:
-            await websocket.send_json({"type": "error", "message": f"invalid start message: {exc}"})
-            return
-        zone = ZonePolygon(points_xy_px=control.zone_polygon_xy)
-        try:
-            session = FusedSession(
-                control.video_path,
-                zone,
-                seed=control.seed,
-                max_fps=control.max_fps,
-                record_mp4_path=control.record_mp4_path,
-                realtime=control.realtime,
-            )
-        except (VideoSourceError, VideoFrontEndError) as exc:
-            await websocket.send_json({"type": "error", "message": str(exc)})
-            return
-        await websocket.send_json({"type": "started", **session.info})
-        for message, stages in session.run():
-            await websocket.send_json(
-                {"type": "frame", "message": _wire_with_fixed_db_scale(message), "stages": stages}
-            )
-    except WebSocketDisconnect:
-        logger.info("client disconnected from /ws/video")
-    except Exception as exc:  # noqa: BLE001 - one bad video must never crash the server
-        logger.exception("video session failed")
-        try:
-            await websocket.send_json({"type": "error", "message": f"session failed: {exc}"})
-        except Exception:
-            pass
-    finally:
-        if session is not None:
-            session.close()
-        try:
-            await websocket.send_json({"type": "ended"})
-        except Exception:
-            pass
 
 
 @app.websocket("/ws/fixed")
@@ -269,6 +206,68 @@ async def ws_fixed(websocket: WebSocket) -> None:
     finally:
         if session is not None:
             session.request_stop()
+        try:
+            await websocket.send_json({"type": "ended"})
+        except Exception:
+            pass
+
+
+RADAR_TICK_S = 0.1  # 10 Hz target updates
+RADAR_DEV_EVERY = 5  # developer view (simulated frame + CFAR chain) at 2 Hz
+
+
+def make_radar_source() -> RadarTargetSource:
+    """The adapter seam: swap this one function for a real-radar source later."""
+    from airews.eval.radar_scenario_source import ScenarioRadarSource
+
+    return ScenarioRadarSource()
+
+
+@app.websocket("/ws/radar")
+async def ws_radar(websocket: WebSocket) -> None:
+    """Radar tab feed: target list + grid. SIMULATION; never carries alarms."""
+    import asyncio
+
+    await websocket.accept()
+    try:
+        raw = await websocket.receive_json()
+        max_ticks = int(raw.get("max_ticks", 0)) or None  # tests only; 0 = run until closed
+        realtime = bool(raw.get("realtime", True))
+        source = make_radar_source()
+        g = source.grid
+        await websocket.send_json(
+            {
+                "type": "started",
+                "source_name": source.name,
+                "is_simulation": source.is_simulation,
+                "alarms_enabled": False,
+                "grid": {
+                    "range_max_m": g.range_max_m,
+                    "azimuth_min_deg": g.azimuth_min_deg,
+                    "azimuth_max_deg": g.azimuth_max_deg,
+                },
+            }
+        )
+        loop = asyncio.get_running_loop()
+        tick = 0
+        while max_ticks is None or tick < max_ticks:
+            t_s = tick * RADAR_TICK_S
+            msg = snapshot_to_wire(source, source.snapshot(t_s))
+            if tick % RADAR_DEV_EVERY == 0:
+                msg["developer"] = await loop.run_in_executor(None, source.developer_view, t_s)
+            await websocket.send_json(msg)
+            tick += 1
+            if realtime:
+                await asyncio.sleep(RADAR_TICK_S)
+    except WebSocketDisconnect:
+        logger.info("client disconnected from /ws/radar")
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("radar feed failed")
+        try:
+            await websocket.send_json({"type": "error", "message": f"radar feed failed: {exc}"})
+        except Exception:
+            pass
+    finally:
         try:
             await websocket.send_json({"type": "ended"})
         except Exception:

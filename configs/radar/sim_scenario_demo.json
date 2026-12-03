@@ -1,0 +1,11 @@
+{
+  "name": "demo_five_classes",
+  "comment": "SIMULATED scenario for the Radar Simulation tab. Each target ping-pongs between two waypoints (range_m, azimuth_deg; 0 deg = boresight, positive = east/right) at a constant speed. The class is stated by the scenario; no radar detection or classifier produced it. Every point lies inside the demo grid (1000 m, +-29 deg).",
+  "targets": [
+    {"no": 1, "cls": "airplane",   "a": [900, -25], "b": [700, 20],  "speed_mps": 40},
+    {"no": 2, "cls": "helicopter", "a": [500, 10],  "b": [550, -15], "speed_mps": 15},
+    {"no": 3, "cls": "drone",      "a": [250, -10], "b": [400, 15],  "speed_mps": 12},
+    {"no": 4, "cls": "bird",       "a": [150, 5],   "b": [300, -20], "speed_mps": 8},
+    {"no": 5, "cls": "unknown",    "a": [600, 25],  "b": [450, -5],  "speed_mps": 20}
+  ]
+}

@@ -26,15 +26,36 @@
   .fx-ev button { margin-top: 4px; }
   .fx-note { color: #4a5a6d; font-size: .85rem; margin: 6px 0; }
   .fx-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .fx-nav { display: flex; gap: 4px; border-bottom: 2px solid #3a4756; margin: 8px 0 12px; }
+  .fx-nav button { border: 0; border-radius: 6px 6px 0 0; background: transparent; font-weight: 600; padding: 8px 16px; }
+  .fx-nav button.active { background: #1d2630; color: #fff; }
+  .rx-sim { background: #a01818; color: #fff; font-weight: 700; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; }
+  .rx-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+  .rx-main canvas { width: 100%; display: block; border-radius: 6px; background: #0f1419; }
+  .rx-table { width: 100%; border-collapse: collapse; background: #151c24; color: #e6edf5; border-radius: 6px; overflow: hidden; }
+  .rx-table th, .rx-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #243040; }
+  .rx-table th:first-child, .rx-table td:first-child, .rx-table th:nth-child(2), .rx-table td:nth-child(2) { text-align: left; }
+  .rno { display: inline-block; min-width: 24px; text-align: center; border-radius: 12px; color: #0f1419; font-weight: 700; padding: 1px 6px; }
+  .rx-dev { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
+  .rx-dev figure { margin: 0; text-align: center; font-size: .8rem; }
+  .rx-dev img { height: 260px; image-rendering: pixelated; background: #000; border-radius: 4px; display: block; }
+  .rx-legend { height: 12px; width: 280px; border-radius: 3px;
+    background: linear-gradient(90deg, #000004, #420a68, #932667, #dd513a, #fca50a, #fcffa4); }
 </style>
 </head>
 <body>
 <div class="fx">
   <header>
-    <h1>Sabit kamera uyarı sistemi</h1>
-    <p class="fx-note">Yalnızca sabit kamera görüntüsü için. Nesneyi tüm kareyi tarayan bir dedektör bulur; hareket yardımcı değildir.
-      Sonuçlar bir yöntem gösterimidir, saha performansı değildir. <a href="legacy.html">Eski hareket-tabanlı arayüz</a></p>
+    <h1>airews · hava sahası erken uyarı</h1>
+    <nav class="fx-nav">
+      <button id="nav-camera" type="button" class="active">Kamera Uyarı</button>
+      <button id="nav-radar" type="button">Radar Simülasyonu</button>
+    </nav>
   </header>
+
+<div id="tab-camera">
+  <p class="fx-note">Yalnızca sabit kamera görüntüsü için. Nesneyi tüm kareyi tarayan bir dedektör bulur; hareket yardımcı değildir.
+    Sonuçlar bir yöntem gösterimidir, saha performansı değildir.</p>
 
   <section class="fx-row">
     <button id="btn-pick" type="button">Video seç…</button>
@@ -67,9 +88,38 @@
     <summary><b>Geliştirici</b> (ham adaylar, model, süreç)</summary>
     <label><input type="checkbox" id="show-raw" /> Ham dedektör adaylarını göster (<span id="raw-count">0</span>)</label>
     <dl id="dev-info" class="fx-note"></dl>
-    <p class="fx-note">Radar paneli: bu yolda bağlı değil. Simüle radar alarm üretmez; yeniden bağlanırsa "SİMÜLASYON" etiketiyle gösterilecek.</p>
+    <p class="fx-note">Radar: bu sekmeye bağlı değil. "Radar Simülasyonu" sekmesi ayrı bir simülasyondur ve bu sekmenin alarmlarına hiçbir şey göndermez.</p>
   </details>
 </div>
-<script src="fixed.js?v=1"></script>
+
+<div id="tab-radar" hidden>
+  <div class="rx-sim">SİMÜLASYON · gerçek radar verisi değil. Hedefler ve sınıfları senaryodan gelir, radar algılamamıştır. Bu sekme alarm üretmez.</div>
+  <p class="fx-note">Kaynak: <b id="rsource">–</b> · <span id="rstat">bağlanıyor…</span></p>
+  <div class="rx-main">
+    <div><canvas id="rcv" width="760" height="640"></canvas>
+      <p class="fx-note">Izgara: menzil halkaları 200 m, azimut çizgileri 10° (0° = bakış yönü, + sağ). Ok: 5 sn ileri konum. İz: son 6 sn.</p></div>
+    <aside>
+      <table class="rx-table"><thead><tr><th>No</th><th>Sınıf</th><th>Menzil (m)</th><th>Azimut (°)</th><th>Hız (m/s)</th></tr></thead>
+        <tbody id="rtbody"></tbody></table>
+      <p class="fx-note"><b>Sınıf kaynağı: senaryo.</b> Sınıf, radar algısından ya da bir sınıflandırıcıdan değil, simülasyon senaryosundan gelir.</p>
+    </aside>
+  </div>
+  <details style="margin-top:16px">
+    <summary><b>Geliştirici</b> (aynı senaryonun simüle radar karesi ve CFAR zinciri)</summary>
+    <p class="fx-note">Aynı hedefler simüle radar karesine işlenir ve projenin kendi CFAR + morfoloji + bileşen etiketleme zincirinden geçer (menzil aşağıdan yukarıya, azimut soldan sağa).
+      Zincir her hedefi bulamaz: menzil sınırı yaklaşık 450 m, birbirine yakın iki hedef birbirini maskeler (docs/SCOPE-FENCE.md).</p>
+    <div class="rx-dev">
+      <figure><img id="dev-power" alt="güç" /><figcaption>Güç (dB, sabit ölçek)</figcaption><div class="rx-legend"></div><small>−5 … 35 dB (0 dB = gürültü tabanı)</small></figure>
+      <figure><img id="dev-cfar" alt="CFAR" /><figcaption>CFAR maskesi</figcaption></figure>
+      <figure><img id="dev-open" alt="açma" /><figcaption>Açma sonrası</figcaption></figure>
+      <figure><img id="dev-close" alt="kapama" /><figcaption>Kapama sonrası</figcaption></figure>
+    </div>
+    <p class="fx-note">Zincirin plotları: <span id="dev-plots">–</span></p>
+    <p class="fx-note">Senaryo hedefi zincirde: <span id="dev-found">–</span></p>
+  </details>
+</div>
+</div>
+<script src="fixed.js?v=2"></script>
+<script src="radar.js?v=2"></script>
 </body>
 </html>

@@ -112,8 +112,9 @@ simulated target at **0-46 m** in a 1,000 m grid, while the class-keyed sizes (a
 12 m, drone 0.5 m, bird 0.3 m) differ by up to ~117x. A default size is a guess presented as a range,
 which this ADR and ADR-005 both say must not happen.
 
-**Rule now.** Implemented in `stream/session.py` (`RANGE_UNKNOWN`) with the test
-`test_range_unknown_when_the_tracked_class_is_not_reliable`. When the tracked object's class is not
+**Rule now.** Was implemented in `stream/session.py` (`RANGE_UNKNOWN`) with the test
+`test_range_unknown_when_the_tracked_class_is_not_reliable`; **both were removed 2026-12-03 with the
+old interface (ADR-010 amendment)**; the rule stands as policy for any future path that derives range from a class. When the tracked object's class is not
 reliable the simulated-radar chain receives **no observation**, the UI says "menzil bilinmiyor", and any
 alert comes from the image-plane protected zone (`video/risk.py`; on the fixed-camera path
 `detect/warning.py`: an unknown class in the zone raises UYARI at most, never ALARM). Abstention still

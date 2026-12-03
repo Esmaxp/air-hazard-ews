@@ -9,7 +9,7 @@ Tüm sonuçlar simülasyonla doğrulanmış yöntemdir. Saha performansı iddia 
 | Parça | Durum | Kanıt |
 |---|---|---|
 | KTH 77 GHz gerçek radar kayıtlarında drone/kuş sınıflandırıcı | **Gerçek veri, çevrimdışı.** Çalışma anında demoda kullanılmaz. | validation makro-F1 0,9343 (kayıt bazlı bölünme), `docs/reports/kth-step1k-classifier.md` |
-| Demodaki "Simüle radar" paneli | **Simülasyon.** Videodaki izden türetilir, bağımsız bir sensör değildir. Ekranda her zaman "SİMÜLASYON" şeridi vardır. | `src/airews/stream/chain2_radar.py` |
+| Demodaki "Radar Simülasyonu" sekmesi | **Simülasyon.** Hedefler ve sınıfları bir senaryo dosyasından gelir (`configs/radar/sim_scenario_demo.json`), radar algılamamıştır; sekme alarm üretmez. Gerçek radar verisi gelince yalnızca `stream/radar_source.py` arayüzünün bir uygulaması değişir. Ekranda her zaman "SİMÜLASYON" şeridi vardır. | `src/airews/stream/chain2_radar.py` |
 | Radar karesindeki CFAR + morfoloji + etiketleme | Sentetik radar karesi üzerinde çalışır. Yalnızca gürültü karesinde ampirik Pfa 1,03e-4 (nominal 1e-4), yanlış plot 0/500 kare. | `tests/unit/test_radar_chain_near_range.py` |
 | Videodaki nesne sınıfı | Görsel (RGB) sınıflandırıcı; sonuçlar sürümüne göre `docs/reports/` altında. Sınıf güvenilir değilse menzil tahmin edilmez ("menzil bilinmiyor"). | ADR-005, ADR-008 |
 | Tam kareli dedektör (Halmstad ince ayar) | Çalışma sürüyor; sonuçlar bitince `experiments/E-detector-v1/` altında. | `src/airews/detect/` |
