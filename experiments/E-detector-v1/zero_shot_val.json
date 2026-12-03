@@ -1,0 +1,547 @@
+{
+  "config": {
+    "arch": "mobilenet",
+    "zero_shot": true,
+    "epochs": 6,
+    "batch": 4,
+    "lr": 0.005,
+    "min_size": 640,
+    "max_size": 800,
+    "seed": 20261203,
+    "device": "cuda",
+    "max_train_frames": null,
+    "exp_id": "E-detector-v1",
+    "classes": [
+      "drone",
+      "airplane",
+      "helicopter",
+      "bird"
+    ]
+  },
+  "config_hash": "54a4d2dc5071f400c27881497337fee849b4abaeaf61f611b1e2c5fffdfe5c81",
+  "git_commit": "efbd8db35d0a4d9f291b34bceb9a4b7eb108e905",
+  "torch": "2.7.1+cu118",
+  "device": "cuda",
+  "epochs": [],
+  "val_sweep": {
+    "0.1": {
+      "macro_f1": 0.02401073279049476,
+      "per_class": {
+        "drone": {
+          "precision": 0.00558659217877095,
+          "recall": 0.006607929515418502,
+          "f1": 0.006054490413723511,
+          "tp": 3,
+          "fp": 534,
+          "fn": 451
+        },
+        "airplane": {
+          "precision": 0.0556792873051225,
+          "recall": 0.18726591760299627,
+          "f1": 0.08583690987124463,
+          "tp": 50,
+          "fp": 848,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.002599090318388564,
+          "recall": 0.010309278350515464,
+          "f1": 0.0041515308770108976,
+          "tp": 4,
+          "fp": 1535,
+          "fn": 384
+        }
+      }
+    },
+    "0.2": {
+      "macro_f1": 0.030033080887025512,
+      "per_class": {
+        "drone": {
+          "precision": 0.004629629629629629,
+          "recall": 0.0022026431718061676,
+          "f1": 0.002985074626865672,
+          "tp": 1,
+          "fp": 215,
+          "fn": 453
+        },
+        "airplane": {
+          "precision": 0.08183306055646482,
+          "recall": 0.18726591760299627,
+          "f1": 0.11389521640091117,
+          "tp": 50,
+          "fp": 561,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0023752969121140144,
+          "recall": 0.005154639175257732,
+          "f1": 0.0032520325203252032,
+          "tp": 2,
+          "fp": 840,
+          "fn": 386
+        }
+      }
+    },
+    "0.3": {
+      "macro_f1": 0.034173903821453404,
+      "per_class": {
+        "drone": {
+          "precision": 0.009009009009009009,
+          "recall": 0.0022026431718061676,
+          "f1": 0.003539823008849558,
+          "tp": 1,
+          "fp": 110,
+          "fn": 453
+        },
+        "airplane": {
+          "precision": 0.10330578512396695,
+          "recall": 0.18726591760299627,
+          "f1": 0.13315579227696406,
+          "tp": 50,
+          "fp": 434,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 501,
+          "fn": 388
+        }
+      }
+    },
+    "0.4": {
+      "macro_f1": 0.03787878787878788,
+      "per_class": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 77,
+          "fn": 454
+        },
+        "airplane": {
+          "precision": 0.1272264631043257,
+          "recall": 0.18726591760299627,
+          "f1": 0.15151515151515152,
+          "tp": 50,
+          "fp": 343,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 296,
+          "fn": 388
+        }
+      }
+    },
+    "0.5": {
+      "macro_f1": 0.04078303425774878,
+      "per_class": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 53,
+          "fn": 454
+        },
+        "airplane": {
+          "precision": 0.14450867052023122,
+          "recall": 0.18726591760299627,
+          "f1": 0.16313213703099513,
+          "tp": 50,
+          "fp": 296,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 147,
+          "fn": 388
+        }
+      }
+    },
+    "0.6": {
+      "macro_f1": 0.0429553264604811,
+      "per_class": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 34,
+          "fn": 454
+        },
+        "airplane": {
+          "precision": 0.15873015873015872,
+          "recall": 0.18726591760299627,
+          "f1": 0.1718213058419244,
+          "tp": 50,
+          "fp": 265,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 61,
+          "fn": 388
+        }
+      }
+    },
+    "0.7": {
+      "macro_f1": 0.04553734061930784,
+      "per_class": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 13,
+          "fn": 454
+        },
+        "airplane": {
+          "precision": 0.1773049645390071,
+          "recall": 0.18726591760299627,
+          "f1": 0.18214936247723135,
+          "tp": 50,
+          "fp": 232,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 18,
+          "fn": 388
+        }
+      }
+    },
+    "0.8": {
+      "macro_f1": 0.047984644913627646,
+      "per_class": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 5,
+          "fn": 454
+        },
+        "airplane": {
+          "precision": 0.1968503937007874,
+          "recall": 0.18726591760299627,
+          "f1": 0.19193857965451058,
+          "tp": 50,
+          "fp": 204,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 3,
+          "fn": 388
+        }
+      }
+    },
+    "0.9": {
+      "macro_f1": 0.05230125523012553,
+      "per_class": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 454
+        },
+        "airplane": {
+          "precision": 0.23696682464454977,
+          "recall": 0.18726591760299627,
+          "f1": 0.2092050209205021,
+          "tp": 50,
+          "fp": 161,
+          "fn": 217
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 264
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 388
+        }
+      }
+    }
+  },
+  "val_chosen_threshold": 0.9,
+  "val_report": {
+    "threshold": 0.9,
+    "macro_f1": 0.05230125523012553,
+    "macro_f1_ci95_over_videos": [
+      0.0,
+      0.10874865217282277
+    ],
+    "per_class": {
+      "drone": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 1,
+        "fn": 454
+      },
+      "airplane": {
+        "precision": 0.23696682464454977,
+        "recall": 0.18726591760299627,
+        "f1": 0.2092050209205021,
+        "tp": 50,
+        "fp": 161,
+        "fn": 217
+      },
+      "helicopter": {
+        "precision": NaN,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 264
+      },
+      "bird": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 1,
+        "fn": 388
+      }
+    },
+    "confusion": {
+      "drone": {
+        "drone": 0,
+        "airplane": 15,
+        "helicopter": 0,
+        "bird": 0,
+        "none": 439
+      },
+      "airplane": {
+        "drone": 0,
+        "airplane": 50,
+        "helicopter": 0,
+        "bird": 0,
+        "none": 217
+      },
+      "helicopter": {
+        "drone": 0,
+        "airplane": 38,
+        "helicopter": 0,
+        "bird": 0,
+        "none": 226
+      },
+      "bird": {
+        "drone": 0,
+        "airplane": 0,
+        "helicopter": 0,
+        "bird": 0,
+        "none": 388
+      },
+      "none": {
+        "drone": 1,
+        "airplane": 108,
+        "helicopter": 0,
+        "bird": 1,
+        "none": 0
+      }
+    },
+    "by_distance_bin": {
+      "CLOSE": {
+        "drone": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 81
+        },
+        "airplane": {
+          "precision": 0.3424657534246575,
+          "recall": 0.625,
+          "f1": 0.44247787610619466,
+          "tp": 50,
+          "fp": 96,
+          "fn": 30
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 105
+        },
+        "bird": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 190
+        }
+      },
+      "DISTANT": {
+        "drone": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 107
+        },
+        "airplane": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 106
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 52
+        },
+        "bird": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 79
+        }
+      },
+      "MEDIUM": {
+        "drone": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 266
+        },
+        "airplane": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 65,
+          "fn": 81
+        },
+        "helicopter": {
+          "precision": NaN,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 107
+        },
+        "bird": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 119
+        }
+      }
+    },
+    "ghost_boxes_per_frame": 0.09181969949916527
+  },
+  "val_seconds_per_frame_incl_decode": 0.033357596357597136
+}
