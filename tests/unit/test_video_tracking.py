@@ -138,3 +138,51 @@ def test_abstaining_frames_add_no_evidence():
     tr = _vote([("airplane", 0.9), (None, None), (None, None), (None, None)])
     assert tr.visual_class == "airplane"
     assert tr.visual_class_confidence == pytest.approx(0.9)
+
+
+def _moving_track(tracker, method_id_for, n=6):
+    """One object moving 6 px/frame. `method_id_for(i)` picks each frame's detector."""
+    tracks = []
+    for i in range(n):
+        det = VideoDetection(
+            frame_idx=i,
+            t_s=float(i),
+            bbox_xywh_px=(10.0 + i * 6 - 2, 8.0, 4, 4),
+            centroid_xy_px=(10.0 + i * 6, 10.0),
+            area_px=16.0,
+            confidence=0.9,
+            method_id=method_id_for(i),
+        )
+        tracks = tracker.update((det,), float(i))
+    return tracks[0]
+
+
+_GATED = TrackerConfig(
+    min_hits_to_confirm=3,
+    min_displacement_to_confirm_px=20.0,
+    max_association_distance_px=50,
+    require_appearance_confirmation=True,
+)
+
+
+def test_gate_motion_only_track_that_clearly_moves_stays_tentative():
+    """Control + claim in one: the same motion track confirms with the gate off."""
+    ungated = TrackerConfig(
+        min_hits_to_confirm=3, min_displacement_to_confirm_px=20.0, max_association_distance_px=50
+    )
+    assert _moving_track(PixelTracker(ungated), lambda i: "mog2").status == "confirmed"
+    gated = _moving_track(PixelTracker(_GATED), lambda i: "mog2")
+    assert gated.status == "tentative"
+    assert gated.hits >= 3 and gated.displacement_px >= 20.0  # it met every old criterion
+
+
+def test_gate_one_appearance_match_confirms_the_track():
+    tr = _moving_track(PixelTracker(_GATED), lambda i: "appearance-coco-test" if i == 3 else "mog2")
+    assert tr.has_appearance_hit
+    assert tr.status == "confirmed"
+
+
+def test_gate_does_not_confirm_before_enough_hits_even_with_appearance():
+    tr = _moving_track(PixelTracker(_GATED), lambda i: "appearance-coco-test", n=2)
+    assert tr.has_appearance_hit and tr.hits == 2
+    assert tr.status == "tentative"  # min_hits_to_confirm still applies

@@ -193,7 +193,10 @@ class PixelTracker:
                 and tr.hits >= c.min_hits_to_confirm
                 and (
                     tr.has_appearance_hit
-                    or tr.displacement_px >= c.min_displacement_to_confirm_px
+                    or (
+                        not c.require_appearance_confirmation
+                        and tr.displacement_px >= c.min_displacement_to_confirm_px
+                    )
                 )
             ):
                 tr.status = "confirmed"

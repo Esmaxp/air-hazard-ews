@@ -82,3 +82,88 @@ def test_panning_clip_with_ego_motion_enabled_runs_end_to_end(tmp_path):
     ):
         n += 1
     assert n == 20
+
+
+# --- ADR-009: appearance-confirmation gate -------------------------------------------
+from dataclasses import replace  # noqa: E402
+
+import airews.video.pipeline as _pipeline  # noqa: E402
+from airews.video.appearance import APPEARANCE_METHOD_PREFIX, AppearanceCandidate  # noqa: E402
+from contracts import VideoDetection  # noqa: E402
+
+
+class _FakeAppearance:
+    """Stands in for the COCO detector: no torch, no weights, fully scripted."""
+
+    def __init__(self, available: bool, boxes_for=None):
+        self.available = available
+        self.unavailable_reason = None if available else "weights unavailable: test"
+        self._boxes_for = boxes_for
+
+    def detect(self, frame):
+        if self._boxes_for is None:
+            return ()
+        return tuple(self._boxes_for(frame))
+
+
+def _confirmed_track_frames(clip, config, appearance, monkeypatch):
+    monkeypatch.setattr(_pipeline, "AppearanceDetector", lambda _cfg: appearance)
+    seen = []
+    for _ in run_video_front_end(
+        clip, ZONE, config=config, track_sink=lambda idx, trajs: seen.append(len(trajs))
+    ):
+        pass
+    return seen
+
+
+def _moving_clip(tmp_path):
+    clip = tmp_path / "moving.mp4"
+    write_moving_blob_clip(clip, n_frames=40, width=160, height=120, moving=True)
+    return clip
+
+
+def test_gate_blocks_motion_only_tracks_when_appearance_is_available(tmp_path, monkeypatch):
+    clip = _moving_clip(tmp_path)
+    base = VideoFrontEndConfig()
+    # Control: with the gate off the same clip DOES produce confirmed tracks.
+    off = _confirmed_track_frames(
+        clip, replace(base, require_appearance_confirmation=False),
+        _FakeAppearance(available=True), monkeypatch,
+    )
+    assert max(off) >= 1, "control failed: this clip must confirm a track without the gate"
+    # Gate on, appearance detector present but finding nothing -> nothing may confirm.
+    on = _confirmed_track_frames(
+        clip, replace(base, require_appearance_confirmation=True),
+        _FakeAppearance(available=True), monkeypatch,
+    )
+    assert max(on) == 0
+
+
+def test_gate_switches_itself_off_when_appearance_is_unavailable(tmp_path, monkeypatch):
+    """Otherwise nothing could ever confirm and video mode would go silently blank."""
+    clip = _moving_clip(tmp_path)
+    seen = _confirmed_track_frames(
+        clip, replace(VideoFrontEndConfig(), require_appearance_confirmation=True),
+        _FakeAppearance(available=False), monkeypatch,
+    )
+    assert max(seen) >= 1
+
+
+def test_gate_lets_an_appearance_confirmed_object_through(tmp_path, monkeypatch):
+    clip = _moving_clip(tmp_path)
+
+    def whole_frame_airplane(frame):
+        w, h = frame.resolution_wh
+        det = VideoDetection(
+            frame_idx=frame.frame_idx, t_s=frame.t_s,
+            bbox_xywh_px=(0.0, 0.0, float(w), float(h)),
+            centroid_xy_px=(w / 2, h / 2), area_px=float(w * h), confidence=0.9,
+            method_id=f"{APPEARANCE_METHOD_PREFIX}-fake",
+        )
+        return (AppearanceCandidate(detection=det, coco_label="airplane", coco_score=0.9),)
+
+    seen = _confirmed_track_frames(
+        clip, replace(VideoFrontEndConfig(), require_appearance_confirmation=True),
+        _FakeAppearance(available=True, boxes_for=whole_frame_airplane), monkeypatch,
+    )
+    assert max(seen) >= 1

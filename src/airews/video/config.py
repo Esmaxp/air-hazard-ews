@@ -146,6 +146,11 @@ class TrackerConfig:
     process_noise_accel_px_s2: float = 50.0  # [A] std of unmodelled acceleration
     measurement_noise_std_px: float = 5.0  # [A] centroid measurement noise
     init_velocity_var_px_s2: float = 1.0e4  # [A] large initial velocity uncertainty
+    # ADR-009: when True a track confirms ONLY after an appearance-detector
+    # match; displacement alone no longer confirms it. Off here so the tracker's
+    # own unit tests keep their meaning; the pipeline-level policy that turns it
+    # on is `VideoFrontEndConfig.require_appearance_confirmation`.
+    require_appearance_confirmation: bool = False
 
 
 @dataclass(frozen=True)
@@ -204,3 +209,12 @@ class VideoFrontEndConfig:
     # `max_area_px`). All front-end outputs are in this processing resolution.
     # None = process at the source resolution.
     processing_max_width_px: int | None = 1280
+    # ADR-009: when True, a motion-chain track never confirms -- so never reaches
+    # the UI, the alerts or the radar scene -- until the appearance detector has
+    # matched it. OFF by default: measured on Halmstad validation
+    # (experiments/E-appearance-gate-v1.json) the COCO detector confirms only 19%
+    # of labelled drones and 1% of birds at score 0.5, so the gate would hide
+    # almost every target the project exists to watch. There is no numeric
+    # parameter to tune. The pipeline also switches it off by itself when the
+    # appearance detector is unavailable.
+    require_appearance_confirmation: bool = False

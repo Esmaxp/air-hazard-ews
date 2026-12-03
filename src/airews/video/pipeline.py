@@ -33,6 +33,7 @@ visual classes without reaching into tracker internals.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -214,7 +215,11 @@ def run_video_front_end(
     classifier = VisualClassifier(cfg.classifier)
     appearance = AppearanceDetector(cfg.appearance)
     every_n = max(1, cfg.appearance.every_n_frames)
-    tracker = PixelTracker(cfg.tracker)
+    # ADR-009: the confirmation gate needs a working appearance detector; without
+    # one it switches itself off, otherwise no track could ever confirm and video
+    # mode would go silently blank.
+    gate_on = cfg.require_appearance_confirmation and appearance.available
+    tracker = PixelTracker(replace(cfg.tracker, require_appearance_confirmation=gate_on))
     risk_engine = ZoneRiskEngine(zone, cfg.risk) if zone else None
 
     processed = 0
