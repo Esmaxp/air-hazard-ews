@@ -4,6 +4,23 @@ Görüntü İşleme dersi projesi. Sentetik radar verisinden hava sahası tehlik
 
 Tüm sonuçlar simülasyonla doğrulanmış yöntemdir. Saha performansı iddia edilmez. Proje yalnızca sivil hava sahası koruması için tespit ve erken uyarı yapar.
 
+## Dürüstlük notu: ne gerçek, ne simülasyon
+
+| Parça | Durum | Kanıt |
+|---|---|---|
+| KTH 77 GHz gerçek radar kayıtlarında drone/kuş sınıflandırıcı | **Gerçek veri, çevrimdışı.** Çalışma anında demoda kullanılmaz. | validation makro-F1 0,9343 (kayıt bazlı bölünme), `docs/reports/kth-step1k-classifier.md` |
+| Demodaki "Simüle radar" paneli | **Simülasyon.** Videodaki izden türetilir, bağımsız bir sensör değildir. Ekranda her zaman "SİMÜLASYON" şeridi vardır. | `src/airews/stream/chain2_radar.py` |
+| Radar karesindeki CFAR + morfoloji + etiketleme | Sentetik radar karesi üzerinde çalışır. Yalnızca gürültü karesinde ampirik Pfa 1,03e-4 (nominal 1e-4), yanlış plot 0/500 kare. | `tests/unit/test_radar_chain_near_range.py` |
+| Videodaki nesne sınıfı | Görsel (RGB) sınıflandırıcı; sonuçlar sürümüne göre `docs/reports/` altında. Sınıf güvenilir değilse menzil tahmin edilmez ("menzil bilinmiyor"). | ADR-005, ADR-008 |
+| Tam kareli dedektör (Halmstad ince ayar) | Çalışma sürüyor; sonuçlar bitince `experiments/E-detector-v1/` altında. | `src/airews/detect/` |
+
+Gerçek bir radar donanımı **yoktur**. Hiçbir sonuç saha performansı değildir.
+
+## Süreç yönetimi
+
+`scripts/run.ps1 start|stop|status|logs` demoyu başlatır, durdurur ve kayıtları `logs/` altında tutur
+(Windows'ta `make` gerekmez). Port 8000.
+
 ## Kurulum
 
 Gerekenler: Python 3.12, [uv](https://docs.astral.sh/uv/), GNU make.

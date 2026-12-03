@@ -1,0 +1,30 @@
+{
+  "name": "radar_panel_known_targets",
+  "comment": "Targets injected through the real renderer; ground truth by construction. 'detect': one plot within one grid cell. 'miss': a documented detection-range limit (measured 2026-12-03: beyond ~450 m the CFAR mask of a drone-RCS target shrinks to 4 cells and the 4-connected opening erases it). If the limit moves, this fails.",
+  "targets": [
+    {
+      "id": "t400_0",
+      "range_m": 400,
+      "azimuth_deg": 0,
+      "expect": "detect"
+    },
+    {
+      "id": "t40_0",
+      "range_m": 40,
+      "azimuth_deg": 0,
+      "expect": "detect"
+    },
+    {
+      "id": "t200_m14",
+      "range_m": 200,
+      "azimuth_deg": -14,
+      "expect": "detect"
+    },
+    {
+      "id": "t600_12",
+      "range_m": 600,
+      "azimuth_deg": 12,
+      "expect": "miss"
+    }
+  ]
+}

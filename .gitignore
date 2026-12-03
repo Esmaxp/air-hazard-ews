@@ -53,3 +53,7 @@ Thumbs.db
 .claude/settings.local.json
 # Per-agent worktrees: scratch checkouts, their branches carry the real history
 .claude/worktrees/
+# process-manager logs (scripts/run.ps1)
+logs/
+
+configs/**/*.local.json
