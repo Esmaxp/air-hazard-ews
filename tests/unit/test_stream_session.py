@@ -131,3 +131,24 @@ def test_primary_track_is_longest_tracked() -> None:
     trajs = (_traj(1, (0.0, 0.0), 1.0, n=3), _traj(2, (0.0, 0.0), 1.0, n=7))
     assert _primary_track(trajs).track_id == 2
     assert _primary_track(()) is None
+
+
+def test_range_unknown_when_the_tracked_class_is_not_reliable(tmp_path: Path) -> None:
+    """No classifier -> class None -> no range is invented: the radar chain gets no
+    observation, the label says so, and the alert is left to the image-plane zone."""
+    from airews.stream.session import RANGE_OK, RANGE_UNKNOWN
+    from tests.unit._video_test_helpers import write_moving_blob_clip
+
+    path = tmp_path / "moving.mp4"
+    write_moving_blob_clip(path, n_frames=40, width=160, height=120, moving=True)
+    zone = ZonePolygon(points_xy_px=((0.0, 0.0), (160.0, 0.0), (160.0, 120.0), (0.0, 120.0)))
+    session = FusedSession(
+        path, zone, seed=0, max_fps=30, realtime=False, classifier_weights=None
+    )
+    msgs = [m for m, _ in session.run()]
+    statuses = {m.source_labels["range_estimate"] for m in msgs}
+    assert RANGE_UNKNOWN in statuses, "a confirmed, unclassified track must be flagged"
+    for m in msgs:
+        if m.source_labels["range_estimate"] == RANGE_UNKNOWN:
+            assert len(m.tracks) == 0, "no radar track may exist for a range we did not estimate"
+    assert RANGE_OK in statuses, "control: before any track exists the range is not 'unknown'"

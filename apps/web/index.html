@@ -155,8 +155,27 @@
     <section class="viewer viewer-radar" id="radar-panel-wrap" aria-labelledby="radar-title">
       <header class="viewer-head">
         <h2 id="radar-title">Simüle radar</h2>
-        <p>Yörüngeden üretilen menzil–azimut görüntüsü. Alarmların asıl kaynağı.</p>
+        <p>Videodaki izden üretilen, üstten görünüm. Gerçek bir radar değildir.</p>
       </header>
+      <p class="sim-strip" id="sim-strip" role="status">
+        SİMÜLASYON · videodan türetilmiştir, bağımsız sensör değildir
+        <span id="sim-strip-meta"></span>
+      </p>
+      <div class="frame">
+        <div class="canvas-wrap">
+          <canvas id="plan-canvas" width="480" height="432"></canvas>
+          <p class="empty" id="plan-empty">Tespit yok</p>
+        </div>
+      </div>
+      <p class="axis-caption" id="plan-caption">Radar altta ortada. Halkalar menzil (m), çizgiler açı (°).</p>
+      <ul class="legend">
+        <li><span class="key key-track"></span>İz: numara, menzil, azimut, hız</li>
+        <li><span class="key key-plot"></span>Dolu: doğrulanmış · İçi boş: tahmin (ölçüm kayıp)</li>
+        <li><span class="key key-forecast"></span>Ok: 0,5 s sonraki konum</li>
+      </ul>
+
+      <details class="dev-tab" id="dev-tab">
+      <summary>Geliştirici: menzil–azimut görüntüsü ve radar işlem zinciri (CFAR, morfoloji, etiketleme)</summary>
       <div class="frame">
         <div class="canvas-wrap">
           <canvas id="radar-canvas" width="480" height="300"></canvas>
@@ -183,6 +202,7 @@
         <p class="stage-desc" id="radar-stage-desc"></p>
         <p class="stage-status" id="radar-stage-status"></p>
       </div>
+      </details>
     </section>
   </div>
 </main>
@@ -199,6 +219,6 @@
   </details>
 </footer>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

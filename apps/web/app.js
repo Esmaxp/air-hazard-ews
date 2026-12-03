@@ -564,6 +564,159 @@ function renderRadarPanel(message) {
   }).catch(function(err) { console.error("radar frame decode failed:", err); });
 }
 
+// ------------------------------------------------ top-down plan view ---
+// Main radar view (sense-main style): sensor at the bottom centre, FOV wedge, range
+// rings (m), bearing lines (deg), tracks with a stable colour per id, fading trail,
+// velocity arrow, hollow = coasting. It draws the SIMULATED tracks only; the strip
+// above it says so. The range-azimuth image lives in the developer tab.
+
+const planCanvas = $("plan-canvas");
+const pctx = planCanvas.getContext("2d");
+const planEmptyEl = $("plan-empty");
+const simStripMetaEl = $("sim-strip-meta");
+const PLAN_COLORS = ["#36c6a0", "#6aa9ff", "#e0b341", "#e06ab4", "#9d7bff", "#ff8a5c", "#5cd6ff", "#c3e05a"];
+const PLAN_TRAIL_MS = 4000;
+let planTrails = {};   // track_id -> [{e, n, t}]
+
+function hexAlpha(hex, a) {
+  var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+}
+
+// ENU east/north (m) -> plan canvas pixel; sensor at (cx, base), north is up.
+function planGeometry(frame) {
+  var W = planCanvas.width, H = planCanvas.height;
+  var r = frame.range_axis_m.data, a = frame.azimuth_axis_rad.data;
+  var rMax = r[r.length - 1] + (r.length > 1 ? (r[1] - r[0]) / 2 : 0);
+  var da = a.length > 1 ? (a[1] - a[0]) : 0;
+  var aMin = a[0] - da / 2, aMax = a[a.length - 1] + da / 2;
+  var pad = 28 * (window.devicePixelRatio || 1);
+  var scale = Math.min((H - 2 * pad) / rMax, (W - 2 * pad) / (2 * rMax * Math.sin(Math.max(Math.abs(aMin), Math.abs(aMax)))));
+  return { W: W, H: H, cx: W / 2, base: H - pad, scale: scale, rMax: rMax, aMin: aMin, aMax: aMax,
+           px: function(e) { return W / 2 + e * scale; }, py: function(n) { return H - pad - n * scale; } };
+}
+
+function drawPlanGrid(g) {
+  var dpr = window.devicePixelRatio || 1;
+  pctx.save();
+  pctx.fillStyle = "#0f1419";
+  pctx.fillRect(0, 0, g.W, g.H);
+  // FOV wedge
+  pctx.beginPath();
+  pctx.moveTo(g.cx, g.base);
+  for (var k = 0; k <= 40; k++) {
+    var az = g.aMin + (g.aMax - g.aMin) * k / 40;
+    pctx.lineTo(g.px(g.rMax * Math.sin(az)), g.py(g.rMax * Math.cos(az)));
+  }
+  pctx.closePath();
+  pctx.fillStyle = "rgba(224, 106, 180, 0.08)";
+  pctx.fill();
+  pctx.strokeStyle = "rgba(224, 106, 180, 0.45)";
+  pctx.lineWidth = dpr;
+  pctx.stroke();
+  // range rings
+  pctx.font = "500 " + Math.round(11 * dpr) + "px " + DIN;
+  var step = niceStep(g.rMax, 4);
+  pctx.strokeStyle = "rgba(155, 176, 192, 0.28)";
+  pctx.fillStyle = "#9bb0c0";
+  for (var rv = step; rv <= g.rMax + 1e-6; rv += step) {
+    pctx.beginPath();
+    for (var j = 0; j <= 40; j++) {
+      var az2 = g.aMin + (g.aMax - g.aMin) * j / 40;
+      var x = g.px(rv * Math.sin(az2)), y = g.py(rv * Math.cos(az2));
+      if (j === 0) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+    }
+    pctx.stroke();
+    pctx.fillText(Math.round(rv) + " m", g.px(rv * Math.sin(g.aMax)) + 4 * dpr, g.py(rv * Math.cos(g.aMax)));
+  }
+  // bearing lines
+  var aStep = niceStep((g.aMax - g.aMin) * 180 / Math.PI, 4);
+  var d0 = Math.ceil(g.aMin * 180 / Math.PI / aStep) * aStep;
+  for (var d = d0; d <= g.aMax * 180 / Math.PI + 1e-6; d += aStep) {
+    var rad = d * Math.PI / 180;
+    pctx.beginPath();
+    pctx.moveTo(g.cx, g.base);
+    pctx.lineTo(g.px(g.rMax * Math.sin(rad)), g.py(g.rMax * Math.cos(rad)));
+    pctx.stroke();
+    pctx.fillText(Math.round(d) + "°", g.px(g.rMax * 1.0 * Math.sin(rad)) - 8 * dpr, g.py(g.rMax * Math.cos(rad)) - 6 * dpr);
+  }
+  // sensor marker (diamond)
+  pctx.fillStyle = "#e06ab4";
+  pctx.beginPath();
+  pctx.moveTo(g.cx, g.base - 8 * dpr); pctx.lineTo(g.cx + 7 * dpr, g.base);
+  pctx.lineTo(g.cx, g.base + 8 * dpr); pctx.lineTo(g.cx - 7 * dpr, g.base);
+  pctx.closePath(); pctx.fill();
+  pctx.restore();
+}
+
+function renderPlanPanel(message) {
+  var frame = message.frame;
+  if (!frame || !frame.range_axis_m || !frame.azimuth_axis_rad) return;
+  var dpr = window.devicePixelRatio || 1;
+  var w = Math.round((planCanvas.clientWidth || 480) * dpr);
+  if (planCanvas.width !== w) { planCanvas.width = w; planCanvas.height = Math.round(w * 0.9); }
+  var g = planGeometry(frame);
+  drawPlanGrid(g);
+
+  var now = Date.now();
+  var tracks = (message.tracks || []).filter(function(t) { return t.status !== "tentative"; });
+  var seen = {};
+  tracks.forEach(function(t) {
+    var e = t.state_mean.data[0], n = t.state_mean.data[1];
+    seen[t.track_id] = true;
+    var tr = planTrails[t.track_id] || (planTrails[t.track_id] = []);
+    tr.push({ e: e, n: n, t: now });
+    while (tr.length && now - tr[0].t > PLAN_TRAIL_MS) tr.shift();
+  });
+  Object.keys(planTrails).forEach(function(id) { if (!seen[id]) delete planTrails[id]; });
+
+  pctx.save();
+  pctx.font = "600 " + Math.round(11 * dpr) + "px " + DIN;
+  tracks.forEach(function(t) {
+    var color = PLAN_COLORS[t.track_id % PLAN_COLORS.length];
+    var tr = planTrails[t.track_id] || [];
+    for (var i = 1; i < tr.length; i++) {
+      pctx.strokeStyle = hexAlpha(color, 0.4 * (1 - (now - tr[i].t) / PLAN_TRAIL_MS));
+      pctx.lineWidth = 2 * dpr;
+      pctx.beginPath(); pctx.moveTo(g.px(tr[i - 1].e), g.py(tr[i - 1].n)); pctx.lineTo(g.px(tr[i].e), g.py(tr[i].n)); pctx.stroke();
+    }
+    var e = t.state_mean.data[0], n = t.state_mean.data[1];
+    var ve = t.state_mean.data[3], vn = t.state_mean.data[4];
+    var x = g.px(e), y = g.py(n);
+    var speed = Math.hypot(ve, vn);
+    if (speed > 0.15) {
+      pctx.strokeStyle = hexAlpha(color, 0.85); pctx.lineWidth = 2 * dpr;
+      pctx.beginPath(); pctx.moveTo(x, y); pctx.lineTo(g.px(e + ve * 0.5), g.py(n + vn * 0.5)); pctx.stroke();
+    }
+    if (t.status === "coasting") {
+      pctx.strokeStyle = color; pctx.lineWidth = 2.5 * dpr;
+      pctx.beginPath(); pctx.arc(x, y, 9 * dpr, 0, 2 * Math.PI); pctx.stroke();
+    } else {
+      pctx.fillStyle = hexAlpha(color, 0.18);
+      pctx.beginPath(); pctx.arc(x, y, 15 * dpr, 0, 2 * Math.PI); pctx.fill();
+      pctx.fillStyle = color;
+      pctx.beginPath(); pctx.arc(x, y, 8 * dpr, 0, 2 * Math.PI); pctx.fill();
+    }
+    var range = Math.hypot(e, n), az = Math.atan2(e, n) * 180 / Math.PI;
+    pctx.fillStyle = "#e8eef3";
+    pctx.fillText("#" + t.track_id + "  " + Math.round(range) + " m  " + Math.round(az) + "°  " +
+                  speed.toFixed(1) + " m/s", x + 14 * dpr, y - 12 * dpr);
+  });
+  pctx.fillStyle = tracks.length ? "#36c6a0" : "#9bb0c0";
+  pctx.font = "700 " + Math.round(13 * dpr) + "px " + DIN;
+  pctx.fillText(tracks.length ? tracks.length + (tracks.length === 1 ? " iz" : " iz") + " · SİMÜLASYON"
+                              : "Tespit yok · SİMÜLASYON", 10 * dpr, 20 * dpr);
+  pctx.restore();
+  planEmptyEl.hidden = true;
+  var lbl = message.source_labels || {};
+  simStripMetaEl.textContent = " · t = " + (message.t_s != null ? message.t_s.toFixed(2) : "–") + " s" +
+    (lbl.mode ? " · " + lbl.mode : "");
+  var rangeUnknown = typeof lbl.range_estimate === "string" && lbl.range_estimate.indexOf("range unknown") === 0;
+  $("plan-caption").textContent = rangeUnknown
+    ? "Menzil bilinmiyor: nesnenin sınıfı güvenilir değil, menzil uydurulmadı. Alarm görüntüdeki koruma bölgesinden gelir."
+    : "Radar altta ortada. Halkalar menzil (m), çizgiler açı (°). Menzil, sınıfın varsayılan boyutundan tahmin edilir [A].";
+}
+
 // --------------------------------------------------------------- alarms ---
 
 // Image-plane fallback alerts are issued by src/airews/video/risk.py as "AL-video-...".
@@ -695,6 +848,7 @@ function renderMessage(message, stages) {
   updateMetrics(message);
   renderVideoPanel(message);
   renderRadarPanel(message);
+  renderPlanPanel(message);
   updateFilmstrips(message);
   renderAlerts(message.alerts);
   renderSourceLabels(message.source_labels);
@@ -910,6 +1064,7 @@ btnStart.addEventListener("click", function() {
   }
   resetMetrics();
   lastMessage = null;
+  planTrails = {};
   ws = new WebSocket("ws://" + location.host + "/ws/video");
   ws.onopen = function() {
     ws.send(

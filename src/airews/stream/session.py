@@ -119,7 +119,16 @@ def _primary_track(trajectories: tuple[TrackTrajectory, ...]) -> TrackTrajectory
     return max(trajectories, key=lambda t: (len(t.timestamps_s), -t.track_id))
 
 
+RANGE_OK = "range estimated from the tracked class's assumed size [A]"
+RANGE_UNKNOWN = (
+    "range unknown: the object's class is not reliable, so no range is invented; "
+    "the alert comes from the image-plane protected zone"
+)
+
+
 class FusedSession:
+    _range_status: str = RANGE_OK
+
     def __init__(
         self,
         video_path: str | Path,
@@ -207,6 +216,24 @@ class FusedSession:
         suffix = f", config {config_hash[:12]}" if config_hash else ""
         return f"trained MobileNetV2 loaded ({exp}{suffix})"
 
+    def _confirmation_gate_label(self) -> str:
+        """Say truthfully whether the ADR-009 confirmation gate is active.
+
+        It follows the pipeline's own rule: configured on AND the appearance
+        detector actually loaded. Never claims the gate when it is off.
+        """
+        if not self._front_end_config.require_appearance_confirmation:
+            return "OFF (default, ADR-009): motion-only tracks are shown"
+        if not self._appearance_loaded:
+            return (
+                f"OFF (appearance detector unavailable: {self._appearance_reason}): "
+                "motion-only tracks are shown"
+            )
+        return (
+            "ON: a motion box is shown only after the appearance detector "
+            "confirms it (ADR-009); small objects COCO misses are not tracked"
+        )
+
     def _source_labels(self, radar_chain: RadarChain) -> dict[str, str]:
         return {
             "mode": MODE_LABEL,
@@ -222,6 +249,8 @@ class FusedSession:
                 if self._appearance_loaded
                 else f"not loaded ({self._appearance_reason}): motion chain only"
             ),
+            "confirmation_gate": self._confirmation_gate_label(),
+            "range_estimate": self._range_status,
             "radar_chain_status": radar_chain.status_label(),
             "radar_sim_assumptions": format_assumptions_label(),
             "image_plane_fallback": (
@@ -459,6 +488,14 @@ class FusedSession:
                     best_vc_conf = primary.visual_class_confidence
                     if primary.track_id in matched:
                         radar_dets = (matched[primary.track_id],)
+                # Range comes from the class's assumed size, so an unreliable class means
+                # the range would be invented (class None fell back to 0.5 m and collapsed
+                # to 0-46 m on a real drone clip). Feed the radar chain nothing instead,
+                # say so on screen, and let the image-plane zone raise the alert.
+                self._range_status = RANGE_OK
+                if primary is not None and best_vc is None:
+                    radar_dets = ()
+                    self._range_status = RANGE_UNKNOWN
 
                 # Run radar chain
                 radar = radar_chain.tick(
