@@ -19,7 +19,7 @@ def test_read_synthetic_clip(make_synthetic_clip):
         assert source.info.resolution_wh == (80, 60)
         frames = list(source.frames())
         assert len(frames) == 5
-        for image, idx, t_s in frames:
+        for image, _idx, _t_s in frames:
             assert isinstance(image, np.ndarray)
             assert image.shape == (60, 80, 3)
             assert image.dtype == np.uint8

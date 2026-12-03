@@ -27,7 +27,7 @@ _repo_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_repo_root / "src"))
 sys.path.insert(0, str(_repo_root))
 
-from airews.classify.visual_trainer import (
+from airews.classify.visual_trainer import (  # noqa: E402
     CLASS_NAMES,
     TrainConfig,
     format_report,

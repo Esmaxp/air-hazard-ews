@@ -13,7 +13,9 @@ from airews.stream.zone import ZonePolygon
 from contracts.video import VideoDetection
 
 
-def _make_detection(frame_idx: int, t_s: float, cx: float = 40.0, cy: float = 30.0) -> VideoDetection:
+def _make_detection(
+    frame_idx: int, t_s: float, cx: float = 40.0, cy: float = 30.0
+) -> VideoDetection:
     return VideoDetection(
         frame_idx=frame_idx,
         t_s=t_s,

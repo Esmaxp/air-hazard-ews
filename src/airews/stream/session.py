@@ -237,7 +237,10 @@ class FusedSession:
     def _source_labels(self, radar_chain: RadarChain) -> dict[str, str]:
         return {
             "mode": MODE_LABEL,
-            "video_detector": "real video front end (T-5-00 pipeline: ego-motion + MOG2/Otsu/morphology/CCL + visual classifier + pixel tracker)",
+            "video_detector": (
+                "real video front end (T-5-00 pipeline: ego-motion + MOG2/Otsu/morphology/CCL "
+                "+ visual classifier + pixel tracker)"
+            ),
             "classifier": (
                 self._classifier_loaded_label()
                 if self._classifier_loaded
@@ -354,7 +357,9 @@ class FusedSession:
                     "visual_class_confidence": traj.visual_class_confidence,
                     "bbox_xywh_px": bbox,
                     "detector": source,
-                    "trail_xy_px": [[px * s, py * s] for px, py in traj.positions_px[-TRAIL_POINTS:]],
+                    "trail_xy_px": [
+                        [px * s, py * s] for px, py in traj.positions_px[-TRAIL_POINTS:]
+                    ],
                     "n_observations": len(traj.timestamps_s),
                     "is_primary": traj.track_id == primary_id,
                 }

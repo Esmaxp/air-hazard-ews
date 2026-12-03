@@ -8,6 +8,7 @@ are produced by `scripts/train_visual_classifier_v2.py` and quoted in
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -218,15 +219,15 @@ class TestSplitSeed:
 
     def test_does_not_use_the_randomized_builtin_hash(self, monkeypatch):
         """`hash()` is per-process randomized (PEP 456); this must not use it."""
-        import builtins
-
-        from airews.classify.visual_data_v2 import split_seed
+        from airews.classify import visual_data_v2
 
         def _boom(_obj):
             raise AssertionError("split_seed must not call the builtin hash()")
 
-        monkeypatch.setattr(builtins, "hash", _boom)
-        assert isinstance(split_seed(42, "train"), int)
+        # Shadow `hash` in the module's own namespace only: patching `builtins.hash`
+        # process-wide made pytest 9.2's own reporting (which hashes) crash.
+        monkeypatch.setattr(visual_data_v2, "hash", _boom, raising=False)
+        assert isinstance(visual_data_v2.split_seed(42, "train"), int)
 
 
 class TestStratifiedSubsample:
@@ -304,6 +305,9 @@ class TestSelectIndices:
 # ------------------------------------------------------------ augmentation
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestTransforms:
     def test_eval_transform_shape(self):
         img = np.random.default_rng(0).integers(0, 256, (128, 128, 3), dtype=np.uint8)
@@ -343,6 +347,9 @@ class TestTransforms:
         assert tuple(out.shape) == (3, 128, 128)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestSilhouetteOnSky:
     def test_p_zero_is_a_no_op(self):
         import torch
@@ -391,6 +398,9 @@ class TestSilhouetteOnSky:
 # ----------------------------------------------------------------- sampler
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestOnePassValidation:
     def test_metrics_from_pairs_matches_evaluate(self):
         """One validation pass must give exactly what the two-pass helper gave."""
@@ -426,6 +436,9 @@ class TestOnePassValidation:
         assert wrong["macro_f1"] == 0.0
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestBalancedSampler:
     def test_sampler_equalises_an_imbalanced_set(self):
         from airews.classify.visual_trainer import CropItem

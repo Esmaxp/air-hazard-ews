@@ -47,7 +47,8 @@ from airews.video.config import ClassifierConfig
 from contracts._base import VisualClass
 
 BACKGROUND_CLASS = "background"
-TARGET_CLASSES: tuple[str, ...] = get_args(VisualClass)  # ("airplane", "helicopter", "drone", "bird")
+# ("airplane", "helicopter", "drone", "bird")
+TARGET_CLASSES: tuple[str, ...] = get_args(VisualClass)
 
 ClassifierStatus = Literal["classified", "background", "ambiguous", "unavailable"]
 

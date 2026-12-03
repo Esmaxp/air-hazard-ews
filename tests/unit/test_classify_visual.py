@@ -7,6 +7,8 @@ the script and reports actual metrics.
 
 from __future__ import annotations
 
+import importlib.util
+
 import numpy as np
 import pytest
 
@@ -50,6 +52,9 @@ class TestClassNames:
             assert c in CLASS_NAMES
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestBuildModel:
     def test_mobilenet_v2_output_shape(self):
         import torch
@@ -72,6 +77,9 @@ class TestBuildModel:
             build_model(5, "vgg16")
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestCropDataset:
     def test_len(self):
         items = _make_dummy_items(5)
@@ -142,6 +150,9 @@ class TestHandcraftedFeatures:
         assert not np.isnan(feat).any()
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None, reason="needs the video-classifier extra (torch)"
+)
 class TestEvaluate:
     def test_evaluate_returns_metrics(self):
         from torch.utils.data import DataLoader
