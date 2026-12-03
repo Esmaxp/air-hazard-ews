@@ -13,7 +13,18 @@ from airews.detect.data import CLASSES, REPO_ROOT
 DEFAULT_WEIGHTS = REPO_ROOT / "models" / "detector_v1.pth"
 
 
+_SHARED: dict[str, FixedCameraDetector] = {}
+
+
 class FixedCameraDetector:
+    @classmethod
+    def shared(cls, weights: Path = DEFAULT_WEIGHTS) -> FixedCameraDetector:
+        """One loaded model per process: reloading the weights per session costs seconds."""
+        key = str(weights)
+        if key not in _SHARED:
+            _SHARED[key] = cls(weights)
+        return _SHARED[key]
+
     def __init__(self, weights: Path = DEFAULT_WEIGHTS, device: str | None = None) -> None:
         import torch
 
@@ -30,6 +41,9 @@ class FixedCameraDetector:
         )
         self.model.load_state_dict(ck["model"])
         self.model.to(self.device).eval()
+        import numpy as np
+
+        self.detect(np.zeros((64, 64, 3), np.uint8))  # warm-up: first CUDA call costs seconds
 
     def detect(self, rgb_uint8) -> list[tuple[float, float, float, float, str, float]]:
         """(x, y, w, h, class, score) for every box at or above the frozen threshold."""

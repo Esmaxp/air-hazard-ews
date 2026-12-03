@@ -53,7 +53,7 @@ class FixedSession:
         warning_cfg: WarningConfig | None = None,
     ) -> None:
         self._path = str(video_path)
-        self._detector = detector or FixedCameraDetector(weights)
+        self._detector = detector or FixedCameraDetector.shared(weights)
         self._zone_display = zone_display_px or ZonePolygon()
         self._realtime = realtime
         self._target_fps = target_fps
@@ -94,8 +94,15 @@ class FixedSession:
         x, y, w, h = (int(v) for v in box)
         img = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR).copy()
         cv2.rectangle(img, (x, y), (x + w, y + h), (0, 0, 255), max(2, img.shape[1] // 400))
-        s = self._scale
-        img = cv2.resize(img, (round(img.shape[1] * s), round(img.shape[0] * s)))
+        # crop around the object (about 4x its size) so the thumbnail shows the target, not the sky
+        ih, iw = img.shape[:2]
+        half = max(w, h) * 2 + 24
+        cx, cy = x + w // 2, y + h // 2
+        x0, y0 = max(0, int(cx - half)), max(0, int(cy - half))
+        x1, y1 = min(iw, int(cx + half)), min(ih, int(cy + half))
+        img = img[y0:y1, x0:x1]
+        scale = max(1.0, 320 / max(img.shape[1], 1))
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
         name = f"event_{ev.event_id:03d}.jpg"
         cv2.imwrite(str(self._snap_dir / name), img, [cv2.IMWRITE_JPEG_QUALITY, 85])
         return f"{self.session_id}/{name}"

@@ -33,8 +33,9 @@ function redraw() {
     const label = "#" + t.track_id + " " + t.class + " " + Math.round(t.confidence * 100) + "%" + (t.level ? " · " + t.level : "");
     ctx.font = "14px sans-serif";
     const tw = ctx.measureText(label).width + 8;
-    ctx.fillStyle = col; ctx.fillRect(x, Math.max(0, y - 20), tw, 20);
-    ctx.fillStyle = "#000"; ctx.fillText(label, x + 4, Math.max(14, y - 5));
+    const lx = Math.min(x, cv.width - tw);
+    ctx.fillStyle = col; ctx.fillRect(lx, Math.max(0, y - 20), tw, 20);
+    ctx.fillStyle = "#000"; ctx.fillText(label, lx + 4, Math.max(14, y - 5));
   }
 }
 
