@@ -1,0 +1,823 @@
+{
+  "split": "val",
+  "stride": 6,
+  "videos": 45,
+  "processed_fps": 25.280346152395047,
+  "benign_videos": 28,
+  "benign_minutes": 4.796666666666667,
+  "false_alarms": 0,
+  "false_alarms_per_min": 0.0,
+  "benign_videos_with_false_alarm": 0,
+  "drone_videos": 17,
+  "drone_videos_alarmed": 17,
+  "rows": [
+    {
+      "video_id": "V_AIRPLANE_010",
+      "label": "airplane",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.6,
+      "frames": 54,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_014",
+      "label": "airplane",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_019",
+      "label": "airplane",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_024",
+      "label": "airplane",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_041",
+      "label": "airplane",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_044",
+      "label": "airplane",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_046",
+      "label": "airplane",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_051",
+      "label": "airplane",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.6,
+      "frames": 54,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_052",
+      "label": "airplane",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ],
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_AIRPLANE_053",
+      "label": "airplane",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_BIRD_004",
+      "label": "bird",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_BIRD_005",
+      "label": "bird",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "airplane"
+        ],
+        [
+          "BILGI",
+          "helicopter"
+        ],
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 0
+    },
+    {
+      "video_id": "V_BIRD_021",
+      "label": "bird",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.6,
+      "frames": 54,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ],
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_BIRD_023",
+      "label": "bird",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 3
+    },
+    {
+      "video_id": "V_BIRD_026",
+      "label": "bird",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_BIRD_035",
+      "label": "bird",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_BIRD_039",
+      "label": "bird",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_BIRD_042",
+      "label": "bird",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "bird"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_006",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_007",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_011",
+      "label": "drone",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_015",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_018",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_022",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_025",
+      "label": "drone",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_049",
+      "label": "drone",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_057",
+      "label": "drone",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_058",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_067",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_075",
+      "label": "drone",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_090",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_092",
+      "label": "drone",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_102",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 2,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_109",
+      "label": "drone",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_DRONE_114",
+      "label": "drone",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 1,
+      "first_alarm_s": 1.0,
+      "event_classes": [
+        [
+          "ALARM",
+          "drone"
+        ],
+        [
+          "UYARI",
+          "drone"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_007",
+      "label": "helicopter",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_018",
+      "label": "helicopter",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 0
+    },
+    {
+      "video_id": "V_HELICOPTER_022",
+      "label": "helicopter",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_024",
+      "label": "helicopter",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ],
+        [
+          "UYARI",
+          "bilinmeyen"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_025",
+      "label": "helicopter",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_026",
+      "label": "helicopter",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_033",
+      "label": "helicopter",
+      "distance_bin": "CLOSE",
+      "duration_s": 10.0,
+      "frames": 51,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_043",
+      "label": "helicopter",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.8,
+      "frames": 55,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_045",
+      "label": "helicopter",
+      "distance_bin": "MEDIUM",
+      "duration_s": 10.4,
+      "frames": 53,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    },
+    {
+      "video_id": "V_HELICOPTER_058",
+      "label": "helicopter",
+      "distance_bin": "DISTANT",
+      "duration_s": 10.2,
+      "frames": 52,
+      "alarm_events": 0,
+      "first_alarm_s": null,
+      "event_classes": [
+        [
+          "BILGI",
+          "helicopter"
+        ]
+      ],
+      "tracks_confirmed_alive": 1
+    }
+  ]
+}
