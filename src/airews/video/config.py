@@ -56,6 +56,13 @@ class ClassifierConfig:
     backbone: str = "mobilenet_v2"  # [A] "mobilenet_v2" | "resnet18"
     input_size_px: int = 96  # [A] small, matches typical small-target crop size
     background_rejection_threshold: float = 0.5
+    # [A] Abstain (keep the target, withhold its name) when top-1 minus top-2
+    # over the full softmax is below this. Deliberately a *margin*, not a higher
+    # confidence floor: it never drops a detection and never makes detection
+    # stricter; it only refuses to name a target the model cannot separate from
+    # its runner-up. 0.0 disables. Not tuned on any test data (owner rule: no
+    # hard limits on detection).
+    min_class_margin: float = 0.10
     device: str = "cpu"  # [A] "cpu" | "cuda"; caller chooses based on availability
     weights_path: str | None = None  # None = randomly initialized (smoke-test only)
     # [A] Crop geometry fed to the classifier. None = the detector's tight
@@ -102,6 +109,17 @@ class DetectorConfig:
     # scenes (trees, grass) can otherwise yield hundreds of blobs per frame,
     # each costing a classifier forward pass (~13 ms on CPU).
     max_candidates: int = 25
+    # [A] Group motion blobs that belong to one physical object (a near airliner
+    # fragments into wing / fuselage / tail blobs). Two blobs are grouped when
+    # the gap between their boxes is <= merge_gap_frac x the larger blob's box
+    # diagonal. Applied AFTER the size/aspect filters and BEFORE the
+    # max_candidates cut, so it never rejects anything new; it only turns N
+    # fragments into one detection. 0.0 disables grouping.
+    # OFF by default (2026-12-03): on the airliner clip the false boxes are cloud
+    # blobs, not fragments of the aircraft, and grouping did not help there
+    # (median confirmed tracks/frame 16 -> 14, distinct track ids 29 -> 35).
+    # Switch it on only for footage where one object really does fragment.
+    merge_gap_frac: float = 0.0
     min_aspect_ratio: float = 0.1  # [A] reject extreme slivers (thin cloud edges, wires)
     max_aspect_ratio: float = 10.0
     scene_cut_mean_abs_diff: float = 40.0  # [A] 0-255 scale; above this, treat as a cut

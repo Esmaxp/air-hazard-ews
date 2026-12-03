@@ -143,3 +143,48 @@ def test_target_classes_match_visual_class_contract():
     contract-valid class names."""
     assert set(TARGET_CLASSES) == set(get_args(VisualClass))
     assert _VALID_VISUAL_CLASSES == frozenset(get_args(VisualClass))
+
+
+def _decider(min_margin=0.10):
+    clf = VisualClassifier(ClassifierConfig(enabled=False, min_class_margin=min_margin))
+    clf._class_names = ["airplane", "helicopter", "drone", "bird", BACKGROUND_CLASS]
+    return clf
+
+
+def test_close_top_two_abstains_but_keeps_the_target():
+    out = _decider()._decide_from_probs([0.52, 0.01, 0.01, 0.45, 0.01])
+    assert out.status == "ambiguous"
+    assert out.visual_class is None  # the name is withheld ...
+    assert out.status != "background"  # ... and the target is NOT dropped
+    assert out.margin == pytest.approx(0.07)
+
+
+def test_clear_winner_is_named_and_carries_the_full_distribution():
+    out = _decider()._decide_from_probs([0.80, 0.02, 0.02, 0.10, 0.06])
+    assert out.status == "classified" and out.visual_class == "airplane"
+    assert out.margin == pytest.approx(0.70)
+    assert dict(out.probs)["bird"] == pytest.approx(0.10)
+    assert len(out.probs) == 5
+
+
+def test_margin_abstention_is_off_at_zero():
+    out = _decider(min_margin=0.0)._decide_from_probs([0.52, 0.01, 0.01, 0.45, 0.01])
+    assert out.status == "classified" and out.visual_class == "airplane"
+
+
+def test_margin_never_makes_detection_stricter_than_the_old_rule():
+    """Every input the old top-1 rule rejected as background is still background,
+    and every input it classified is either still classified or merely unnamed."""
+    clf = _decider()
+    rng = np.random.default_rng(0)
+    for _ in range(500):
+        p = rng.dirichlet(np.ones(5)).tolist()
+        out = clf._decide_from_probs(p)
+        old_rejects = max(p) < 0.5 or p.index(max(p)) == 4
+        assert (out.status == "background") == old_rejects
+        if not old_rejects:
+            assert out.status in ("classified", "ambiguous")  # never dropped
+
+
+def test_unavailable_classifier_has_no_checkpoint_meta():
+    assert VisualClassifier(ClassifierConfig(enabled=False)).checkpoint_meta == {}

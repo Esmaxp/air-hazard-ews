@@ -33,6 +33,45 @@ from airews.video.stages import DetectionStages
 from contracts import VideoFrame
 
 
+def _box_gap(a: tuple[int, ...], b: tuple[int, ...]) -> float:
+    """Euclidean gap between two (x, y, w, h, ...) boxes; 0.0 when they touch or overlap."""
+    dx = max(0, max(a[0], b[0]) - min(a[0] + a[2], b[0] + b[2]))
+    dy = max(0, max(a[1], b[1]) - min(a[1] + a[3], b[1] + b[3]))
+    return float(np.hypot(dx, dy))
+
+
+def _group_blobs(boxes: list[tuple[int, ...]], gap_frac: float) -> list[list[int]]:
+    """Union-find grouping of boxes whose gap is small relative to their own size.
+
+    Two boxes join when `gap <= gap_frac * max(diag_a, diag_b)`: a large fuselage
+    pulls in its own wing tip but not a speck two body-lengths away. Transitive
+    (single linkage). `gap_frac <= 0` returns every box as its own group, i.e.
+    grouping off. Returns groups as index lists, in first-member order.
+    """
+    n = len(boxes)
+    if gap_frac <= 0.0 or n < 2:
+        return [[i] for i in range(n)]
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    diag = [float(np.hypot(b[2], b[3])) for b in boxes]
+    for i in range(n):
+        for j in range(i + 1, n):
+            if _box_gap(boxes[i], boxes[j]) <= gap_frac * max(diag[i], diag[j]):
+                ri, rj = find(i), find(j)
+                if ri != rj:
+                    parent[max(ri, rj)] = min(ri, rj)
+    groups: dict[int, list[int]] = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    return [groups[k] for k in sorted(groups)]
+
+
 class VideoDetector:
     """Stateful classical detector: owns the background model between frames.
 
@@ -179,13 +218,32 @@ class VideoDetector:
             if aspect < c.min_aspect_ratio or aspect > c.max_aspect_ratio:
                 continue
             kept.append(i)
-        kept.sort(key=lambda i: int(stats[i][4]), reverse=True)
-        kept = kept[: max(0, c.max_candidates)]
-        kept.sort()  # back to label order: deterministic, independent of ties
+        # One physical object often fragments into several blobs (wing, fuselage,
+        # tail of a near airliner). Group them BEFORE the candidate cut so the
+        # classifier and tracker see one object, not one per fragment. Nothing is
+        # rejected here: every kept blob lands in exactly one group.
+        groups = _group_blobs([tuple(int(v) for v in stats[i]) for i in kept], c.merge_gap_frac)
+        merged: list[tuple[float, float, float, float, float, float, float]] = []
+        for members in groups:
+            blobs = [(kept[m], tuple(int(v) for v in stats[kept[m]])) for m in members]
+            x0 = min(b[1][0] for b in blobs)
+            y0 = min(b[1][1] for b in blobs)
+            x1 = max(b[1][0] + b[1][2] for b in blobs)
+            y1 = max(b[1][1] + b[1][3] for b in blobs)
+            total_area = float(sum(b[1][4] for b in blobs))
+            # Area-weighted centroid of the member centroids.
+            gx = sum(float(centroids[b[0]][0]) * b[1][4] for b in blobs) / total_area
+            gy = sum(float(centroids[b[0]][1]) * b[1][4] for b in blobs) / total_area
+            merged.append(
+                (float(x0), float(y0), float(x1 - x0), float(y1 - y0), total_area, gx, gy)
+            )
+        # Keep the `max_candidates` largest objects; ties break on position so the
+        # result is deterministic.
+        merged.sort(key=lambda m: (-m[4], m[1], m[0]))
+        merged = merged[: max(0, c.max_candidates)]
+        merged.sort(key=lambda m: (m[1], m[0]))  # stable top-left order
         out = []
-        for i in kept:
-            x, y, w, h, area = (int(v) for v in stats[i])
-            cx, cy = centroids[i]
+        for x, y, w, h, area, cx, cy in merged:
             cx = float(np.clip(cx, x, x + w))
             cy = float(np.clip(cy, y, y + h))
             # [A] confidence proxy: larger, more "target-sized" blobs score higher,
@@ -195,7 +253,7 @@ class VideoDetector:
                 VideoDetection(
                     frame_idx=frame.frame_idx,
                     t_s=frame.t_s,
-                    bbox_xywh_px=(float(x), float(y), float(w), float(h)),
+                    bbox_xywh_px=(x, y, w, h),
                     centroid_xy_px=(cx, cy),
                     area_px=float(area),
                     confidence=confidence,

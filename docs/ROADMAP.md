@@ -683,6 +683,8 @@ Work is planned as **ordered steps**, not weeks. A step starts when its inputs e
 
 **Owner amendment, 2026-12-01 later the same day (see ADR-006):** the ADR-005 sprint finished in one day (`docs/reports/sprint-2026-12-01-gate.md`). The never-drop items that ADR-005 Section 6 had deferred are revived in this order: Phase A demo fixes (12-01) -> **Step 1K KTH branch (12-02 to 12-04)** -> video demo quality (12-05) -> synthetic radar + E1/SC7 + H1 lead-time vs false-alert curve with CV baseline + replay mode (12-06) -> release (12-07 to 12-08). Step 2, Step 6, Step 7, H4 and secondary validation sets stay cut; SC3's synthetic-only/mixed arms are reported as not run.
 
+**Owner amendment, 2026-12-03 (see ADR-008):** the project's purpose is written down: a decision-support early-warning aid for protected low-altitude airspace, with **one drone/bird discrimination yielding two products** (drone -> graded intrusion alert; bird -> bird-strike advisory). H3 is the central design problem, not only a metric. This reverses the 2026-12-01 "H4 stays cut" **in part**: the *minimal* H4 (a `bird` track entering the protected volume raises an advisory distinct from a drone alarm) is in scope; the corridor model and flocks (S7) stay cut. Not yet implemented.
+
 ### 11.2 Gate checklists
 
 | Gate | Pass conditions |

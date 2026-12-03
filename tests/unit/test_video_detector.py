@@ -60,7 +60,11 @@ def test_candidate_cap_keeps_largest_blobs(tmp_path):
     frame = _first_frame(tmp_path)
     sizes = [3, 4, 5, 6, 7, 8]  # areas 9, 16, 25, 36, 49, 64
     mask = _blobs_mask(200, 100, sizes)
-    detector = VideoDetector(DetectorConfig(min_area_px=1, min_area_frac=0.0, max_candidates=3))
+    # merge_gap_frac=0.0: this test is about the candidate cap, and its blobs sit 3 px
+    # apart, a gap the real pipeline's closing (close_ksize=7) already bridges.
+    detector = VideoDetector(
+        DetectorConfig(min_area_px=1, min_area_frac=0.0, max_candidates=3, merge_gap_frac=0.0)
+    )
     dets = _run_stats(detector, frame, mask)
     assert sorted(d.area_px for d in dets) == [36.0, 49.0, 64.0]
 
@@ -148,3 +152,52 @@ def test_context_crop_is_square_and_contains_the_box():
     assert crop.shape[0] == crop.shape[1] == 32  # max(32, 1.5 * 20)
     tight = VideoDetector.crop_rgb_for_classifier(frame, (100, 100, 10, 20))
     assert tight.shape[:2] == (20, 10)
+
+
+def _fragmented_airliner_mask(width=400, height=200):
+    """One physical object split into three blobs: fuselage plus two wing tips."""
+    mask = np.zeros((height, width), dtype=np.uint8)
+    mask[90:110, 100:220] = 255  # fuselage, 120 x 20
+    mask[60:80, 140:160] = 255  # left wing tip, a 10 px gap above (separate component)
+    mask[114:130, 150:170] = 255  # right wing tip, a 4 px gap below (separate component)
+    return mask
+
+
+def test_fragments_of_one_object_become_one_detection(tmp_path):
+    frame = _first_frame(tmp_path, width=400, height=200)
+    mask = _fragmented_airliner_mask()
+    cfg = DetectorConfig(min_area_px=1, min_area_frac=0.0, merge_gap_frac=0.35)
+    dets = _run_stats(VideoDetector(cfg), frame, mask)
+    assert len(dets) == 1, "fragments of one airliner must not become separate objects"
+    x, y, w, h = dets[0].bbox_xywh_px
+    assert (x, y) == (100.0, 60.0)
+    assert (x + w, y + h) == (220.0, 130.0)
+    assert dets[0].area_px == float(np.count_nonzero(mask))
+
+
+def test_grouping_can_be_switched_off(tmp_path):
+    frame = _first_frame(tmp_path, width=400, height=200)
+    mask = _fragmented_airliner_mask()
+    off = VideoDetector(DetectorConfig(min_area_px=1, min_area_frac=0.0, merge_gap_frac=0.0))
+    assert len(_run_stats(off, frame, mask)) == 3
+
+
+def test_distant_blobs_are_not_grouped(tmp_path):
+    frame = _first_frame(tmp_path, width=400, height=200)
+    mask = np.zeros((200, 400), dtype=np.uint8)
+    mask[90:110, 20:80] = 255
+    mask[90:110, 300:360] = 255  # 220 px away, far beyond 0.35 x a 63 px diagonal
+    cfg = DetectorConfig(min_area_px=1, min_area_frac=0.0, merge_gap_frac=0.35)
+    dets = _run_stats(VideoDetector(cfg), frame, mask)
+    assert len(dets) == 2
+
+
+def test_grouping_never_rejects_a_blob_the_filters_kept(tmp_path):
+    """Grouping only merges: total area is conserved, so nothing new is dropped."""
+    frame = _first_frame(tmp_path, width=400, height=200)
+    mask = _fragmented_airliner_mask()
+    on = VideoDetector(DetectorConfig(min_area_px=1, min_area_frac=0.0, merge_gap_frac=0.35))
+    off = VideoDetector(DetectorConfig(min_area_px=1, min_area_frac=0.0, merge_gap_frac=0.0))
+    assert sum(d.area_px for d in _run_stats(on, frame, mask)) == sum(
+        d.area_px for d in _run_stats(off, frame, mask)
+    )

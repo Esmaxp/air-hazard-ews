@@ -53,7 +53,7 @@ MODE_LABEL = "trajectory from video, radar simulated"
 
 DEFAULT_MAX_WIDTH_PX = 960
 
-# Trained visual classifier (T-5-04, E-visual-v1). Local file, not in git;
+# Trained visual classifier; the checkpoint names its own experiment. Local file, not in git;
 # without it the front end runs unclassified (ADR-005 Section 6 fallback).
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CLASSIFIER_WEIGHTS = REPO_ROOT / "models" / "visual_classifier.pth"
@@ -142,6 +142,7 @@ class FusedSession:
         probe = VisualClassifier(self._front_end_config.classifier)
         self._classifier_loaded = probe.available
         self._classifier_reason = probe.unavailable_reason
+        self._classifier_meta = probe.checkpoint_meta
         del probe
         app_probe = AppearanceDetector(self._front_end_config.appearance)
         self._appearance_loaded = app_probe.available
@@ -190,12 +191,28 @@ class FusedSession:
     def request_stop(self) -> None:
         self._stop_requested = True
 
+    def _classifier_loaded_label(self) -> str:
+        """Name the model that is actually running, from its own checkpoint.
+
+        Never a hard-coded experiment or dataset name: a static string drifted
+        out of date once already (it kept naming E-visual-v1 after v2 shipped),
+        which put the wrong model and the wrong training data on screen.
+        Dataset provenance lives in the experiment's report, not here.
+        """
+        meta = self._classifier_meta
+        exp = meta.get("experiment_id")
+        if exp is None:
+            return "trained MobileNetV2 loaded (checkpoint carries no experiment id)"
+        config_hash = meta.get("config_hash")
+        suffix = f", config {config_hash[:12]}" if config_hash else ""
+        return f"trained MobileNetV2 loaded ({exp}{suffix})"
+
     def _source_labels(self, radar_chain: RadarChain) -> dict[str, str]:
         return {
             "mode": MODE_LABEL,
             "video_detector": "real video front end (T-5-00 pipeline: ego-motion + MOG2/Otsu/morphology/CCL + visual classifier + pixel tracker)",
             "classifier": (
-                "trained MobileNetV2 loaded (E-visual-v1, Halmstad + cloud clips)"
+                self._classifier_loaded_label()
                 if self._classifier_loaded
                 else f"not loaded ({self._classifier_reason}): detections stay unclassified"
             ),

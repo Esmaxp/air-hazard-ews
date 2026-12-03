@@ -49,7 +49,7 @@ from contracts._base import VisualClass
 BACKGROUND_CLASS = "background"
 TARGET_CLASSES: tuple[str, ...] = get_args(VisualClass)  # ("airplane", "helicopter", "drone", "bird")
 
-ClassifierStatus = Literal["classified", "background", "unavailable"]
+ClassifierStatus = Literal["classified", "background", "ambiguous", "unavailable"]
 
 # The set of valid VisualClass values, for fast membership checking when the
 # classifier returns a predicted class name that must be a contract-valid value.
@@ -66,6 +66,14 @@ class ClassifierOutcome:
     - `status="background"`: the classifier rejected this crop (e.g. a
       cloud, or low confidence in every real class); the pipeline must drop
       the detection entirely, never construct a `VideoDetection` for it.
+    - `status="ambiguous"`: a real class won, but by too small a margin over
+      the runner-up to be worth naming (`margin < min_class_margin`). The
+      pipeline **keeps** the detection with `visual_class=None`. This is
+      deliberately *not* `"background"`: in an early-warning aid, dropping a
+      target you cannot name is worse than carrying it as an unknown target,
+      because an unknown target still gets tracked, still gets the
+      conservative size assumption and can still raise an alert. Abstention
+      withholds the *name*, never the target.
     - `status="unavailable"`: the classifier could not run (missing
       `torch`/`torchvision`, or no weights loaded and the caller chose not
       to run an untrained model); the pipeline keeps the detection with
@@ -76,11 +84,22 @@ class ClassifierOutcome:
     validates this before returning (a model checkpoint that includes class
     names not in the contract set will have those classes treated as
     background and rejected).
+
+    `probs` carries the **full** softmax distribution over the checkpoint's
+    class names (background included), in checkpoint order, so a caller can
+    accumulate evidence across frames instead of re-deciding per frame --
+    which is what `airews.video.tracking` does to commit a class per track
+    rather than per box. It is a tuple of pairs, not a dict, to keep the
+    dataclass frozen and hashable. `margin` is top-1 minus top-2 over that
+    same full distribution, so it captures both class-vs-class ambiguity
+    (airplane against bird) and class-vs-background ambiguity.
     """
 
     status: ClassifierStatus
     visual_class: VisualClass | None
     confidence: float | None
+    probs: tuple[tuple[str, float], ...] = ()
+    margin: float | None = None
 
 
 def _lazy_import_torch():
@@ -148,12 +167,20 @@ class VisualClassifier:
         self._unavailable_reason: str | None = "disabled"
         self._model = None
         self._class_names: list[str] = []
+        self._checkpoint_meta: dict[str, str] = {}
         if self._config.enabled:
             self._try_load()
 
     @property
     def available(self) -> bool:
         return self._available
+
+    @property
+    def checkpoint_meta(self) -> dict[str, str]:
+        """`experiment_id` / `config_hash` / `run_id` read from the loaded
+        checkpoint (empty when none is loaded). Lets the UI name the model that
+        is actually running instead of printing a static string."""
+        return dict(self._checkpoint_meta)
 
     @property
     def unavailable_reason(self) -> str | None:
@@ -185,6 +212,11 @@ class VisualClassifier:
         try:
             checkpoint = torch.load(weights, map_location=self._config.device)
             self._class_names = list(checkpoint["class_names"])
+            self._checkpoint_meta = {
+                k: str(checkpoint[k])
+                for k in ("experiment_id", "config_hash", "run_id")
+                if checkpoint.get(k) is not None
+            }
             model = build_model(
                 num_classes=len(self._class_names), backbone=self._config.backbone, pretrained=False
             )
@@ -225,22 +257,32 @@ class VisualClassifier:
         with torch.no_grad():
             probs = torch.softmax(self._model(batch), dim=1)
         for row, i in enumerate(valid):
-            top_idx = int(torch.argmax(probs[row]).item())
-            outcomes[i] = self._decide(top_idx, float(probs[row, top_idx].item()))
+            outcomes[i] = self._decide_from_probs([float(v) for v in probs[row].tolist()])
         return outcomes
 
-    def _decide(self, top_idx: int, top_prob: float) -> ClassifierOutcome:
+    def _decide_from_probs(self, probs: list[float]) -> ClassifierOutcome:
+        """Decide from the full softmax row; see `ClassifierOutcome`."""
+        order = sorted(range(len(probs)), key=lambda k: probs[k], reverse=True)
+        top_idx = order[0]
+        top_prob = probs[top_idx]
+        margin = top_prob - (probs[order[1]] if len(order) > 1 else 0.0)
+        named = tuple(zip(self._class_names, probs, strict=True))
         top_name = self._class_names[top_idx]
         if top_name == BACKGROUND_CLASS or top_prob < self._config.background_rejection_threshold:
-            return ClassifierOutcome("background", None, top_prob)
+            return ClassifierOutcome("background", None, top_prob, named, margin)
         # Validate the predicted class name is a valid VisualClass value from
         # contracts._base.  A model checkpoint that was trained with extra class
         # names not in the contract set (or a misspelled class name) is treated
         # the same as background: rejected, not propagated as an invalid string
         # into VideoDetection.visual_class.
         if top_name not in _VALID_VISUAL_CLASSES:
-            return ClassifierOutcome("background", None, top_prob)
-        return ClassifierOutcome("classified", top_name, top_prob)  # type: ignore[arg-type]
+            return ClassifierOutcome("background", None, top_prob, named, margin)
+        if margin < self._config.min_class_margin:
+            # A real class won, but not clearly: keep the target, withhold the name.
+            return ClassifierOutcome("ambiguous", None, top_prob, named, margin)
+        return ClassifierOutcome(  # type: ignore[arg-type]
+            "classified", top_name, top_prob, named, margin
+        )
 
 
 def train_classifier(

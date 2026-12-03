@@ -59,13 +59,19 @@ class PixelTrack:
     # unobserved extrapolation).
     history_px: list[tuple[float, float]] = field(default_factory=list)
     history_t_s: list[float] = field(default_factory=list)
-    # The visual classifier's dominant class over the track's history so far
-    # (majority vote across observed detections that carried a class), and
-    # that vote's most recent confidence. `None` until at least one matched
-    # detection carries a `visual_class` (ADR-005 Section 3).
+    # The visual classifier's dominant class over the track's history so far,
+    # and the mean confidence of the frames that voted for it. `None` until at
+    # least one matched detection carries a `visual_class` (ADR-005 Section 3).
+    #
+    # The vote is **confidence-weighted evidence**, not a head count: a frame
+    # that is 99% sure of `airplane` outweighs a frame that is 51% sure of
+    # `bird`, and a frame that abstained (`visual_class is None`) adds nothing.
+    # A tie on evidence breaks alphabetically, so the result never depends on
+    # which class happened to be seen first.
     visual_class: str | None = None
     visual_class_confidence: float | None = None
     _class_votes: dict[str, int] = field(default_factory=dict, repr=False)
+    _class_evidence: dict[str, float] = field(default_factory=dict, repr=False)
     # True once any matched detection came from the appearance detector
     # (ADR-007); such a track may be static in the image and still be real.
     has_appearance_hit: bool = False
@@ -93,11 +99,19 @@ class PixelTrack:
         if is_appearance_detection(detection):
             self.has_appearance_hit = True
         if detection.visual_class is not None:
-            self._class_votes[detection.visual_class] = (
-                self._class_votes.get(detection.visual_class, 0) + 1
+            cls = detection.visual_class
+            # A class with no stated confidence still counts, at the weight of a
+            # bare majority-vote frame, so legacy producers behave as before.
+            weight = (
+                detection.visual_class_confidence
+                if detection.visual_class_confidence is not None
+                else 1.0
             )
-            self.visual_class = max(self._class_votes, key=self._class_votes.get)
-            self.visual_class_confidence = detection.visual_class_confidence
+            self._class_votes[cls] = self._class_votes.get(cls, 0) + 1
+            self._class_evidence[cls] = self._class_evidence.get(cls, 0.0) + weight
+            winner = max(sorted(self._class_evidence), key=lambda k: self._class_evidence[k])
+            self.visual_class = winner
+            self.visual_class_confidence = self._class_evidence[winner] / self._class_votes[winner]
 
 
 def _predict(state: np.ndarray, cov: np.ndarray, dt: float, config: TrackerConfig) -> tuple:

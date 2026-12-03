@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from airews.video.config import TrackerConfig
 from airews.video.tracking import PixelTracker
 from airews.video.trajectory import build_trajectories
@@ -34,7 +36,7 @@ def test_track_confirms_and_has_correct_velocity_sign():
     vx, _vy = tr.velocity_px_s
     assert vx > 0  # moving in +x, matches the detections above
     assert tr.visual_class == "drone"
-    assert tr.visual_class_confidence == 0.8
+    assert tr.visual_class_confidence == pytest.approx(0.8)  # a mean, so allow float drift
 
 
 def test_track_drops_after_too_many_misses():
@@ -105,3 +107,34 @@ def test_static_track_with_appearance_hit_is_confirmed():
         det = _det(i, float(i), 100.0, 50.0).model_copy(update={"method_id": "appearance-coco-x"})
         tracks = tracker.update((det,), float(i))
     assert tracks[0].status == "confirmed"
+
+
+def _vote(track_classes):
+    """Run one object through the tracker, one (class, confidence) per frame."""
+    cfg = TrackerConfig(min_hits_to_confirm=1, min_displacement_to_confirm_px=0.0)
+    tracker = PixelTracker(cfg)
+    tracks = []
+    for i, (cls, conf) in enumerate(track_classes):
+        tracks = tracker.update(
+            (_det(i, float(i), 10.0 + i * 2.0, 10.0, visual_class=cls, conf=conf),), float(i)
+        )
+    return tracks[0]
+
+
+def test_class_vote_is_confidence_weighted_not_a_head_count():
+    # 3 weak `bird` frames outnumber 2 strong `airplane` frames, but carry less evidence.
+    tr = _vote([("bird", 0.55)] * 3 + [("airplane", 0.95)] * 2)
+    assert tr.visual_class == "airplane"
+    assert tr.visual_class_confidence == pytest.approx(0.95)
+
+
+def test_class_vote_tie_breaks_deterministically_not_by_first_seen():
+    first_bird = _vote([("bird", 0.8), ("airplane", 0.8)])
+    first_plane = _vote([("airplane", 0.8), ("bird", 0.8)])
+    assert first_bird.visual_class == first_plane.visual_class == "airplane"
+
+
+def test_abstaining_frames_add_no_evidence():
+    tr = _vote([("airplane", 0.9), (None, None), (None, None), (None, None)])
+    assert tr.visual_class == "airplane"
+    assert tr.visual_class_confidence == pytest.approx(0.9)
