@@ -32,6 +32,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
+from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
 from airews.stream.session import DEFAULT_MAX_WIDTH_PX, FusedSession
 from airews.stream.video_source import VideoSource, VideoSourceError, resize_for_wire
 from airews.stream.wire import stream_message_to_wire
@@ -107,8 +108,12 @@ def list_videos() -> JSONResponse:
         for p in sorted(folder.iterdir(), key=lambda q: q.name.lower()):
             if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS:
                 items.append(
-                    {"group": group, "name": p.name, "path": str(p),
-                     "size_mb": round(p.stat().st_size / 1e6, 1)}
+                    {
+                        "group": group,
+                        "name": p.name,
+                        "path": str(p),
+                        "size_mb": round(p.stat().st_size / 1e6, 1),
+                    }
                 )
     return JSONResponse({"videos": items})
 
@@ -201,6 +206,68 @@ async def ws_video(websocket: WebSocket) -> None:
             await websocket.send_json({"type": "ended"})
         except Exception:
             pass
+
+
+@app.websocket("/ws/fixed")
+async def ws_fixed(websocket: WebSocket) -> None:
+    """Default demo path: whole-frame detector + warning engine (fixed camera only)."""
+    await websocket.accept()
+    session: FixedSession | None = None
+    try:
+        raw = await websocket.receive_json()
+        if raw.get("type") != "start":
+            await websocket.send_json({"type": "error", "message": "first message must be start"})
+            return
+        try:
+            control = StartControl.model_validate(raw)
+            session = FixedSession(
+                control.video_path,
+                ZonePolygon(points_xy_px=control.zone_polygon_xy),
+                realtime=control.realtime,
+            )
+        except (ValidationError, VideoSourceError, FileNotFoundError, OSError) as exc:
+            await websocket.send_json({"type": "error", "message": str(exc)})
+            return
+        await websocket.send_json({"type": "started", **session.info})
+
+        async def reader() -> None:  # false-alarm marks and stop arrive while frames stream
+            while True:
+                msg = await websocket.receive_json()
+                if msg.get("type") == "false_alarm" and session is not None:
+                    session.mark_false_alarm(int(msg["event_id"]))
+                elif msg.get("type") == "stop" and session is not None:
+                    session.request_stop()
+
+        import asyncio
+
+        task = asyncio.create_task(reader())
+        loop = asyncio.get_running_loop()
+        it = session.run()
+        while True:
+            msg = await loop.run_in_executor(None, next, it, None)
+            if msg is None:
+                break
+            await websocket.send_json(msg)
+        task.cancel()
+    except WebSocketDisconnect:
+        logger.info("client disconnected from /ws/fixed")
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("fixed session failed")
+        try:
+            await websocket.send_json({"type": "error", "message": f"session failed: {exc}"})
+        except Exception:
+            pass
+    finally:
+        if session is not None:
+            session.request_stop()
+        try:
+            await websocket.send_json({"type": "ended"})
+        except Exception:
+            pass
+
+
+SNAPSHOT_ROOT.mkdir(parents=True, exist_ok=True)
+app.mount("/snapshots", StaticFiles(directory=str(SNAPSHOT_ROOT)), name="snapshots")
 
 
 if APPS_WEB_DIR.is_dir():
