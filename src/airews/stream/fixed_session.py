@@ -15,6 +15,7 @@ Assumptions:
 from __future__ import annotations
 
 import base64
+import json
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -86,8 +87,23 @@ class FixedSession:
     def request_stop(self) -> None:
         self._stop = True
 
+    @property
+    def log_path(self) -> Path:
+        return self._snap_dir / "events.jsonl"
+
+    def _log(self, record: dict) -> None:
+        """Append one JSON line. Append-only: a false-alarm mark is its own line, so the log
+        keeps both the event as raised and the operator's later judgement of it."""
+        self._snap_dir.mkdir(parents=True, exist_ok=True)
+        record = {"logged_at": time.strftime("%Y-%m-%dT%H:%M:%S"), **record}
+        with self.log_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
     def mark_false_alarm(self, event_id: int) -> bool:
-        return self.engine.mark_false_alarm(event_id) if self.engine else False
+        ok = self.engine.mark_false_alarm(event_id) if self.engine else False
+        if ok:
+            self._log({"record": "false_alarm", "event_id": event_id})
+        return ok
 
     def _snapshot(self, rgb, ev, box) -> str:
         self._snap_dir.mkdir(parents=True, exist_ok=True)
@@ -110,6 +126,17 @@ class FixedSession:
     def run(self) -> Iterator[dict]:
         self.engine = WarningEngine(self._zone, self._cfg)
         eng = self.engine
+        self._log(
+            {
+                "record": "session",
+                "session_id": self.session_id,
+                "video": self._path,
+                "model": self.info["model"],
+                "score_threshold": self._detector.score_threshold,
+                "zone_display_px": [list(p) for p in self._zone_display.points_xy_px],
+                "warning_config": self._cfg.__dict__,
+            }
+        )
         stride = max(1, round(self._fps / self._target_fps))
         t_start, n = time.time(), 0
         with VideoSource(self._path) as src:
@@ -128,6 +155,8 @@ class FixedSession:
                     snapshot_fn=lambda ev, box, rgb=rgb: self._snapshot(rgb, ev, box),
                 )
                 n += 1
+                for e in new:
+                    self._log({"record": "event", **self._event_wire(e)})
                 s = self._scale
                 tracks = []
                 for tr in eng.tracks.values():

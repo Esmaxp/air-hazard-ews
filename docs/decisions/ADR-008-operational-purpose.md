@@ -7,6 +7,7 @@
 | Scope | What the project is *for* in aviation terms; the wording of the CLAUDE.md Mission block; what H3 and H4 now mean |
 | Depends on | ADR-001 (course framing), ADR-003 (video front end; its Section 4 is unchanged), ADR-005 (visual classifier; unchanged), ADR-006 (re-plan) |
 | Amends | ADR-006 Section 2 / 4d: **H4 is no longer wholly cut**, only its full form is (see Section 4). CLAUDE.md Mission (H3, H4 lines). |
+| Amended by | **Section 6 (2026-12-03):** the conservative-size fallback for an unreliable class is withdrawn. ADR-010 (fixed-camera default path). |
 
 All decisions below are [A] unless marked otherwise. They change only through a new ADR.
 
@@ -30,7 +31,7 @@ not a detector benchmark, and mAP is not its headline.
 |---|---|---|---|
 | `drone` | graded intrusion alert with time-to-event | H1 (and H2, well-clear) | Advisory 60 s / Caution 30 s / Warning 10 s |
 | `bird` | bird-strike advisory, **not** a drone alarm | H4 (minimal form, Section 4) | advisory only, no intrusion tier |
-| anything else | tracked as an unknown target | - | conservative size assumption, still alertable |
+| anything else | tracked as an unknown target | - | still alertable from the image-plane zone, **range unknown** (Section 6; the earlier "conservative size assumption" is withdrawn) |
 
 **H3 is therefore the central design problem, not a side metric.** The documented operational failure
 mode of deployed counter-UAS at airports is alert fatigue: when birds and clutter raise drone alarms,
@@ -69,7 +70,8 @@ alert usable, and the same separation is what makes the bird advisory possible.
 - **ADR-005:** the visual classifier, the radar re-render and the `[A]` size table are unchanged by this
   ADR. (A class choice still keys the size table, so a wrong class is a range error into the simulated
   radar chain: `airplane` 35.0 m against `bird` 0.3 m is a ~117x size error. That is exactly why
-  abstention must fall back to the conservative 0.5 m `drone` size and not to a guessed class.)
+  a guessed class must never set the range. ~~Abstention falls back to the conservative 0.5 m `drone` size~~
+  **withdrawn, see Section 6**: that fallback was measured to be wrong.)
 - **Owner decisions of 2026-12-02:** AOD-4-trained models are local-course-use only (the GitHub
   repository is public and `models/` is git-ignored, so weights must stay untracked); v2 ships with the
   capture-session-leakage caveat and is quoted as 0.911 +- 0.003 (n=2).
@@ -98,3 +100,25 @@ the intent and the boundary; it is not evidence of a delivered feature.
   the abstention property. The purpose statement above still holds with a single product.
 - The bird advisory cannot be given a defensible false-alert measurement: then report it as a
   demonstration only and make no rate claim for it.
+
+## 6. Amendment, 2026-12-03: an unreliable class gets no range, not a default size
+
+**What changed.** Sections 1 and 3 said an unknown or abstained target falls back to the conservative
+0.5 m `drone` size so it can still be alerted. That is withdrawn.
+
+**Why (measured).** The size sets the range through the pinhole model
+(`range = real_size * focal / apparent_px`). With class `None` the 0.5 m fallback put a real drone clip's
+simulated target at **0-46 m** in a 1,000 m grid, while the class-keyed sizes (airplane 35 m, helicopter
+12 m, drone 0.5 m, bird 0.3 m) differ by up to ~117x. A default size is a guess presented as a range,
+which this ADR and ADR-005 both say must not happen.
+
+**Rule now.** Implemented in `stream/session.py` (`RANGE_UNKNOWN`) with the test
+`test_range_unknown_when_the_tracked_class_is_not_reliable`. When the tracked object's class is not
+reliable the simulated-radar chain receives **no observation**, the UI says "menzil bilinmiyor", and any
+alert comes from the image-plane protected zone (`video/risk.py`; on the fixed-camera path
+`detect/warning.py`: an unknown class in the zone raises UYARI at most, never ALARM). Abstention still
+withholds only the *name*: the target stays tracked and alertable.
+
+**Reverse if.** A class-independent range estimate becomes available (a calibrated camera with a known
+focal length and a measured ground plane, or a second sensor); then range may be reported for unknown
+classes together with its uncertainty.

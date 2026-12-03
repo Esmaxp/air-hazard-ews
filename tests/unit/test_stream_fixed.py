@@ -89,3 +89,26 @@ def test_websocket_streams_events_and_the_page_is_the_fixed_ui(tmp_path, monkeyp
             if m["type"] == "ended":
                 break
     assert started and levels == ["UYARI", "ALARM"]
+
+
+def test_event_log_is_written_to_disk_with_the_false_alarm_mark(tmp_path):
+    import json
+
+    s = FixedSession(
+        _clip(tmp_path),
+        _zone(),
+        realtime=False,
+        detector=FakeDetector(),
+        snapshot_root=tmp_path / "snap",
+    )
+    events = [e for m in s.run() for e in m["events_new"]]
+    assert s.mark_false_alarm(events[-1]["event_id"])
+    assert not s.mark_false_alarm(999), "an unknown id must not be logged"
+    lines = [json.loads(x) for x in s.log_path.read_text(encoding="utf-8").splitlines()]
+    assert [r["record"] for r in lines] == ["session", "event", "event", "false_alarm"]
+    ev = lines[2]
+    assert ev["level"] == "ALARM" and ev["class"] == "drone" and ev["track_id"] == 1
+    assert {"t_s", "confidence", "snapshot", "in_zone"} <= ev.keys()
+    assert (tmp_path / "snap" / ev["snapshot"]).is_file()
+    assert lines[0]["warning_config"]["alarm_dwell_s"] == 1.0
+    assert lines[3]["event_id"] == ev["event_id"]
