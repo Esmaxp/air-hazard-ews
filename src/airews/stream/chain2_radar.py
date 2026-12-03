@@ -262,7 +262,9 @@ class RadarChain:
                 )
                 forecasts.append(fc)
             except Exception:
-                logger.debug("forecast_cv failed for track %d", track.track_id)
+                logger.warning(
+                    "forecast_cv failed for track %d", track.track_id, exc_info=True
+                )
 
         # Risk engine
         all_hazards: list[HazardAssessment] = []
@@ -277,8 +279,8 @@ class RadarChain:
                     if alert is not None:
                         all_alerts.append(alert)
                 except Exception:
-                    logger.debug(
-                        "risk assess failed for track %d", fc.track_id
+                    logger.warning(
+                        "risk assess failed for track %d", fc.track_id, exc_info=True
                     )
 
             # Prune tracks the tracker dropped
@@ -327,7 +329,11 @@ class RadarChain:
                 scenario, t_s, self._rng, self._render_config, scan_id
             )
         except Exception:
-            logger.debug("scenario/render failed at t=%.3f, using noise-only", t_s)
+            logger.warning(
+                "scenario/render failed at t=%.3f, falling back to a noise-only frame",
+                t_s,
+                exc_info=True,
+            )
             return make_noise_only_frame(
                 self._rng, self._render_config, scan_id, t_s
             )

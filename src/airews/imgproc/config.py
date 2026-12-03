@@ -37,7 +37,12 @@ class CFARConfig:
     guard_range_cells: int = 2
     guard_azimuth_cells: int = 2
     pfa: float = 1e-4
-    edge_mode: Literal["reflect", "nearest", "mirror", "wrap"] = "reflect"
+    # "nearest", not "reflect": near range 0 a strong target sits inside its own
+    # training window once that window is folded back over the edge, which lifts
+    # its threshold (40 m target: 52.4 dB with "reflect", 42.7 dB with "nearest")
+    # and leaves a mask too thin to survive the opening. Measured 2026-12-03,
+    # see tests/unit/test_radar_chain_near_range.py.
+    edge_mode: Literal["reflect", "nearest", "mirror", "wrap"] = "nearest"
 
     def __post_init__(self) -> None:
         if self.train_range_cells < 1 or self.train_azimuth_cells < 1:
