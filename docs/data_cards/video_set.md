@@ -27,3 +27,49 @@ Orientation from the owner's list; "?" = not given. Scene type "unknown" = not c
 | 20 | cloud | 15322657-hd_1080_1920_30fps.mp4 | https://www.pexels.com/video/15322657/ | Matthias Groeneveld | Pexels License | 2026-11-30 | 72c70ffc67ba5fb26b880be13339bb9dd9b252d67d4e44603a4402daec5cefb9 | 0:59 (1766 frames at 29.97 fps, measured T-5-03) | portrait (1080 x 1920, measured T-5-03) | unknown | test |
 
 T-5-03 (2026-12-01): SHA256 of all 14 present files re-checked, all equal to the table. Cloud rows 17-20 are used as the "background" class of the visual-classifier manifest (`src/airews/data/manifests/visual_split_v1.json`): 17 train, 18 val, 19 and 20 test. Rows 17 and 18 are therefore seen in training; SC8 results on them must say so. See `docs/data_cards/halmstad_drone.md`.
+
+
+## Addition 2026-12-04: unlabelled extra clips (owner upload)
+
+The owner added helicopter / drone / airplane clips to `data/video/` and a `video.zip` (20 files, 13 identical
+to loose files, SHA256 checked; the 7 others were extracted to `data/video_extra/zip_2026-12-04/`). Recorded by the
+lead (not `data-curator`), same table columns as above. **Unlabelled: no boxes, no ground-truth class.** They are an
+**independent behaviour check** (what does each detector version say, how many alarms on target-free clips) and are
+**not** part of any training, validation or test split of the detector (E-detector-v2). No accuracy claim can rest on
+them until clips are hand-labelled (SC8).
+
+- Source URL, creator: **not given** by the owner; licence is therefore **unverified** for every row (CLAUDE.md rule 8:
+  never claim a licence that was not recorded). Owner to supply URLs; until then do not commit, publish or show them in the report.
+- `istockphoto-*` and `*-preview.mp4` are watermarked stock-site previews: local-only, never committed or published.
+- Topic is "unknown" for all rows: the file names carry no class and no row was labelled by hand.
+- Role (dev/test) is assigned by position in the alphabetical file-name list (even = dev, odd = test), **not** by any
+  result. The detector was run once over all of these before the roles were assigned, reading only the most frequent class per
+  clip; no threshold was changed and nothing was written from that run.
+
+| No | Topic | File | Source URL | Creator | Licence | Download date | SHA256 | Duration | Orientation | Scene type | Split [A] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 21 | unknown | 118776-715736126_medium.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | faba6f84379b9e02a17ba6a7244991e36b6b3f945be7bc72a093c7e915e230cf | 0:30 (1280 x 720, 30 fps, measured) | landscape | unknown | dev |
+| 22 | unknown | 21905-322605117.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 4ef8fbac97f0c5a7221af7ac4a03e78176ecfc95cc2c4b720641fe2350fc9b4d | 0:55 (1920 x 1080, 25 fps, measured) | landscape | unknown | test |
+| 23 | unknown | 228691_medium.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 7a97af1ca21f0089def1ff9ea2d366f5c32282eb78f83539baf01933b30493c1 | 0:22 (2560 x 1440, 30 fps, measured) | landscape | unknown | dev |
+| 24 | unknown | 296334_medium.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 2b0815d78b1541efac3e8adeb767c2f6839c2b1a712aa3cd587a83a09acc5bfb | 0:06 (2560 x 1440, 48 fps, measured) | landscape | unknown | test |
+| 25 | unknown | 4027866103-preview.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 0057ff25fa1ee90a5c4f85dbe1de32be8e22126b9e9319f4649f80962bf1cc6e | 0:08 (898 x 506, 25 fps, measured) | landscape | unknown | dev |
+| 26 | unknown | 4057883579-preview.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | e82c508aa0bd8be73d9931dfde41380f28444df34e5314b76505e5e1af2ab9c9 | 0:12 (898 x 506, 30 fps, measured) | landscape | unknown | test |
+| 27 | unknown | 4066573767-preview.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 4ec2af3ede308c2b43e6ed4b43377f86a7ae9059b94285637d0bf8ebc5d33b2e | 0:24 (898 x 506, 30 fps, measured) | landscape | unknown | dev |
+| 28 | unknown | 4102938085-preview.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 2c5ad7677830b231d30f5e914403c0b7a2e249e1c775a317181a9d345b101fa4 | 0:11 (898 x 506, 25 fps, measured) | landscape | unknown | test |
+| 29 | unknown | 49329-459186589.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 4c3fe4d0ebbd9fcd0def92133081705a28ace7df3eec27f8f9b707eaef427aa2 | 0:40 (1920 x 1080, 30 fps, measured) | landscape | unknown | dev |
+| 30 | unknown | 72573-543900902_medium.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 51d1221d4cdf8d0d92c5149001344e8c7635db4289baa0d511852d7b966cdb86 | 0:30 (1280 x 720, 30 fps, measured) | landscape | unknown | test |
+| 31 | unknown | 85715-591865304_medium.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 51681782410f4ad8bd711993413275d3ba6e8f4557e299616f438da02f4fe01d | 0:21 (2560 x 1440, 30 fps, measured) | landscape | unknown | dev |
+| 32 | unknown | 95010-644716378.mp4 | not given | ? | unverified [A] (file-name pattern suggests Pixabay) | 2026-12-04 | 31ec0c5455b18d758a531b0e45f18a9aec8a4eeb6710a9205f0765fabb34ad43 | 0:30 (1920 x 1080, 50 fps, measured) | landscape | unknown | test |
+| 33 | unknown | istockphoto-1278599020-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | beb7fddc8b6542e366bf289090832b4a77c80d355d9a7c16262613a1b50ab415 | 0:29 (768 x 432, 30 fps, measured) | landscape | unknown | dev |
+| 34 | unknown | istockphoto-1435406119-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | b1cf2250ef74df8006293652646b9e603cd1dcada561151664db756ee9ffc047 | 0:20 (768 x 432, 24 fps, measured) | landscape | unknown | test |
+| 35 | unknown | istockphoto-1438913379-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | f810fe44a09030943c86ec4aef3d072559e2d301e04be8e690edca606e2e2899 | 0:26 (768 x 432, 25 fps, measured) | landscape | unknown | dev |
+| 36 | unknown | istockphoto-1470461424-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | e8b7e8af4ce5c12f68231bfa1c3d2d69229b6f255a039f800657252d65b11e1c | 0:09 (768 x 432, 30 fps, measured) | landscape | unknown | test |
+| 37 | unknown | istockphoto-150002861-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 4cf93fd2317fdd1dbc71e15aaa14f1465a05004709392ed406dc44c1445f33d3 | 0:10 (768 x 432, 24 fps, measured) | landscape | unknown | dev |
+| 38 | unknown | istockphoto-1699211151-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 989bc576240ac0fece0a90a77c46bd3dd726c774fdad9813345265fb5df2e926 | 0:11 (768 x 432, 24 fps, measured) | landscape | unknown | test |
+| 39 | unknown | istockphoto-1766140984-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 733b402d93e96a4fa6276a3dc22a4e1a840e48c670eaa6a7e2faea31da839362 | 0:18 (768 x 432, 24 fps, measured) | landscape | unknown | dev |
+| 40 | unknown | istockphoto-186630113-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 5ccffbdcb8fb53f47f9521c9884b0f652dbaab11220b1103635bf30027fcbcc9 | 0:21 (768 x 432, 24 fps, measured) | landscape | unknown | test |
+| 41 | unknown | istockphoto-654437134-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | d111153bc2eca54750637e071a43c0a20f4459b311ebf6302975f500ab0457cf | 0:20 (768 x 432, 25 fps, measured) | landscape | unknown | dev |
+| 42 | unknown | istockphoto-868405368-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | ff1365f74a45e19d1e8e19909d6444cb0d439bb2f6fe933dd5a46cafa5a6370e | 0:18 (768 x 432, 25 fps, measured) | landscape | unknown | test |
+| 43 | unknown | istockphoto-905694888-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 5fd0c1e464bbacee49883b5b2fc0632bab98396d0a65e46665f2281e4fef7833 | 0:07 (768 x 432, 30 fps, measured) | landscape | unknown | dev |
+| 44 | unknown | vecteezy_ai-powered-autonomous-drone-flying-over-mountainous-terrain_77466733.mp4 | not given | ? | Vecteezy (free licence requires attribution); unverified | 2026-12-04 | 2d08f40a1e77b92beb2dc2e5b8b37f048a163745bfdd3cef3d254e10828f35ca | 0:10 (2560 x 1440, 24 fps, measured) | landscape | unknown | test |
+| 45 | unknown | vecteezy_drone-flying-over-green-fields_63231588.mp4 | not given | ? | Vecteezy (free licence requires attribution); unverified | 2026-12-04 | 0ba6e88cc4cd52b5445b3a953bc3598cf9bafdc375437b9c885f42d485acaa8e | 0:09 (2560 x 1440, 60 fps, measured) | landscape | unknown | dev |
