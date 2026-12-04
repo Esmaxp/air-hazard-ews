@@ -4,6 +4,10 @@ Modes
 - `--zero-shot`: the unmodified COCO model with a disclosed class map (baseline).
 - default: replace the box head with 4 classes + background and fine-tune on the
   Halmstad TRAIN videos; the score threshold is chosen on VALIDATION and frozen.
+- `--aod4-stride N` (E-detector-v2): also train on AOD-4 TRAIN images and choose epoch and
+  threshold on the union of Halmstad val + AOD-4 val (caches must exist, see
+  `airews.detect.data_aod4`). Reports are also given per source, because the AOD-4 part carries
+  a known capture-session leakage and the Halmstad part does not.
 The test split is never read here (rule 11); a separate frozen run does that once.
 
 Assumptions:
@@ -34,6 +38,7 @@ from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
 from airews.detect import metrics as M
 from airews.detect.data import CLASS_TO_ID, CLASSES, cache_dir, load_index
+from airews.detect.data_aod4 import load_aod4_index
 from experiments.runner import config_hash, git_commit
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -143,6 +148,12 @@ def sweep(frames, preds):
     return rows, best
 
 
+def by_source(frames, preds, source: str):
+    """(frames, preds) restricted to one data source (`source` key; Halmstad frames have none)."""
+    idx = [i for i, f in enumerate(frames) if f.get("source", "halmstad") == source]
+    return [frames[i] for i in idx], [preds[i] for i in idx]
+
+
 def report(frames, preds, thr: float, seed: int) -> dict:
     conf, per_video, bin_of = M.evaluate(frames, preds, thr)
     rng = np.random.default_rng(seed)
@@ -191,12 +202,16 @@ def main() -> None:  # pragma: no cover - CLI
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--max-train-frames", type=int, default=None)
     ap.add_argument("--exp-id", default="E-detector-v1")
+    ap.add_argument("--aod4-stride", type=int, default=0, help="0 = Halmstad only")
+    ap.add_argument("--ckpt-name", default="detector_v1.pth")
     a = ap.parse_args()
     out_dir = REPO_ROOT / "experiments" / a.exp_id
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
     val = load_index("val")
+    if a.aod4_stride:
+        val = val + load_aod4_index("val")
     cfg = {k: v for k, v in vars(a).items()}
     cfg["classes"] = list(CLASSES)
     log: dict = {
@@ -214,6 +229,8 @@ def main() -> None:  # pragma: no cover - CLI
     model.to(a.device)
     if not a.zero_shot:
         train = load_index("train")
+        if a.aod4_stride:
+            train = train + load_aod4_index("train")
         if a.max_train_frames:
             train = [train[i] for i in rng.permutation(len(train))[: a.max_train_frames]]
         dl = torch.utils.data.DataLoader(
@@ -247,9 +264,15 @@ def main() -> None:  # pragma: no cover - CLI
             preds, _ = predict(model, val, a.device, False)
             rows, best = sweep(val, preds)
             f1 = rows[best]["macro_f1"]
+            per_src = {}
+            for src in ("halmstad", "aod4") if a.aod4_stride else ():
+                sf, sp = by_source(val, preds, src)
+                conf, _, _ = M.evaluate(sf, sp, float(best))
+                per_src[src] = M.macro_f1(conf)
             log["epochs"].append(
                 {
                     "epoch": ep,
+                    "val_macro_f1_by_source": per_src,
                     "train_loss": run / len(dl),
                     "val_best_thr": best,
                     "val_macro_f1": f1,
@@ -275,9 +298,9 @@ def main() -> None:  # pragma: no cover - CLI
                         "min_size": a.min_size,
                         "max_size": a.max_size,
                     },
-                    REPO_ROOT / "models" / "detector_v1.pth",
+                    REPO_ROOT / "models" / a.ckpt_name,
                 )
-        ckpt = torch.load(REPO_ROOT / "models" / "detector_v1.pth", map_location=a.device)
+        ckpt = torch.load(REPO_ROOT / "models" / a.ckpt_name, map_location=a.device)
         model.load_state_dict(ckpt["model"])
     preds, sec = predict(model, val, a.device, a.zero_shot)
     rows, best = sweep(val, preds)
@@ -285,6 +308,11 @@ def main() -> None:  # pragma: no cover - CLI
     log["val_chosen_threshold"] = float(best)
     log["val_report"] = report(val, preds, float(best), a.seed)
     log["val_seconds_per_frame_incl_decode"] = sec
+    if a.aod4_stride:
+        log["val_report_by_source"] = {}
+        for src in ("halmstad", "aod4"):
+            sf, sp = by_source(val, preds, src)
+            log["val_report_by_source"][src] = report(sf, sp, float(best), a.seed)
     (out_dir / ("zero_shot_val.json" if a.zero_shot else "final_val.json")).write_text(
         json.dumps(log, indent=2)
     )
