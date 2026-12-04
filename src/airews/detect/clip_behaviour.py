@@ -24,6 +24,7 @@ from airews.video.loader import iter_video_frames
 WEIGHTS = {
     "v1": REPO_ROOT / "models" / "detector_v1.pth",
     "v2": REPO_ROOT / "models" / "detector_v2.pth",
+    "v3": REPO_ROOT / "models" / "detector_v3.pth",
 }
 
 
@@ -69,6 +70,8 @@ def main() -> None:
     paths = clip_paths()
     out: dict = {"stride": a.stride, "clips": [p.name for p in paths], "models": {}}
     for name, w in WEIGHTS.items():
+        if not w.exists():
+            continue
         det = FixedCameraDetector(w)
         out["models"][name] = {
             "experiment_id": det.experiment_id,

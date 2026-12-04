@@ -13,6 +13,7 @@ Refuses to run twice (the output file is the evidence).
 from __future__ import annotations
 
 import json
+import sys
 
 import torch
 
@@ -24,6 +25,9 @@ from experiments.runner import config_hash, git_commit
 HALMSTAD_STEP = 12
 AOD4_STRIDE = 3
 SEED = 20261203
+# usage: python -m airews.detect.test_eval_v2 [EXP_ID CKPT_NAME]; default E-detector-v2 / v2.pth
+EXP_ID = sys.argv[1] if len(sys.argv) > 1 else "E-detector-v2"
+CKPT = sys.argv[2] if len(sys.argv) > 2 else "detector_v2.pth"
 
 
 def _score(weights: str, thr: float, sets: dict[str, list[dict]], dev: str) -> dict:
@@ -46,7 +50,7 @@ def _score(weights: str, thr: float, sets: dict[str, list[dict]], dev: str) -> d
 
 
 def main() -> None:
-    exp = T.REPO_ROOT / "experiments" / "E-detector-v2"
+    exp = T.REPO_ROOT / "experiments" / EXP_ID
     dest = exp / "final_test.json"
     if dest.exists():
         raise SystemExit(f"{dest} exists: the test split is scored exactly once")
@@ -61,7 +65,7 @@ def main() -> None:
     out = {
         "git_commit": git_commit(),
         "aod4_test_cache": aod4_meta,
-        "v2": _score("detector_v2.pth", thr2, sets, dev),
+        "candidate": _score(CKPT, thr2, sets, dev),
         "v1_comparison_on_aod4_test_only": _score(
             "detector_v1.pth", thr1, {"aod4_test": sets["aod4_test"]}, dev
         ),
@@ -70,7 +74,10 @@ def main() -> None:
         ),
     }
     dest.write_text(json.dumps(out, indent=2))
-    for label, block in (("v2", out["v2"]), ("v1", out["v1_comparison_on_aod4_test_only"])):
+    for label, block in (
+        ("candidate", out["candidate"]),
+        ("v1", out["v1_comparison_on_aod4_test_only"]),
+    ):
         for name, r in block.items():
             rep = r["report"]
             print(

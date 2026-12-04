@@ -203,6 +203,9 @@ def main() -> None:  # pragma: no cover - CLI
     ap.add_argument("--max-train-frames", type=int, default=None)
     ap.add_argument("--exp-id", default="E-detector-v1")
     ap.add_argument("--aod4-stride", type=int, default=0, help="0 = Halmstad only")
+    ap.add_argument(
+        "--aod4-val-stride", type=int, default=3, help="kept at 3 so val sets compare across runs"
+    )
     ap.add_argument("--ckpt-name", default="detector_v1.pth")
     a = ap.parse_args()
     out_dir = REPO_ROOT / "experiments" / a.exp_id
@@ -211,7 +214,7 @@ def main() -> None:  # pragma: no cover - CLI
     rng = np.random.default_rng(a.seed)
     val = load_index("val")
     if a.aod4_stride:
-        val = val + load_aod4_index("val")
+        val = val + load_aod4_index("val", a.aod4_val_stride)
     cfg = {k: v for k, v in vars(a).items()}
     cfg["classes"] = list(CLASSES)
     log: dict = {
@@ -230,7 +233,7 @@ def main() -> None:  # pragma: no cover - CLI
     if not a.zero_shot:
         train = load_index("train")
         if a.aod4_stride:
-            train = train + load_aod4_index("train")
+            train = train + load_aod4_index("train", a.aod4_stride)
         if a.max_train_frames:
             train = [train[i] for i in rng.permutation(len(train))[: a.max_train_frames]]
         dl = torch.utils.data.DataLoader(

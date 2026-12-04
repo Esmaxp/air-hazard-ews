@@ -52,8 +52,13 @@ def _dominant_label(boxes) -> str:
     return Counter(b.visual_class for b in boxes).most_common(1)[0][0]
 
 
+def _index_name(split: str, stride: int) -> str:
+    """One index file per (split, stride): the JPEGs are shared, the selection differs."""
+    return f"index_aod4_{split}_s{stride}.json"
+
+
 def build_aod4_cache(split: str, stride: int) -> dict:
-    """Decode the selected images to JPEG and write `index_aod4_<split>.json`."""
+    """Decode the selected images to JPEG and write `index_aod4_<split>_s<stride>.json`."""
     entries = V.load_index()
     split_of = V.split_map(V.load_manifest())
     V.assert_no_group_overlap(split_of, entries)
@@ -92,12 +97,12 @@ def build_aod4_cache(split: str, stride: int) -> dict:
         "groups": len(idx_in_group),
         "frames": frames,
     }
-    (cache_dir() / f"index_aod4_{split}.json").write_text(json.dumps(meta))
+    (cache_dir() / _index_name(split, stride)).write_text(json.dumps(meta))
     return {k: v for k, v in meta.items() if k != "frames"} | {"images": len(frames)}
 
 
-def load_aod4_index(split: str) -> list[dict]:
-    return json.loads((cache_dir() / f"index_aod4_{split}.json").read_text())["frames"]
+def load_aod4_index(split: str, stride: int = 3) -> list[dict]:
+    return json.loads((cache_dir() / _index_name(split, stride)).read_text())["frames"]
 
 
 def main() -> None:  # pragma: no cover - CLI
