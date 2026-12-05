@@ -228,10 +228,16 @@ def test_the_page_never_rejects_a_drag_in_silence():
     from the operator's side is identical to a dead page (`docs/LESSONS.md`). The floor stays;
     the silence does not."""
     js = LABEL_JS.read_text(encoding="utf-8")
-    body = js[js.index("pointerup") :]
-    assert "b.w >= 4 && b.h >= 4" in body, "the 4 px floor is still the floor"
-    assert "else {" in body, "a rejected drag must take a branch, not fall through"
-    assert "tek tık yetmez" in body, "and that branch must say why on screen"
+    # Searched over the whole file: the drag now finishes in `finishDrag`, which is bound to
+    # the canvas AND to the window, because a pointer released outside the canvas used to
+    # leave the drag stuck with no way to complete a box.
+    assert "b.w >= 4 && b.h >= 4" in js, "the 4 px floor is still the floor"
+    assert "else {" in js, "a rejected drag must take a branch, not fall through"
+    assert "tek tık yetmez" in js, "and that branch must say why on screen"
+    assert 'window.addEventListener("pointerup", finishDrag)' in js
+    # Drawing must not depend on the picture decoding: that early return is what "I still
+    # cannot draw a box" looked like from the outside.
+    assert "if (!lframe)" in js and "if (!limg) return" not in js
     # Drawing feedback: the count of boxes on the current frame is published to the page.
     assert "lbox-n" in js and "lcount_boxes" in js
 

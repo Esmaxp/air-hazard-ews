@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>airews · hava sahası erken uyarı</title>
-<link rel="stylesheet" href="style.css?v=6" />
+<link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
 <div class="wrap">
@@ -120,7 +120,7 @@
 
 <!-- ============================================================ radar -->
 <div id="tab-radar" hidden>
-  <div class="rx-sim">SİMÜLASYON <span>gerçek radar verisi değil. Sahne sentetik; hedefler projenin kendi zincirinden gelir (render → CFAR → morfoloji → bileşen etiketleme → izleyici), senaryo listesinden değil.</span></div>
+  <div class="rx-sim">SİMÜLASYON</div>
 
   <section class="bar">
     <label>Mod
@@ -138,7 +138,6 @@
       </select>
     </label>
     <select id="rsessions" aria-label="Kayıtlı oturumlar" disabled></select>
-    <label><input type="checkbox" id="rrecord" checked /> Oturumu kaydet</label>
     <span class="spacer"></span>
     <button id="rbtn-start" type="button" class="fx-primary">Başlat</button>
     <button id="rbtn-stop" type="button">Durdur</button>
@@ -156,6 +155,9 @@
         <details class="why">
           <summary>ekranda ne görüyorum?</summary>
           <div>
+            <p><b>Gerçek radar verisi değil.</b> Sahne sentetik; hedefler projenin kendi
+              zincirinden gelir (render → CFAR → morfoloji → bileşen etiketleme → izleyici),
+              bir senaryo listesinden değil.</p>
             <p>Radar merkezde, tam 360°. Kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn
               ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef.</p>
             <p><b>"Görüş" yalnızca çizimi yakınlaştırır.</b> Zincir her zaman 1000 m'ye kadar
@@ -171,13 +173,14 @@
 
       <details class="dev">
         <summary>Geliştirici: ekrandaki karenin kendisi ve CFAR zinciri</summary>
-        <p class="cap">Bliplerin geldiği <b>aynı</b> tarama, projenin zincirinden geçmiş hâliyle
-          (menzil aşağıdan yukarıya, azimut soldan sağa).</p>
+        <p class="cap">Bliplerin geldiği <b>aynı</b> tarama, her taramada yenilenir (menzil
+          aşağıdan yukarıya, azimut soldan sağa).</p>
+        <p class="cap" id="dev-cells">–</p>
         <div class="rx-dev">
-          <figure><img id="dev-power" alt="güç" /><figcaption>Güç (dB)</figcaption><div class="rx-legend"></div><small>−5 … 35 dB (0 = gürültü tabanı)</small></figure>
-          <figure><img id="dev-cfar" alt="CFAR" /><figcaption>CFAR maskesi</figcaption></figure>
-          <figure><img id="dev-open" alt="açma" /><figcaption>Açma sonrası</figcaption></figure>
-          <figure><img id="dev-close" alt="kapama" /><figcaption>Kapama sonrası</figcaption></figure>
+          <figure><figcaption>1 · Güç (dB)</figcaption><img id="dev-power" alt="güç" /><div class="rx-legend"></div><small>−5 … 35 dB (0 = gürültü tabanı)</small></figure>
+          <figure><figcaption>2 · CFAR maskesi</figcaption><img id="dev-cfar" alt="CFAR" /><small>noktaların <b>%95'i</b> hedeflerin kendi menzil yan-lobu, gürültü değil (20 taramada ölçüldü)</small></figure>
+          <figure><figcaption>3 · Açma sonrası</figcaption><img id="dev-open" alt="açma" /><small>tek hücreler silinir</small></figure>
+          <figure><figcaption>4 · Kapama sonrası</figcaption><img id="dev-close" alt="kapama" /><small>hedef gövdesi kapanır</small></figure>
         </div>
         <p class="cap">Zincirin plotları: <span id="dev-plots">–</span></p>
         <p class="cap">Sahnedeki gerçek hedefler (<b>truth</b>, yalnızca burada): <span id="dev-found">–</span></p>
@@ -192,7 +195,10 @@
     <aside>
       <div id="ralarm" class="fx-level" data-l="">Alarm yok</div>
       <ul id="ralarm-list"></ul>
-      <p class="cap" id="rop">–</p>
+      <details class="why">
+        <summary>alarm eşiği nereden geliyor?</summary>
+        <div><p id="rop">–</p></div>
+      </details>
 
       <div class="panel">
         <div class="panel-head"><h2>Hedefler</h2><span class="meta" id="rclass-src">sınıf: –</span></div>
@@ -308,8 +314,8 @@
   });
 })();
 </script>
-<script src="label.js?v=2"></script>
+<script src="label.js?v=3"></script>
 <script src="fixed.js?v=5"></script>
-<script src="radar.js?v=6"></script>
+<script src="radar.js?v=7"></script>
 </body>
 </html>

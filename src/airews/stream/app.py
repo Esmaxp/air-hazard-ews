@@ -356,15 +356,24 @@ async def ws_fixed(websocket: WebSocket) -> None:
 
 RADAR_TICK_S = 0.1  # fallback tick for a source that declares no scan period
 RADAR_DEV_EVERY_LEGACY = 5  # scripted scenario source: developer view at 2 Hz of a 10 Hz tick
-# The developer payload (four stage heatmaps) is ~35 kB. It is a teaching panel, not data: at
-# 2 Hz it is already faster than anyone reads it, so it is throttled to about this rate however
-# fast the chain runs. At the historical 2 Hz scan rate this is every tick, exactly as before.
-RADAR_DEV_TARGET_S = 0.5
+# The developer payload (four stage heatmaps) is ~35 kB and costs a measured 9 ms to build.
+#
+# It used to be throttled to ~2 Hz on the argument that nobody reads it faster. The owner asked
+# on 2026-12-05 for the stage images to run **in step with the radar** ("radarla paralel
+# gitsin"), which is the stronger argument: the panel's whole purpose is to show the scan the
+# blips came from, and at half rate every other picture belongs to a scan that was never drawn.
+# Affordable, measured rather than assumed: 30 ms of chain + 9 ms of encoding against a 200 ms
+# budget at 5 Hz, and 175 kB/s over a loopback socket.
+RADAR_DEV_TARGET_S = 0.0  # 0 = every scan
 
 
 def radar_dev_every(period_s: float) -> int:
-    """Ticks between developer payloads, so they go out at about RADAR_DEV_TARGET_S."""
-    if period_s <= 0.0:
+    """Ticks between developer payloads, so they go out at about RADAR_DEV_TARGET_S.
+
+    `RADAR_DEV_TARGET_S = 0` means every scan, which is the current setting; the throttle is
+    kept rather than deleted so a slower machine can get it back by raising that one constant.
+    """
+    if period_s <= 0.0 or RADAR_DEV_TARGET_S <= 0.0:
         return 1
     return max(1, round(RADAR_DEV_TARGET_S / period_s))
 RADAR_REPLAY_MAX_SLEEP_S = 2.0  # never stall a replay on a gap in the recording

@@ -507,3 +507,52 @@ banner, the clip role, what the class means, and that marks are labels only.
 
 **Reverse if** a reader cannot find a qualification that used to be on the panel. The rule then
 is to shorten the sentence, not to delete the disclosure.
+
+---
+
+## Amendment 2026-12-05 (sixth): the radar panel loses its prose, and the stage images run in step with the radar
+
+**Owner request**, after seeing the fifth amendment's page: remove the block of text on the radar
+tab (the frozen operating point, the class note and the simulation sentence were all printed on
+the panel at once), remove the "record the session" checkbox, and make the CFAR open/close images
+legible — "aşırı [fazla] rastgele noktalar var ... radarla paralel gitsin".
+
+**Decisions.**
+
+1. **The panel keeps the SİMÜLASYON stamp and nothing else in prose.** The explanation of what
+   the scene is, the frozen operating point with its measured false-alert rate, and the class
+   note all move into disclosures. None is deleted: SC5 requires the numbers to be reachable,
+   not printed over the scope. The class note was being rendered **twice** (once under the alarm
+   and once in the class disclosure); that duplication is gone.
+2. **Recording is always on**, and the checkbox is gone. It is what SC6's replay half rests on,
+   it writes to git-ignored `data/sessions/`, and the session id still appears in the status
+   line so a recording can be found and replayed.
+3. **The developer payload rides every scan** instead of every second one. The throttle is kept
+   as one constant (`RADAR_DEV_TARGET_S = 0.0`) so a slower machine can get it back. Affordable
+   by measurement, not by assumption: 30 ms of chain plus **9 ms** of encoding against a 200 ms
+   budget at 5 Hz, and ~175 kB/s over a loopback socket. The panel's purpose is to show the scan
+   the blips came from, and at half rate every other picture belonged to a scan nobody saw.
+4. **The stage images are two per row instead of four**, pixel-exact (never smoothed: a smoothed
+   mask is a different mask), each labelled with its stage number and what it does, and the
+   **cell counts per stage are printed** (`cells` in the payload): CFAR → opening → closing →
+   components → plots.
+
+**What the "random dots" actually are, measured over 20 live scans rather than explained away.**
+The first version of this amendment captioned them "expected noise at the nominal 1e-4", which
+was wrong by a factor of ~18 and was caught by measuring before shipping the sentence:
+
+| | cells per scan |
+|---|---:|
+| CFAR-flagged, scene with 4 targets | **184** |
+| …within 4 cells of a target | 44 |
+| …further away, but within ±2 azimuth cells of a target's bearing | **133 (95% of the rest)** |
+| …aligned with no target at all | **6.1** → rate **8.47e-5** (nominal 1e-4) |
+| CFAR-flagged on a target-free frame of the same config | 7.9 → **1.10e-4** |
+| surviving the opening | ~33, which are the four target cores |
+
+So the busy mask is **the targets' own range sidelobes**, a property of the renderer's point
+spread, and the CFAR's false-alarm rate is what it claims. SC7 is not contradicted. The caption
+now says this, with its sample size.
+
+**Reverse if** the developer panel costs too much on a slower machine: raise
+`RADAR_DEV_TARGET_S` back to 0.5.

@@ -94,8 +94,16 @@ function loadFrame(idx) {
       lboxes = [];
       lel("lidx").textContent = d.frame_idx;
       lel("lcount").textContent = d.frame_count == null ? "?" : d.frame_count;
+      limg = null;
+      drawLabel();  // the canvas is sized and ready for boxes before the picture arrives
       var img = new Image();
       img.onload = function() { limg = img; drawLabel(); };
+      img.onerror = function() {
+        limg = null;
+        drawLabel();
+        lsay("kare görüntüsü çözülemedi (" + (d.image_b64 || "").length +
+             " bayt base64 geldi). Kutu çizmek çalışır, sadece resim yok.", true);
+      };
       img.src = "data:image/jpeg;base64," + d.image_b64;
       var note = d.frame_idx !== d.requested_idx
         ? " (istenen " + d.requested_idx + ", codec " + d.frame_idx + "'e indi — kaydedilen " +
@@ -106,12 +114,38 @@ function loadFrame(idx) {
     .catch(function(e) { lsay("kare alınamadı: " + e, true); });
 }
 
+// Sized once per frame, not on every mouse move: assigning to canvas.width resets the whole
+// backing store, and doing that inside a pointermove handler is both wasteful and a good way
+// to lose whatever the browser was mid-way through.
+function sizeCanvas() {
+  var cv = lel("lcv");
+  var w = lframe ? lframe.display_wh[0] : 960, h = lframe ? lframe.display_wh[1] : 540;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+
 function drawLabel() {
   var cv = lel("lcv"), c = cv.getContext("2d");
-  if (!limg) { c.clearRect(0, 0, cv.width, cv.height); return; }
-  cv.width = lframe.display_wh[0];
-  cv.height = lframe.display_wh[1];
-  c.drawImage(limg, 0, 0, cv.width, cv.height);
+  sizeCanvas();
+  c.clearRect(0, 0, cv.width, cv.height);
+  if (!limg) {
+    // Drawing a box must not depend on the picture: a box is a pair of coordinates, and the
+    // 2026-12-05 report "still cannot draw a box" is exactly what a silent early return on a
+    // missing image looks like from the outside. So the frame is drawn when it decodes, and
+    // when it does not, the canvas says so and still takes boxes.
+    c.fillStyle = "#0a1016";
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = "#9db0c2";
+    c.font = "15px sans-serif";
+    c.textAlign = "center";
+    c.fillText(
+      lframe ? "kare görüntüsü çözülemedi — kutu çizmek yine de çalışır"
+             : "önce yukarıdan bir klip seçin",
+      cv.width / 2, cv.height / 2
+    );
+    c.textAlign = "left";
+  } else {
+    c.drawImage(limg, 0, 0, cv.width, cv.height);
+  }
   lboxes.concat(ldrag ? [dragBox()] : []).forEach(function(b, i) {
     var col = LCLASS_COLOR[b.cls] || "#e6edf5";
     c.strokeStyle = col; c.lineWidth = 2;
@@ -203,19 +237,39 @@ lel("lbtn-clear").onclick = function() { lboxes = []; drawLabel(); };
 
 (function bindCanvas() {
   var cv = lel("lcv");
-  cv.addEventListener("pointerdown", function(ev) {
-    if (!limg) return;
+  var sawPointerEvent = false;
+
+  function startDrag(ev) {
+    // Gated on the FRAME, not on the decoded picture (see drawLabel).
+    if (!lframe) { lsay("önce yukarıdan bir klip seçin", true); return; }
     var p = canvasXY(ev);
     ldrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
-    cv.setPointerCapture(ev.pointerId);
-  });
-  cv.addEventListener("pointermove", function(ev) {
+    if (ev.pointerId !== undefined && cv.setPointerCapture) {
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
+    }
+    if (ev.preventDefault) ev.preventDefault();
+  }
+  function moveDrag(ev) {
     if (!ldrag) return;
     var p = canvasXY(ev);
     ldrag.x1 = p.x; ldrag.y1 = p.y;
     drawLabel();
-  });
-  cv.addEventListener("pointerup", function() {
+    // Live feedback, so a drag that is being received is visibly being received.
+    var b = dragBox();
+    lsay("çiziliyor: " + Math.round(b.w) + "x" + Math.round(b.h) + " piksel");
+  }
+
+  cv.addEventListener("pointerdown", function(ev) { sawPointerEvent = true; startDrag(ev); });
+  cv.addEventListener("pointermove", moveDrag);
+  // Mouse fallbacks, ignored the moment a pointer event is seen, so a browser that fires both
+  // does not handle a drag twice. Insurance against the one failure mode that cannot be
+  // observed from here: a browser where pointerdown never arrives at all.
+  cv.addEventListener("mousedown", function(ev) { if (!sawPointerEvent) startDrag(ev); });
+  cv.addEventListener("mousemove", function(ev) { if (!sawPointerEvent) moveDrag(ev); });
+  // Bound on the window as well as the canvas: if the pointer is released outside the canvas
+  // and setPointerCapture did not take, a canvas-only listener never fires and the drag stays
+  // stuck forever with no way to finish a box.
+  function finishDrag() {
     if (!ldrag) return;
     var b = dragBox();
     ldrag = null;
@@ -232,7 +286,11 @@ lel("lbtn-clear").onclick = function() { lboxes = []; drawLabel(); };
       lsay("Kutu çizilmedi: tek tık yetmez (4 pikselin altı sayılmaz). Fareyi basılı tutup " +
            "nesnenin etrafında sürükleyin.", true);
     }
-  });
+  }
+  cv.addEventListener("pointerup", finishDrag);
+  cv.addEventListener("pointercancel", finishDrag);
+  window.addEventListener("pointerup", finishDrag);
+  window.addEventListener("mouseup", finishDrag);  // a browser without pointer events at all
 })();
 
 document.addEventListener("keydown", function(ev) {

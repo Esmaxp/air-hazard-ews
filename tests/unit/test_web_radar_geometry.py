@@ -177,13 +177,25 @@ def test_blips_are_still_not_interpolated_between_scans():
     assert "hiçbir ölçümün karşılığı olmayan bir konum" in page
 
 
-def test_the_developer_panel_is_throttled_by_rate_not_by_tick():
-    """~35 kB of stage heatmaps per payload. At the historical 2 Hz this is every tick, so the
-    existing behaviour is unchanged; a faster chain does not multiply the bandwidth."""
-    from airews.stream.app import radar_dev_every
+def test_the_developer_panel_now_runs_in_step_with_the_radar():
+    """Owner request 2026-12-05: the stage images must show the scan the blips came from.
 
-    assert radar_dev_every(0.5) == 1, "2 Hz: unchanged, every tick"
-    assert radar_dev_every(0.2) == 2, "5 Hz: 2.5 Hz of developer payloads"
-    assert radar_dev_every(0.1) == 5
-    assert radar_dev_every(2.0) == 1, "slower than the target: never skip"
-    assert radar_dev_every(0.0) == 1, "a zero period must not divide by zero"
+    The throttle is kept, not deleted - `RADAR_DEV_TARGET_S` is the one constant that brings it
+    back on a slower machine - but its default is 0, meaning every scan. Affordable by
+    measurement: 9 ms to build a ~35 kB payload against a 200 ms budget at 5 Hz.
+    """
+    from airews.stream import app as app_mod
+
+    assert app_mod.RADAR_DEV_TARGET_S == 0.0
+    for period in (0.5, 0.2, 0.1, 2.0, 0.0):
+        assert app_mod.radar_dev_every(period) == 1, f"every scan at {period} s"
+
+    # The throttle still works when it is asked for.
+    old = app_mod.RADAR_DEV_TARGET_S
+    try:
+        app_mod.RADAR_DEV_TARGET_S = 0.5
+        assert app_mod.radar_dev_every(0.2) == 2, "5 Hz under a 2 Hz target"
+        assert app_mod.radar_dev_every(2.0) == 1, "slower than the target: never skip"
+        assert app_mod.radar_dev_every(0.0) == 1, "a zero period must not divide by zero"
+    finally:
+        app_mod.RADAR_DEV_TARGET_S = old

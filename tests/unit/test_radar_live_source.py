@@ -184,14 +184,20 @@ def test_ws_radar_live_default_sends_the_zone_and_the_frozen_operating_point():
         assert all(s["type"] == "snapshot" and s["mode"] == "live" for s in snaps)
         assert [s["t_s"] for s in snaps] == [0.0, EXPECTED_SCAN_PERIOD_S]
         assert all(isinstance(s["alarms"], list) for s in snaps)
-        # The developer payload (~35 kB of stage heatmaps) is throttled to ~2 Hz by
-        # `app.radar_dev_every`, so at 5 Hz it rides every second tick, not every one.
+        # The developer payload (~35 kB of stage heatmaps) rides the rate the throttle asks
+        # for; since 2026-12-05 that is every scan, so the images show the scan the blips on
+        # screen came from (owner request). The rate itself is pinned in
+        # test_web_radar_geometry.py::test_the_developer_panel_now_runs_in_step_with_the_radar.
         from airews.stream.app import radar_dev_every
 
         every = radar_dev_every(EXPECTED_SCAN_PERIOD_S)
         for i, snap in enumerate(snaps):
             if i % every == 0:
                 assert snap["developer"]["image_size"] == [360, 200], f"tick {i}"
+                # Counts per stage, so the mask images can be read as numbers too.
+                cells = snap["developer"]["cells"]
+                assert cells["total"] == 360 * 200
+                assert cells["cfar"] >= cells["opened"] >= 0
             else:
                 assert "developer" not in snap, f"tick {i} must be throttled"
         assert snaps[0]["developer"], "the first tick always carries it"

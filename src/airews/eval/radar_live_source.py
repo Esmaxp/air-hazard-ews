@@ -574,6 +574,16 @@ class LiveRadarSource:
                 for p in self._plots
             ],
             "num_components": int(stages.num_components),
+            # Counts per stage, because the owner's complaint about the mask images was that
+            # they are "random dots" - and they are: on a 200 x 360 grid a nominal 1e-4 CFAR
+            # flags about 7 noise cells per scan, which is what the chain is designed to then
+            # throw away. A number is readable where 7 single pixels are not.
+            "cells": {
+                "total": int(np.asarray(stages.cfar_mask).size),
+                "cfar": int(np.count_nonzero(np.asarray(stages.cfar_mask))),
+                "opened": int(np.count_nonzero(np.asarray(stages.opened_mask))),
+                "closed": int(np.count_nonzero(np.asarray(stages.closed_mask))),
+            },
             "truth": [
                 {"cls": c, "range_m": round(r, 1), "azimuth_deg": round(a, 2)}
                 for c, r, a in self._scene_truth

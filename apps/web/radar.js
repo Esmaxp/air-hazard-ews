@@ -259,7 +259,10 @@ function renderAlarms() {
   }).join("") : "";
 }
 
-function renderOperatingPoint(op, alarmsEnabled, classNote) {
+// Writes into the "alarm eşiği nereden geliyor?" disclosure, not onto the panel: the numbers
+// are required evidence (SC5 - nothing on screen without an experiment id) but they are not
+// what an operator reads while watching the scope.
+function renderOperatingPoint(op, alarmsEnabled, _classNote) {
   var el = document.getElementById("rop");
   if (!alarmsEnabled || !op) {
     el.innerHTML = "<b>Bu kaynak alarm üretmez.</b>";
@@ -273,8 +276,9 @@ function renderOperatingPoint(op, alarmsEnabled, classNote) {
     " · ortanca lead <b>" + (m.lead_time_s_median === null || m.lead_time_s_median === undefined ? "–" : m.lead_time_s_median.toFixed(1) + " s") +
     "</b> · lead ≥ 20 s geri çağırma " + (m.recall_at_lead_ge_20s === undefined ? "?" : m.recall_at_lead_ge_20s.toFixed(3)) +
     " · deney <code>" + op.experiment_id + "</code>" +
-    (op.sc2_rate_target_met === false ? ' · <b style="color:#ff8a8a">SC2 karşılanmadı</b>' : "") +
-    (classNote ? "<br><b>" + classNote + "</b>" : "");
+    (op.sc2_rate_target_met === false ? ' · <b style="color:#ef6475">SC2 karşılanmadı</b>' : "");
+  // The class note is NOT appended here any more: it already lives in the class disclosure
+  // beside the target list, and printing it twice is how the panel became a wall of text.
 }
 
 // The caption over the target list, and the long version inside the disclosure, are both read
@@ -309,6 +313,25 @@ function renderDev(dev) {
   rdev = dev;
   var ids = { power_db: "dev-power", cfar_mask: "dev-cfar", opened: "dev-open", closed: "dev-close" };
   Object.keys(ids).forEach(function(k) { document.getElementById(ids[k]).src = dev.images[k]; });
+  // The mask images are single flagged cells on a 200x360 grid, so counting dots by eye is
+  // hopeless; the counts say the same thing readably.
+  //
+  // What the dots are, measured on 2026-12-05 over 20 scans of the live chain rather than
+  // asserted: of the cells further than 4 cells from any target, 95% sit within +-2 azimuth
+  // cells of a target's bearing - they are the targets' own range sidelobes. Only ~6 cells per
+  // scan line up with nothing, a rate of 8.5e-5 against a nominal 1e-4, and a target-free frame
+  // of the same config gives 7.9 cells at 1.1e-4. So the CFAR's false-alarm rate is what it
+  // claims; the picture is busy because strong targets have long range tails, and the next two
+  // stages are what remove them.
+  var c = dev.cells;
+  if (c) {
+    document.getElementById("dev-cells").innerHTML =
+      "Hücre sayısı: CFAR <b>" + c.cfar + "</b> → açma <b>" + c.opened + "</b> → kapama <b>" +
+      c.closed + "</b> → bileşen <b>" + dev.num_components + "</b> → plot <b>" +
+      dev.plots.length + "</b> &nbsp;·&nbsp; <span class='meta'>" + c.total +
+      " hücrenin tamamında; işaretli hücrelerin çoğu hedeflerin menzil yan-lobu, " +
+      "hedefle hizasız (gerçek gürültü) ≈ 6 hücre/tarama</span>";
+  }
   document.getElementById("dev-plots").textContent = dev.plots.length
     ? dev.plots.map(function(p) { return p.range_m + " m / " + p.azimuth_deg + "°"; }).join("  ·  ") : "(yok)";
   var found = document.getElementById("dev-found");
@@ -370,7 +393,10 @@ function radarStartMessage() {
     if (!sid) { document.getElementById("rstat").textContent = "Önce bir oturum seçin."; return null; }
     return { type: "start", replay: sid };
   }
-  return { type: "start", source: mode, record: document.getElementById("rrecord").checked };
+  // Recording is always on since 2026-12-05 (the owner asked for the checkbox to go). It is
+  // what SC6's replay half rests on, it costs a JSONL file under git-ignored data/, and the
+  // session id still appears in the status line so a recording can be found and replayed.
+  return { type: "start", source: mode, record: true };
 }
 
 function startRadar() {
@@ -430,6 +456,5 @@ document.getElementById("rzoom").onchange = function() {
 document.getElementById("rmode").onchange = function() {
   var replay = this.value === "replay";
   document.getElementById("rsessions").disabled = !replay;
-  document.getElementById("rrecord").disabled = replay;
   stopRadar();
 };
