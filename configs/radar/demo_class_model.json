@@ -1,0 +1,86 @@
+{
+  "_comment": "FROZEN by experiments/E-radar-class-v1/freeze_class_model.py from experiments/E-radar-class-v1-demoset/final.json, by the rule pre-registered before that run. Do not hand-edit; re-run the experiment and this script. The class is a DISPLAY: it never reaches the forecaster, the risk engine or the alarm.",
+  "experiment_id": "E-radar-class-v1-demoset",
+  "git_commit": "93f9d00106f88bdc2c12f984964d83175845c573",
+  "frozen_by_commit": "93f9d00106f88bdc2c12f984964d83175845c573",
+  "config_hash": "c64f00289dfc258ffb9d163b3d62a95ab14058f6fcd67fd183ce829027613d68",
+  "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
+  "scenario_set_id": "P2-radar-centre-v1",
+  "generator_physics_hash": "2b5655915af539a50a6ad9789b695622bc6bf9410edf19728c37c1d8fe414032",
+  "generator_physics_hash_scope": "scenario.generate._CLASS_KINEMATICS only; the per-family class pools are inline in generate_scenario and are NOT covered, and demo_operating_point.json carries no such field at all",
+  "arm": "baseline",
+  "arm_why": "the learned arm ships only if it beats the baseline on VALIDATION by >= 0.03 macro-F1 AND its bootstrap CI lower bound exceeds the baseline's point estimate (CLAUDE.md rule 9)",
+  "decision": {
+    "baseline_val_macro_f1": 0.788826516974071,
+    "learned_val_macro_f1": 1.0,
+    "margin": 0.21117348302592898,
+    "learned_ships": false
+  },
+  "classes": [
+    "drone",
+    "bird",
+    "manned_aircraft"
+  ],
+  "feature_names": [
+    "speed_mean_mps",
+    "speed_std_mps",
+    "speed_max_mps",
+    "turn_rate_abs_mean_deg_s",
+    "turn_rate_abs_p90_deg_s",
+    "accel_abs_mean_mps2",
+    "range_mean_m",
+    "snr_mean_db",
+    "snr_std_db",
+    "rcs_hat_mean_dbsm",
+    "rcs_hat_std_dbsm",
+    "age_scans",
+    "hit_ratio"
+  ],
+  "baseline_config": {
+    "manned_speed_mps": 40.0,
+    "manned_rcs_dbsm": -2.5,
+    "drone_bird_rcs_dbsm": -17.8,
+    "rcs_slope_db": 2.46,
+    "speed_slope_mps": 10.0
+  },
+  "min_observations": 4,
+  "min_observations_why": "a training row needed this many observations, so a live track is not named before it has them - detection gates classification, and so does evidence",
+  "measured": {
+    "data_role": "validation (the test split is scored once, in final.json)",
+    "val_macro_f1": 0.788826516974071,
+    "val_macro_f1_ci95": [
+      0.6204362665585293,
+      1.0
+    ],
+    "val_per_class": {
+      "drone": {
+        "precision": 1.0,
+        "recall": 0.7916666666666666,
+        "f1": 0.8837209302325582,
+        "support": 72
+      },
+      "bird": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 14
+      },
+      "manned_aircraft": {
+        "precision": 0.3181818181818182,
+        "recall": 1.0,
+        "f1": 0.4827586206896552,
+        "support": 7
+      }
+    },
+    "val_n_tracks": 93,
+    "test_macro_f1": null,
+    "test_macro_f1_ci95": null
+  },
+  "caveats": [
+    "Method demonstration: the classifier and the scene come from the same simulator, and the 5 dB drone/bird RCS gap is a constant the generator assigns per class. Real RCS fluctuates and overlaps. This says nothing about real drones and birds.",
+    "Three classes only. The radar frame has no elevation and no rotor micro-Doppler, so a helicopter and an aeroplane are one class ('manned') and altitude - the generator's cleanest separator - is unavailable.",
+    "Families S1-S4 are straight-line passes, so turn rate carries no class information here; S5-S8 do not exist yet.",
+    "A live track is named from a PREFIX of its observations, while the measured macro-F1 is over whole tracks. The page shows how many scans each name rests on.",
+    "The class is never consulted by the alarm: the frozen operating point was measured on a class-agnostic chain and a class-aware alarm would void it."
+  ]
+}

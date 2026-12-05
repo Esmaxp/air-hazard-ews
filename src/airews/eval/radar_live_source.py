@@ -72,6 +72,14 @@ from contracts.truth import Scenario
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 OPERATING_POINT_PATH = REPO_ROOT / "configs" / "radar" / "demo_operating_point.json"
+CLASS_MODEL_PATH = REPO_ROOT / "configs" / "radar" / "demo_class_model.json"
+_REQUIRED_CLASS_KEYS = {
+    "experiment_id",
+    "arm",
+    "min_observations",
+    "scenario_set_hash",
+    "measured",
+}
 DB_LO, DB_HI = -5.0, 35.0
 # Stage images go out at the grid's own resolution (200 range x 360 azimuth cells) and the
 # page scales them with `image-rendering: pixelated`. Upscaling them 2-3x server-side cost
@@ -131,6 +139,81 @@ def load_operating_point(path: Path = OPERATING_POINT_PATH) -> dict[str, Any]:
     ):
         raise OperatingPointError(f"{path}: k_raise/tier_horizons_s must cover {_TIER_LEVELS}")
     return data
+
+
+def generator_physics_hash() -> str:
+    """A hash of the generator's per-class kinematics table.
+
+    Why this exists next to `ScenarioSetConfig.config_hash()`: that hash covers the config
+    *dataclass fields* (`asdict(self)`) and nothing else, so the table that decides how fast a
+    drone flies and how high a manned aircraft cruises - `scenario.generate._CLASS_KINEMATICS`,
+    a module constant - is **outside** it. Adding a class to the generator, or widening drone
+    speed from 4-16 to 4-30 m/s, would change every scenario while leaving the set hash equal,
+    and a frozen threshold or classifier would go on being accepted over different data.
+
+    Scope, stated rather than implied: this covers the kinematics table only. The per-family
+    class pools are written inline inside `generate_scenario`, so they are **not** hashed here,
+    and `configs/radar/demo_operating_point.json` carries no such field at all (it was frozen
+    before this existed). Closing both is recorded as debt, not done.
+    """
+    import hashlib
+    import json as _json
+
+    from airews.scenario.generate import _CLASS_KINEMATICS as CLASS_KINEMATICS
+
+    payload = {
+        k: [list(v) if isinstance(v, tuple) else v for v in vars(spec).values()]
+        for k, spec in sorted(CLASS_KINEMATICS.items())
+    }
+    return hashlib.sha256(
+        _json.dumps(payload, sort_keys=True, default=list).encode()
+    ).hexdigest()
+
+
+class ClassModelError(RuntimeError):
+    """The frozen class model exists but cannot be used as written."""
+
+
+def load_class_model(path: Path = CLASS_MODEL_PATH) -> dict[str, Any] | None:
+    """The frozen class model, or None when there is none.
+
+    Deliberately softer than `load_operating_point`, and the asymmetry is the point: a wrong
+    or missing THRESHOLD silently invalidates the measured false-alert rate printed beside the
+    alarm, so that file is mandatory. A missing CLASS MODEL only means fewer names on screen -
+    the tab then behaves exactly as it did before 2026-12-05, every target `unknown`. What is
+    never allowed is a name with no measurement behind it, which is why the file carries the
+    experiment id and the scores the page prints, and why nothing here has a default model.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    missing = _REQUIRED_CLASS_KEYS - set(data)
+    if missing:
+        raise ClassModelError(f"{path}: missing keys {sorted(missing)}")
+    if data["arm"] not in ("baseline", "logreg"):
+        raise ClassModelError(f"{path}: unknown arm {data['arm']!r}")
+    return data
+
+
+def _build_classifier(model: dict[str, Any]) -> Any:
+    """Turn the frozen file into a predictor. Only the arms the experiment actually scored."""
+    from airews.classify.radar_online import OnlineRadarClassifier
+
+    if model["arm"] == "baseline":
+        from airews.classify.radar_kinematic import BaselineConfig, KinematicBaseline
+
+        predictor: Any = KinematicBaseline(BaselineConfig(**model["baseline_config"]))
+    else:  # pragma: no cover - written when a learned arm first wins its decision rule
+        from airews.classify.radar_online import FrozenLinearModel
+
+        predictor = FrozenLinearModel.from_dict(model["linear_model"])
+    return OnlineRadarClassifier(
+        predictor,
+        arm=str(model["arm"]),
+        min_observations=int(model["min_observations"]),
+        experiment_id=str(model["experiment_id"]),
+    )
 
 
 @dataclass(frozen=True)
@@ -201,6 +284,8 @@ class LiveRadarSource:
     name = "Canlı Track P zinciri (simüle sahne -> CFAR -> izleyici -> kestirim -> risk)"
     is_simulation = True
     alarms_enabled = True
+    # Replaced in __init__ when a frozen class model is present. The class-agnostic wording is
+    # kept as the default because it is what is true without one.
     class_note = (
         "Sınıf algılanmıyor: bu zincir sınıf-bağımsızdır (G2'ye kadar), "
         "bu yüzden her hedef 'bilinmeyen' ve alarmı bir kuş da yükseltebilir."
@@ -210,6 +295,7 @@ class LiveRadarSource:
         self,
         config: LiveRadarConfig | None = None,
         operating_point_path: Path = OPERATING_POINT_PATH,
+        class_model_path: Path = CLASS_MODEL_PATH,
     ) -> None:
         self.cfg = config or LiveRadarConfig()
         self.operating_point = load_operating_point(operating_point_path)
@@ -258,6 +344,38 @@ class LiveRadarSource:
             rng=np.random.default_rng([self.cfg.seed, 0xB2]),
         )
         self._noise = CVProcessNoiseConfig(sigma_a_mps2=self.cfg.sigma_a_mps2)
+
+        # ---- naming the targets (E-radar-class-v1). Display only; see rule 7 below.
+        self.class_model = load_class_model(class_model_path)
+        self._classifier: Any = None
+        if self.class_model is not None:
+            if self.class_model["scenario_set_hash"] != want:
+                raise ClassModelError(
+                    "the frozen class model was measured on a different scenario set: file "
+                    f"says {self.class_model['scenario_set_hash'][:16]}, this source is "
+                    f"{want[:16]}. Two of its features are geometric (range_mean_m, "
+                    "age_scans), so the measured macro-F1 does not transfer - re-run "
+                    "experiments/E-radar-class-v1 for this set."
+                )
+            frozen_physics = self.class_model.get("generator_physics_hash")
+            if frozen_physics is not None and frozen_physics != generator_physics_hash():
+                raise ClassModelError(
+                    "the frozen class model was measured against a different generator "
+                    f"kinematics table: file says {frozen_physics[:16]}, this build is "
+                    f"{generator_physics_hash()[:16]}. A class was added or a speed/altitude "
+                    "range changed, so the scenarios are no longer the ones that were scored "
+                    "- re-run experiments/E-radar-class-v1 and re-freeze. (A file frozen "
+                    "before this field existed carries None and is accepted.)"
+                )
+            self._classifier = _build_classifier(self.class_model)
+            m = self.class_model["measured"]
+            self.class_note = (
+                f"Sınıf, izleyici çıktısından beslenen ölçülmüş bir sınıflandırıcıdan geliyor "
+                f"({self.class_model['arm']}, {self.class_model['experiment_id']}, "
+                f"doğrulama macro-F1 {m['val_macro_f1']:.3f}). Üç sınıf: drone, kuş, insanlı "
+                "uçak — radarda rotor mikro-Doppler'i olmadığı için helikopter ile uçak "
+                "ayrılmaz. Alarm sınıftan bağımsızdır: bir kuş da alarmı yükseltebilir."
+            )
         self._last_t_s: float | None = None
         self._scene: tuple[int, Scenario] | None = None
         self._stages: Any = None
@@ -314,17 +432,43 @@ class LiveRadarSource:
         self._scene_truth = self._truth_positions(scenario, t_local)
 
         tracks = self._tracker.update(plots, t_s)
+        # Only a plot seen on THIS scan carries SNR; a coasting scan has none. Identical to
+        # `eval.radar_class_dataset.collect_scenario`, so the live features are computed the
+        # same way as the ones the experiment scored.
+        snr_of = {p.plot_id: float(p.snr_db) for p in plots}
         targets: list[RadarTarget] = []
         alarms: list[RadarAlarm] = []
         for tr in tracks:
             e, n = float(tr.state_mean[0]), float(tr.state_mean[1])
             ve, vn = float(tr.state_mean[3]), float(tr.state_mean[4])
             if tr.status != "tentative":
+                cls, class_source, conf, n_obs = "unknown", "none", None, None
+                if self._classifier is not None:
+                    self._classifier.observe(
+                        track_id=tr.track_id,
+                        t_s=float(tr.t_s),
+                        state_mean=tuple(float(v) for v in tr.state_mean),
+                        hits=int(tr.hits),
+                        age_scans=int(tr.age_scans),
+                        snr_db=next(
+                            (snr_of[pid] for pid in reversed(tr.source_plot_ids) if pid in snr_of),
+                            None,
+                        ),
+                    )
+                    n_obs = self._classifier.n_obs(tr.track_id)
+                    op = self._classifier.opinion(tr.track_id)
+                    if op is not None:
+                        # Detection gates classification, and so does evidence: until the track
+                        # is as long as a training row was, it keeps its name to itself.
+                        cls, class_source = op.cls, "kinematic"
+                        conf, n_obs = op.confidence, op.n_obs
                 targets.append(
                     RadarTarget(
                         no=tr.track_id,
-                        cls="unknown",  # [A] class-agnostic chain, see class_note
-                        class_source="none",
+                        cls=cls,  # type: ignore[arg-type]
+                        class_source=class_source,  # type: ignore[arg-type]
+                        class_confidence=conf,
+                        class_n_obs=n_obs,
                         range_m=math.hypot(e, n),
                         azimuth_deg=math.degrees(math.atan2(e, n)),
                         speed_mps=math.hypot(ve, vn),
@@ -353,11 +497,19 @@ class LiveRadarSource:
                             tte_s=tte,
                             p_event=float(assessment.p_event[idx]),
                             horizon_s=tier.horizon_s,
-                            cls="unknown",
-                            class_source="none",
+                            # The name is carried for the record, never consulted: the tiers,
+                            # p_raise and the hysteresis above are the same for every class
+                            # (CLAUDE.md rule 7, and the pre-registration's own fence). The
+                            # measured 0.00 false alerts/h was frozen on a class-agnostic
+                            # chain, and a class that fed this decision would void it.
+                            cls=cls,  # type: ignore[arg-type]
+                            class_source=class_source,  # type: ignore[arg-type]
                         )
                     )
-        self._engine.prune([tr.track_id for tr in tracks], t_s)
+        live_ids = [tr.track_id for tr in tracks]
+        self._engine.prune(live_ids, t_s)
+        if self._classifier is not None:
+            self._classifier.prune(live_ids)
         return RadarSnapshot(
             t_s=t_s,
             targets=tuple(targets),

@@ -1,0 +1,265 @@
+{
+  "exp_id": "E-radar-class-v1-demoset",
+  "scenario_set_id": "P2-radar-centre-v1",
+  "git_commit": "93f9d00106f88bdc2c12f984964d83175845c573",
+  "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
+  "config": {
+    "seed": 20261205,
+    "fractions": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "learned": {
+      "C": 1.0,
+      "max_iter": 2000,
+      "class_weight": "balanced"
+    },
+    "decision_bar": 0.03,
+    "n_shuffle": 20,
+    "features": [
+      "speed_mean_mps",
+      "speed_std_mps",
+      "speed_max_mps",
+      "turn_rate_abs_mean_deg_s",
+      "turn_rate_abs_p90_deg_s",
+      "accel_abs_mean_mps2",
+      "range_mean_m",
+      "snr_mean_db",
+      "snr_std_db",
+      "rcs_hat_mean_dbsm",
+      "rcs_hat_std_dbsm",
+      "age_scans",
+      "hit_ratio"
+    ],
+    "scan_hz": 2.0,
+    "n_scenarios": 200
+  },
+  "dataset_counts": {
+    "n_tracks": 702,
+    "n_impure_tracks": 15,
+    "n_ambiguous_tracks": 96,
+    "n_trainable_tracks": 605,
+    "trainable_labels": {
+      "drone": 478,
+      "bird": 65,
+      "manned_aircraft": 62
+    },
+    "n_unmatched_track_scans": 1664,
+    "labels": {
+      "bird": 106,
+      "drone": 497,
+      "manned_aircraft": 99
+    }
+  },
+  "split_sizes": {
+    "train": 412,
+    "val": 93,
+    "test": 100,
+    "ood": 0
+  },
+  "arms": {
+    "baseline": {
+      "train": {
+        "macro_f1": 0.8428433904607878,
+        "macro_f1_ci95_over_scenarios": [
+          0.7611617811907089,
+          0.9209858106366882
+        ],
+        "per_class": {
+          "drone": {
+            "precision": 1.0,
+            "recall": 0.8425925925925926,
+            "f1": 0.914572864321608,
+            "support": 324
+          },
+          "bird": {
+            "precision": 0.8913043478260869,
+            "recall": 1.0,
+            "f1": 0.9425287356321839,
+            "support": 41
+          },
+          "manned_aircraft": {
+            "precision": 0.5053763440860215,
+            "recall": 1.0,
+            "f1": 0.6714285714285714,
+            "support": 47
+          }
+        },
+        "n_tracks": 412,
+        "n_scenarios": 138
+      },
+      "val": {
+        "macro_f1": 0.788826516974071,
+        "macro_f1_ci95_over_scenarios": [
+          0.6204362665585293,
+          1.0
+        ],
+        "per_class": {
+          "drone": {
+            "precision": 1.0,
+            "recall": 0.7916666666666666,
+            "f1": 0.8837209302325582,
+            "support": 72
+          },
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 14
+          },
+          "manned_aircraft": {
+            "precision": 0.3181818181818182,
+            "recall": 1.0,
+            "f1": 0.4827586206896552,
+            "support": 7
+          }
+        },
+        "n_tracks": 93,
+        "n_scenarios": 30
+      }
+    },
+    "learned": {
+      "train": {
+        "macro_f1": 1.0,
+        "macro_f1_ci95_over_scenarios": [
+          1.0,
+          1.0
+        ],
+        "per_class": {
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 324
+          },
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 41
+          },
+          "manned_aircraft": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 47
+          }
+        },
+        "n_tracks": 412,
+        "n_scenarios": 138
+      },
+      "val": {
+        "macro_f1": 1.0,
+        "macro_f1_ci95_over_scenarios": [
+          0.6666666666666666,
+          1.0
+        ],
+        "per_class": {
+          "drone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 72
+          },
+          "bird": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 14
+          },
+          "manned_aircraft": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          }
+        },
+        "n_tracks": 93,
+        "n_scenarios": 30
+      }
+    }
+  },
+  "config_hash": "c64f00289dfc258ffb9d163b3d62a95ab14058f6fcd67fd183ce829027613d68",
+  "decision": {
+    "rule": "the learned arm ships only if it beats the baseline on VALIDATION by >= 0.03 macro-F1 AND its bootstrap CI lower bound exceeds the baseline's point estimate (CLAUDE.md rule 9)",
+    "baseline_val_macro_f1": 0.788826516974071,
+    "learned_val_macro_f1": 1.0,
+    "margin": 0.21117348302592898,
+    "learned_ships": false,
+    "shipped_arm": "baseline"
+  },
+  "shuffle_control": {
+    "skipped": "the baseline ships and is not fitted, so there is nothing to shuffle"
+  },
+  "test": {
+    "all_test_scenarios": {
+      "macro_f1": 0.8218771408997488,
+      "macro_f1_ci95_over_scenarios": [
+        0.6788205054359564,
+        0.9815852408458414
+      ],
+      "per_class": {
+        "drone": {
+          "precision": 1.0,
+          "recall": 0.8414634146341463,
+          "f1": 0.9139072847682119,
+          "support": 82
+        },
+        "bird": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 10
+        },
+        "manned_aircraft": {
+          "precision": 0.38095238095238093,
+          "recall": 1.0,
+          "f1": 0.5517241379310345,
+          "support": 8
+        }
+      },
+      "n_tracks": 100,
+      "n_scenarios": 29
+    },
+    "excluding_diagnostic_scenarios": {
+      "macro_f1": 0.8948051948051949,
+      "macro_f1_ci95_over_scenarios": [
+        0.7306995174030583,
+        1.0
+      ],
+      "per_class": {
+        "drone": {
+          "precision": 1.0,
+          "recall": 0.9178082191780822,
+          "f1": 0.9571428571428571,
+          "support": 73
+        },
+        "bird": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8
+        },
+        "manned_aircraft": {
+          "precision": 0.5714285714285714,
+          "recall": 1.0,
+          "f1": 0.7272727272727273,
+          "support": 8
+        }
+      },
+      "n_tracks": 89,
+      "n_scenarios": 27
+    },
+    "n_excluded_tracks": 11,
+    "why_twice": "feature selection ran on scenario indices 0-9 as a diagnostic (aggregate statistics only, no threshold fitted). Reported twice following the project's own precedent for KTH recording 3."
+  },
+  "limits": [
+    "rule 12: generator and model share every assumption, and the 5 dB drone/bird gap is a CONSTANT the simulator assigns per class. A method demonstration, not a statement about real drones and birds.",
+    "altitude is not observable in this chain (no elevation measurement), so the generator's cleanest separator is unavailable",
+    "turn rate is ~1 deg/s for every class because families S1-S4 are straight-line",
+    "no OOD arm: no family is held out in v1",
+    "the class never reaches the risk engine (rule 7); the alarm stays class-agnostic"
+  ],
+  "runtime_s": 769.4
+}

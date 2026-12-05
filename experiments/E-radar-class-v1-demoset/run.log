@@ -1,0 +1,27 @@
+building the dataset over 200 scenarios at 2.0 Hz...
+  25/200 scenarios
+  50/200 scenarios
+  75/200 scenarios
+  100/200 scenarios
+  125/200 scenarios
+  150/200 scenarios
+  175/200 scenarios
+  200/200 scenarios
+702 tracks, 605 trainable: {'n_tracks': 702, 'n_impure_tracks': 15, 'n_ambiguous_tracks': 96, 'n_trainable_tracks': 605, 'trainable_labels': {'drone': 478, 'bird': 65, 'manned_aircraft': 62}, 'n_unmatched_track_scans': 1664, 'labels': {'bird': 106, 'drone': 497, 'manned_aircraft': 99}}
+
+split sizes: {'train': 412, 'val': 93, 'test': 100, 'ood': 0}
+baseline  val macro-F1 0.7888 CI [0.6204362665585293, 1.0]
+    drone            P 1.000 R 0.792 F1 0.884 n 72
+    bird             P 1.000 R 1.000 F1 1.000 n 14
+    manned_aircraft  P 0.318 R 1.000 F1 0.483 n 7
+learned   val macro-F1 1.0000 CI [0.6666666666666666, 1.0]
+    drone            P 1.000 R 1.000 F1 1.000 n 72
+    bird             P 1.000 R 1.000 F1 1.000 n 14
+    manned_aircraft  P 1.000 R 1.000 F1 1.000 n 7
+
+decision: margin +0.2112 -> ships the BASELINE arm
+TEST (once) macro-F1 0.8219 CI [0.6788205054359564, 0.9815852408458414]
+TEST excluding diagnostic scenarios: 0.8948 (11 tracks removed)
+
+wrote experiments\E-radar-class-v1-demoset\final.json in 769.4 s
+EXIT=0

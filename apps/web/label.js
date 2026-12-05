@@ -25,7 +25,12 @@ function lel(id) { return document.getElementById(id); }
 function lsay(msg, bad) {
   var e = lel("lstat");
   e.textContent = msg;
-  e.style.color = bad ? "#ff8a8a" : "#8fa3b8";
+  // "" neutral, "1" a problem, "0" done. Colour lives in the stylesheet, not here.
+  e.dataset.bad = bad === true ? "1" : bad === false ? "0" : "";
+}
+
+function lcount_boxes() {
+  lel("lbox-n").textContent = String(lboxes.length);
 }
 
 const LCLASS_COLOR = {
@@ -38,11 +43,21 @@ function loadClips() {
   return fetch("/api/label/clips").then(function(r) { return r.json(); }).then(function(d) {
     lclips = d.clips || [];
     var sel = lel("lclip"), cur = sel.value;
-    sel.innerHTML = '<option value="">Klip seç…</option>' + lclips.map(function(c) {
-      var tag = c.video_role === "test" ? " [TEST – eğitmez]" : " [" + c.video_role + "]";
-      var done = c.n_frames_labelled ? " · " + c.n_frames_labelled + " kare" : "";
+    // Grouped, because the flat list was 57 entries with every clip appearing twice: once as
+    // the owner's upload and once in the curated library. Both are real, separate files, so
+    // neither is hidden - they are just told apart.
+    function opt(c) {
+      var tag = c.video_role === "test" ? " · TEST (eğitmez)" : " · " + c.video_role;
+      var done = c.n_frames_labelled ? " · " + c.n_frames_labelled + " kare işaretli" : "";
       return '<option value="' + c.path + '">' + c.name + tag + done + "</option>";
-    }).join("");
+    }
+    var mine = lclips.filter(function(c) { return c.path.indexOf("data/uploads/") === 0; });
+    var lib = lclips.filter(function(c) { return c.path.indexOf("data/uploads/") !== 0; });
+    sel.innerHTML = '<option value="">Klip seç…</option>' +
+      (mine.length ? '<optgroup label="Kendi yüklediklerim (' + mine.length + ')">' +
+        mine.map(opt).join("") + "</optgroup>" : "") +
+      (lib.length ? '<optgroup label="Klip kütüphanesi (' + lib.length + ')">' +
+        lib.map(opt).join("") + "</optgroup>" : "");
     if (cur) sel.value = cur;
     var tot = lclips.reduce(function(a, c) {
       return { f: a.f + c.n_frames_labelled, b: a.b + c.n_boxes,
@@ -61,7 +76,8 @@ function showProgress(p) {
   }).join(" · ");
   lel("lp-classes").textContent = per || "(kutu yok)";
   var role = lel("lrole"), bad = p.video_role === "test";
-  role.textContent = "Klip rolü: " + p.video_role + " — " + p.trainable_why;
+  role.innerHTML = (bad ? "TEST klibi — etiketleri hiçbir şeyi eğitmez. " : "") +
+    "Klip rolü: <b>" + p.video_role + "</b><small>" + p.trainable_why + "</small>";
   role.dataset.bad = bad ? "1" : "0";
 }
 
@@ -105,9 +121,10 @@ function drawLabel() {
     var label = b.cls + (i < lboxes.length ? " #" + (i + 1) : "");
     var tw = c.measureText(label).width;
     c.fillRect(b.x, Math.max(0, b.y - 16), tw + 8, 16);
-    c.fillStyle = "#0f1419";
+    c.fillStyle = "#0a1016";
     c.fillText(label, b.x + 4, Math.max(12, b.y - 4));
   });
+  lcount_boxes();
 }
 
 function dragBox() {
@@ -155,8 +172,8 @@ function saveFrame(allowEmpty) {
   }).then(function(r) { return r.json(); }).then(function(d) {
     if (!d.stored) { lsay("kaydedilemedi: " + (d.message || "bilinmeyen hata"), true); return; }
     showProgress(d.progress);
-    lsay("kare " + d.frame_idx + " kaydedildi: " + d.n_boxes + " kutu. Toplam " +
-         d.progress.n_frames_labelled + " kare.");
+    lsay("kare " + d.frame_idx + " kaydedildi: " + d.n_boxes + " kutu. Bu klipte toplam " +
+         d.progress.n_frames_labelled + " kare.", false);
     loadClips();
   }).catch(function(e) { lsay("kaydedilemedi: " + e, true); });
 }
@@ -202,10 +219,19 @@ lel("lbtn-clear").onclick = function() { lboxes = []; drawLabel(); };
     if (!ldrag) return;
     var b = dragBox();
     ldrag = null;
-    // 2 px is the server's floor (a degenerate box crashes torchvision's box head); a stray
-    // click is well under it and is dropped silently rather than posted and refused.
-    if (b.w >= 4 && b.h >= 4) lboxes.push(b);
-    drawLabel();
+    // 2 px is the server's floor (a degenerate box crashes torchvision's box head). A stray
+    // click is well under it. It used to be dropped in SILENCE, which from the outside is
+    // identical to a broken page - the owner reported exactly that on 2026-12-05. It is still
+    // dropped, but it now says why.
+    if (b.w >= 4 && b.h >= 4) {
+      lboxes.push(b);
+      drawLabel();
+      lsay(lboxes.length + " kutu çizildi. 'Kaydet (S)' ile yazın.", false);
+    } else {
+      drawLabel();
+      lsay("Kutu çizilmedi: tek tık yetmez (4 pikselin altı sayılmaz). Fareyi basılı tutup " +
+           "nesnenin etrafında sürükleyin.", true);
+    }
   });
 })();
 

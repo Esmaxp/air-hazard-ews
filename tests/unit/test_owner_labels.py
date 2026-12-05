@@ -214,6 +214,31 @@ def test_the_page_enforces_rule_11_on_screen_and_the_server_stores_the_role():
     """Belt and braces, the same pair `marks_to_labels.py` uses: the banner is for the operator,
     the stored role is what the build script buckets on."""
     js = LABEL_JS.read_text(encoding="utf-8")
-    assert "TEST – eğitmez" in js
+    # The wording moved on 2026-12-05 (the clip list is grouped and the banner was rewritten),
+    # so this asserts the two things that must be true of ANY wording rather than one string:
+    # a test clip is named TEST in the list, and the banner is flagged for it.
+    assert "TEST" in js and "eğitmez" in js
+    assert 'c.video_role === "test"' in js, "the list must single out a test clip"
     assert 'role.dataset.bad = bad ? "1" : "0"' in js
     assert "rule 11" in progress(A_TEST_CLIP)["trainable_why"]
+
+
+def test_the_page_never_rejects_a_drag_in_silence():
+    """The 2026-12-05 symptom: a click under the 4 px floor was dropped with no message, which
+    from the operator's side is identical to a dead page (`docs/LESSONS.md`). The floor stays;
+    the silence does not."""
+    js = LABEL_JS.read_text(encoding="utf-8")
+    body = js[js.index("pointerup") :]
+    assert "b.w >= 4 && b.h >= 4" in body, "the 4 px floor is still the floor"
+    assert "else {" in body, "a rejected drag must take a branch, not fall through"
+    assert "tek tık yetmez" in body, "and that branch must say why on screen"
+    # Drawing feedback: the count of boxes on the current frame is published to the page.
+    assert "lbox-n" in js and "lcount_boxes" in js
+
+
+def test_the_page_surfaces_an_uncaught_script_error():
+    """A page that fails silently cannot be reported usefully; it is the same failure mode."""
+    page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
+    assert 'id="jserr"' in page
+    assert 'addEventListener("error"' in page
+    assert "unhandledrejection" in page

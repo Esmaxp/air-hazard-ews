@@ -1,0 +1,107 @@
+{
+  "exp_id": "E-radar-class-abstain-v1",
+  "git_commit": "93f9d00106f88bdc2c12f984964d83175845c573",
+  "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
+  "scenario_set_id": "P2-radar-centre-v1",
+  "config": {
+    "seed": 20261205,
+    "fractions": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "speed_gap_mps": [
+      16.0,
+      60.0
+    ],
+    "min_coverage": 0.7,
+    "min_gain": 0.03,
+    "data_role": "validation only; the test split is not scored in this experiment"
+  },
+  "split_sizes": {
+    "train": 412,
+    "val": 93,
+    "test": 100,
+    "ood": 0
+  },
+  "baseline_val": {
+    "all_tracks": {
+      "macro_f1": 0.788826516974071,
+      "macro_f1_ci95_over_scenarios": [
+        0.6211477132710009,
+        1.0
+      ],
+      "n_tracks": 93
+    },
+    "coverage": 0.6666666666666666,
+    "n_named": 62,
+    "withheld_by_class": {
+      "drone": 30,
+      "bird": 0,
+      "manned_aircraft": 1
+    },
+    "support_by_class": {
+      "drone": 72,
+      "bird": 14,
+      "manned_aircraft": 7
+    },
+    "withheld_fraction_by_class": {
+      "drone": 0.4166666666666667,
+      "bird": 0.0,
+      "manned_aircraft": 0.14285714285714285
+    },
+    "named_tracks": {
+      "macro_f1": 0.8315789473684211,
+      "macro_f1_ci95_over_scenarios": [
+        0.6253968253968254,
+        1.0
+      ],
+      "n_tracks": 62,
+      "per_class": {
+        "drone": {
+          "recall": 0.8095238095238095,
+          "precision": 1.0,
+          "support": 42
+        },
+        "bird": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "support": 14
+        },
+        "manned_aircraft": {
+          "recall": 1.0,
+          "precision": 0.42857142857142855,
+          "support": 6
+        }
+      }
+    }
+  },
+  "learned_val": {
+    "all_tracks": {
+      "macro_f1": 1.0,
+      "macro_f1_ci95_over_scenarios": [
+        0.6666666666666666,
+        1.0
+      ],
+      "n_tracks": 93
+    },
+    "coverage": 0.6666666666666666,
+    "named_tracks": {
+      "macro_f1": 1.0,
+      "macro_f1_ci95_over_scenarios": [
+        0.6666666666666666,
+        1.0
+      ],
+      "n_tracks": 62
+    }
+  },
+  "decision": {
+    "rule": "the abstention ships if macro-F1 over NAMED tracks rises by >= 0.03 and coverage stays >= 0.7",
+    "macro_f1_all_tracks": 0.788826516974071,
+    "macro_f1_named_tracks": 0.8315789473684211,
+    "gain": 0.04275243039435006,
+    "coverage": 0.6666666666666666,
+    "abstention_ships": false
+  },
+  "runtime_s": 601.5170207023621
+}

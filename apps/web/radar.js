@@ -3,7 +3,12 @@
 // chain, alarms at the frozen operating point, and replay of a recorded session.
 // Data comes from /ws/radar (a RadarTargetSource adapter on the server). SIMULATION only.
 const TRACK_COLORS = ["#36c6a0", "#6aa9ff", "#e0b341", "#e06ab4", "#9d7bff", "#ff8a5c", "#5cd6ff", "#c3e05a"];
-const CLASS_TR = { airplane: "uçak", helicopter: "helikopter", drone: "drone", bird: "kuş", unknown: "bilinmeyen" };
+// "manned" is one class on purpose: the radar chain has no rotor micro-Doppler, so it cannot
+// tell a helicopter from an aeroplane, and naming one of the two would be a coin flip.
+const CLASS_TR = {
+  airplane: "uçak", helicopter: "helikopter", drone: "drone", bird: "kuş",
+  manned: "insanlı uçak", unknown: "bilinmeyen",
+};
 const LEVEL_TR = { advisory: "DANIŞMA", caution: "DİKKAT", warning: "ALARM" };
 const TRAIL_S = 6, ARROW_S = 5;
 let rgrid = null, rzone = null, rws = null, rtargets = [], rtrails = {}, rdev = null, rlast_t = -1;
@@ -227,8 +232,15 @@ function renderTable() {
   var alarmNos = {};
   ralarms.forEach(function(a) { alarmNos[a.target_no] = a.level; });
   body.innerHTML = rtargets.map(function(t) {
-    return '<tr><td><span class="rno" style="background:' + colorOf(t.no) + '">' + t.no + "</span></td><td>" +
-      (CLASS_TR[t.cls] || t.cls) + "</td><td>" + t.range_m.toFixed(0) + "</td><td>" +
+    // The name alone is not the claim: the confidence and how many scans it was computed from
+    // travel with it, because a class read off 4 scans is not the class read off 40.
+    var name = CLASS_TR[t.cls] || t.cls;
+    var cls = t.class_confidence == null
+      ? '<span class="dim">' + name + "</span>"
+      : name + ' <span class="dim">' + Math.round(t.class_confidence * 100) + "%" +
+        (t.class_n_obs ? " · " + t.class_n_obs + " tarama" : "") + "</span>";
+    return '<tr><td><span class="rno" style="background:' + colorOf(t.no) + '">' + t.no + "</span></td>" +
+      '<td class="cls">' + cls + "</td><td>" + t.range_m.toFixed(0) + "</td><td>" +
       t.azimuth_deg.toFixed(1) + "</td><td>" + t.speed_mps.toFixed(1) + "</td><td>" +
       (alarmNos[t.no] ? LEVEL_TR[alarmNos[t.no]] : t.status === "coasting" ? "körleme" : "–") + "</td></tr>";
   }).join("");
@@ -265,6 +277,33 @@ function renderOperatingPoint(op, alarmsEnabled, classNote) {
     (classNote ? "<br><b>" + classNote + "</b>" : "");
 }
 
+// The caption over the target list, and the long version inside the disclosure, are both read
+// from the frozen file the server loaded - never written into this page. No file, no claim.
+function renderClassModel(cm, classNote) {
+  var src = document.getElementById("rclass-src");
+  var why = document.getElementById("rclass-why");
+  if (!cm) {
+    src.textContent = "sınıf: yok (zincir sınıf-bağımsız)";
+    if (classNote && why) why.textContent = classNote;
+    return;
+  }
+  var m = cm.measured || {};
+  src.textContent = "sınıf: " + cm.arm + " · doğrulama macro-F1 " +
+    (m.val_macro_f1 === undefined ? "?" : m.val_macro_f1.toFixed(3));
+  if (!why) return;
+  var ci = m.val_macro_f1_ci95 || [];
+  why.innerHTML = (classNote || "") +
+    "<br>Deney <code>" + cm.experiment_id + "</code> · kol <b>" + cm.arm + "</b>" +
+    " · doğrulama macro-F1 <b>" + (m.val_macro_f1 === undefined ? "?" : m.val_macro_f1.toFixed(3)) + "</b>" +
+    (ci.length === 2 ? " [" + ci[0].toFixed(3) + ", " + ci[1].toFixed(3) + "]" : "") +
+    (m.test_macro_f1 === undefined || m.test_macro_f1 === null ? "" :
+      " · test macro-F1 <b>" + m.test_macro_f1.toFixed(3) + "</b> (bir kez puanlandı)") +
+    " · bir ize ad verilmesi için en az <b>" + cm.min_observations + "</b> gözlem gerekir;" +
+    " o ana kadar 'bilinmeyen' yazar." +
+    "<br>Bu bir <b>yöntem gösterimidir</b>: sınıflandırıcı da sahne de aynı simülatörden gelir," +
+    " gerçek drone ve kuş RCS'i dalgalanır ve örtüşür.";
+}
+
 function renderDev(dev) {
   if (!dev) return;
   rdev = dev;
@@ -291,12 +330,13 @@ function onRadarMessage(m) {
     rscan_s = m.scan_period_s || 0.5;
     document.getElementById("rsource").textContent = m.source_name;
     renderOperatingPoint(m.operating_point, m.alarms_enabled, m.class_note);
+    renderClassModel(m.class_model, m.class_note);
+    // One line on screen. The reasoning behind it (why the sweep line is cosmetic and why no
+    // blip is ever interpolated) is in the "ekranda ne görüyorum?" disclosure in index.html -
+    // kept available, kept off the panel.
     document.getElementById("rsweep-note").textContent =
-      "Veri her " + rscan_s.toFixed(1) + " s'de bir tam 360° kare olarak gelir. Süpürme çizgisi " +
-      "buna bağlı değildir: sabit " + SWEEP_PERIOD_S.toFixed(1) + " s'de bir tur döner ve bir " +
-      "taramanın ne zaman olduğu hakkında hiçbir şey söylemez. Blipler ölçülen son konumda " +
-      "durur; ara karede ileri sayılmaz, çünkü bu hiçbir ölçümün karşılığı olmayan bir konum " +
-      "çizmek olurdu.";
+      "Veri: her " + rscan_s.toFixed(1) + " s'de bir tam 360° kare · süpürme çizgisi: süslemedir (" +
+      SWEEP_PERIOD_S.toFixed(1) + " s/tur), tarama anını göstermez.";
   } else if (m.type === "recording") {
     rsession = m.session_id;
     document.getElementById("rrec").textContent = "kaydediliyor → " + m.session_id;

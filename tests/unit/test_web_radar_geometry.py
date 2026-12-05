@@ -162,10 +162,19 @@ def test_the_sweep_line_no_longer_follows_the_data_rate():
 
 def test_blips_are_still_not_interpolated_between_scans():
     """Drawing a position between two measured scans would draw something nothing measured.
-    `rtargets` stays a hard replacement, and the caption says so in Turkish."""
-    src = RADAR_JS.read_text(encoding="utf-8")
-    assert "ara karede ileri sayılmaz" in src
-    assert "hiçbir ölçümün karşılığı olmayan bir konum" in src
+    `rtargets` stays a hard replacement, and the page says so in Turkish.
+
+    The sentence moved into the page's "ekranda ne görüyorum?" disclosure on 2026-12-05, when
+    the panel captions were cut to one line each: the claim is still on screen, one click away,
+    instead of five lines under the scope. So this test now looks where the operator reads it,
+    and still requires that it exist somewhere.
+    """
+    raw = (RADAR_JS.parent / "index.html").read_text(encoding="utf-8")
+    # Collapsed, because the page is wrapped for reading and the operator sees the rendered
+    # sentence, not the source's line breaks.
+    page = " ".join(raw.split())
+    assert "ara karede ileri sayılmaz" in page
+    assert "hiçbir ölçümün karşılığı olmayan bir konum" in page
 
 
 def test_the_developer_panel_is_throttled_by_rate_not_by_tick():

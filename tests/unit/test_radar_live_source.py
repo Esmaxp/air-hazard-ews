@@ -64,8 +64,19 @@ def _write(tmp_path: Path, payload: dict) -> Path:
 
 
 def _source(tmp_path: Path, cfg: LiveRadarConfig | None = None, **op_over) -> LiveRadarSource:
+    """A live source with a temp operating point and NO class model.
+
+    The class model path is pinned at a file that does not exist on purpose: otherwise every
+    test in this module would start behaving differently the moment somebody froze a classifier
+    into `configs/radar/`, which is a config file, not a fixture. Naming is covered by
+    `tests/unit/test_radar_class_wiring.py`, which supplies its own model.
+    """
     cfg = cfg or LiveRadarConfig()
-    return LiveRadarSource(cfg, _write(tmp_path, _op(cfg, **op_over)))
+    return LiveRadarSource(
+        cfg,
+        _write(tmp_path, _op(cfg, **op_over)),
+        class_model_path=tmp_path / "no_class_model.json",
+    )
 
 
 # ------------------------------------------------------------------ operating point guards
@@ -160,7 +171,15 @@ def test_ws_radar_live_default_sends_the_zone_and_the_frozen_operating_point():
         assert started["zone"] == {"center_e_m": 0.0, "center_n_m": 0.0, "radius_m": 60.0}
         assert started["operating_point"]["experiment_id"] == EXPECTED_OP_EXPERIMENT
         assert started["scan_period_s"] == EXPECTED_SCAN_PERIOD_S
-        assert "sınıf-bağımsız" in started["class_note"]
+        # This path reads the REAL config directory, so the note must match whatever is frozen
+        # there: the class-agnostic wording when no classifier is frozen, and the classifier's
+        # own measured score when one is. Either way the note is never silent about provenance.
+        if started.get("class_model") is None:
+            assert "sınıf-bağımsız" in started["class_note"]
+        else:
+            assert "macro-F1" in started["class_note"]
+            assert started["class_model"]["arm"] in ("baseline", "logreg")
+            assert 0.0 <= started["class_model"]["measured"]["val_macro_f1"] <= 1.0
         snaps = [ws.receive_json() for _ in range(2)]
         assert all(s["type"] == "snapshot" and s["mode"] == "live" for s in snaps)
         assert [s["t_s"] for s in snaps] == [0.0, EXPECTED_SCAN_PERIOD_S]
@@ -258,9 +277,14 @@ def test_the_target_list_comes_from_tracks_and_carries_no_truth(tmp_path):
     blob = json.dumps(wire)
     assert snap.targets, "expected the tracker to report something within 3 s of chain"
     assert "entity_id" not in blob and '"e0"' not in blob and '"e1"' not in blob
-    # Class-agnostic chain: nothing may claim to know what a target is.
+    # A name may now appear (E-radar-class-v1), and `_source` builds this fixture WITHOUT a
+    # class model, so here nothing may claim to know what a target is. What must hold in both
+    # worlds is that a name never comes from the scenario: the only permitted provenances are
+    # "none" (no opinion) and "kinematic" (a classifier on tracker output). "scenario" would
+    # mean truth reached the wire, which is what this test exists to prevent.
     assert {t.cls for t in snap.targets} == {"unknown"}
     assert {t.class_source for t in snap.targets} == {"none"}
+    assert "scenario" not in {t.class_source for t in snap.targets}
     assert wire["alarms_enabled"] is True
 
 

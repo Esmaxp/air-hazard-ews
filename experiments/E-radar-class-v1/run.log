@@ -1,0 +1,31 @@
+   Building airews @ file:///C:/Users/esma%20nur/Desktop/PROJELER/air-hazard-ews
+      Built airews @ file:///C:/Users/esma%20nur/Desktop/PROJELER/air-hazard-ews
+Uninstalled 1 package in 4ms
+Installed 1 package in 12ms
+building the dataset over 200 scenarios at 2.0 Hz...
+  25/200 scenarios
+  50/200 scenarios
+  75/200 scenarios
+  100/200 scenarios
+  125/200 scenarios
+  150/200 scenarios
+  175/200 scenarios
+  200/200 scenarios
+448 tracks, 354 trainable: {'n_tracks': 448, 'n_impure_tracks': 20, 'n_ambiguous_tracks': 93, 'n_trainable_tracks': 354, 'trainable_labels': {'manned_aircraft': 61, 'bird': 74, 'drone': 219}, 'n_unmatched_track_scans': 764, 'labels': {'bird': 118, 'drone': 243, 'manned_aircraft': 87}}
+
+split sizes: {'train': 259, 'val': 52, 'test': 43, 'ood': 0}
+baseline  val macro-F1 0.9649 CI [0.883424408014572, 1.0]
+    drone            P 1.000 R 0.971 F1 0.986 n 35
+    bird             P 1.000 R 1.000 F1 1.000 n 12
+    manned_aircraft  P 0.833 R 1.000 F1 0.909 n 5
+learned   val macro-F1 0.9466 CI [0.8479422845087402, 1.0]
+    drone            P 1.000 R 0.943 F1 0.971 n 35
+    bird             P 0.923 R 1.000 F1 0.960 n 12
+    manned_aircraft  P 0.833 R 1.000 F1 0.909 n 5
+
+decision: margin -0.0183 -> ships the BASELINE arm
+TEST (once) macro-F1 1.0000 CI [1.0, 1.0]
+TEST excluding diagnostic scenarios: 1.0000 (1 tracks removed)
+
+wrote experiments\E-radar-class-v1\final.json in 722.7 s
+EXIT=0

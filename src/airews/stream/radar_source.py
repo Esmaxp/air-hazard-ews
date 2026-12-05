@@ -30,8 +30,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
-TargetClass = Literal["airplane", "helicopter", "drone", "bird", "unknown"]
-ClassSource = Literal["scenario", "classifier", "none"]
+# "manned" exists because the radar chain cannot tell a helicopter from an aeroplane: it
+# measures range, azimuth, speed and SNR, and rotor micro-Doppler (the cue that separates the
+# two) is Stage 2 and not built. The generator has one `manned_aircraft` class, so reporting
+# "manned" states what was decided instead of guessing one of the two names.
+TargetClass = Literal["airplane", "helicopter", "drone", "bird", "manned", "unknown"]
+# "kinematic" = a classifier on tracker output only (E-radar-class-v1). It is kept separate
+# from "classifier", which this file reserved for the micro-Doppler arm, so the page can never
+# present a kinematic guess as a micro-Doppler measurement.
+ClassSource = Literal["scenario", "classifier", "kinematic", "none"]
 TrackStatus = Literal["tentative", "confirmed", "coasting"]
 AlarmLevel = Literal["advisory", "caution", "warning"]
 StreamMode = Literal["live", "replay"]
@@ -48,6 +55,11 @@ class RadarTarget:
     vx_mps: float  # east
     vy_mps: float  # north
     status: TrackStatus = "confirmed"
+    # Both None while nothing has a class opinion, and both printed on screen when something
+    # does: a name without its confidence and without how much track it was computed from is
+    # exactly the kind of number this project does not display.
+    class_confidence: float | None = None
+    class_n_obs: int | None = None
 
 
 @dataclass(frozen=True)
@@ -118,6 +130,8 @@ def source_descriptor(source: RadarTargetSource) -> dict[str, Any]:
         "alarms_enabled": bool(getattr(source, "alarms_enabled", False)),
         "scan_period_s": float(getattr(source, "scan_period_s", 0.0)) or None,
         "class_note": getattr(source, "class_note", None),
+        # Which classifier named the targets, and what it measured. None means nothing did.
+        "class_model": getattr(source, "class_model", None),
         "grid": {
             "range_max_m": g.range_max_m,
             "azimuth_min_deg": g.azimuth_min_deg,
@@ -152,6 +166,10 @@ def snapshot_to_wire(
                 "no": t.no,
                 "cls": t.cls,
                 "class_source": t.class_source,
+                "class_confidence": (
+                    None if t.class_confidence is None else round(t.class_confidence, 3)
+                ),
+                "class_n_obs": t.class_n_obs,
                 "status": t.status,
                 "range_m": round(t.range_m, 1),
                 "azimuth_deg": round(t.azimuth_deg, 2),

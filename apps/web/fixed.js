@@ -2,11 +2,17 @@
 // Fixed-camera warning UI: talks to /ws/fixed, draws boxes + zone, lists events.
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const COLORS = ["#4cc9f0", "#f72585", "#b5e48c", "#ffd166", "#c77dff", "#ff9f1c"];
+// One palette for the whole console: the same eight track colours as the radar tab's
+// TRACK_COLORS, the protected zone in the same magenta both tabs use for a protected volume,
+// and the alarm in the same crimson as the alarm panel. Two tabs drawing a protected zone in
+// two different colours is how a reader learns to distrust the colours.
+const COLORS = ["#36c6a0", "#6aa9ff", "#e0b341", "#e06ab4", "#9d7bff", "#ff8a5c", "#5cd6ff", "#c3e05a"];
+const ZONE_COLOR = "#c0528f";
+const ALARM_COLOR = "#e03b4e";
 let zone = [], closed = false, previewImg = null, ws = null, last = null;
 const events = {};
 
-function status(t, err) { const s = $("status"); s.textContent = t; s.style.color = err ? "#ff7b7b" : ""; }
+function status(t, err) { const s = $("status"); s.textContent = t; s.style.color = err ? "#ef6475" : ""; }
 
 function redraw() {
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -16,9 +22,9 @@ function redraw() {
     ctx.beginPath(); ctx.moveTo(zone[0][0], zone[0][1]);
     for (const p of zone.slice(1)) ctx.lineTo(p[0], p[1]);
     if (closed) ctx.closePath();
-    ctx.lineWidth = 2; ctx.strokeStyle = "#00c8ff"; ctx.stroke();
-    if (closed) { ctx.fillStyle = "rgba(0,200,255,.12)"; ctx.fill(); }
-    ctx.fillStyle = "#00c8ff"; for (const p of zone) ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6);
+    ctx.lineWidth = 2; ctx.strokeStyle = ZONE_COLOR; ctx.stroke();
+    if (closed) { ctx.fillStyle = "rgba(192,82,143,.16)"; ctx.fill(); }
+    ctx.fillStyle = ZONE_COLOR; for (const p of zone) ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6);
   }
   if (!last) return;
   if ($("show-raw").checked) {
@@ -27,10 +33,10 @@ function redraw() {
     ctx.setLineDash([]);
   }
   for (const t of last.tracks) {
-    const col = t.level === "ALARM" ? "#ff3030" : COLORS[t.track_id % COLORS.length];
+    const col = t.level === "ALARM" ? ALARM_COLOR : COLORS[t.track_id % COLORS.length];
     const [x, y, w, h] = t.box;
     ctx.lineWidth = t.level === "ALARM" ? 4 : 2; ctx.strokeStyle = col; ctx.strokeRect(x, y, w, h);
-    const label = "#" + t.track_id + " " + t.class + " " + Math.round(t.confidence * 100) + "%" + (t.level ? " · " + t.level : "");
+    const label = "#" + t.track_id + " " + (CLASS_TR_EV[t.class] || t.class) + " " + Math.round(t.confidence * 100) + "%" + (t.level ? " · " + t.level : "");
     ctx.font = "14px sans-serif";
     const tw = ctx.measureText(label).width + 8;
     const lx = Math.min(x, cv.width - tw);
@@ -84,6 +90,8 @@ function setLevel(l, detail) { const e = $("level"); e.dataset.l = l || ""; e.te
 
 // --- calibration panel (owner decision 2026-12-05: marks are LABELS, never a live threshold)
 let trueClasses = ["drone", "airplane", "helicopter", "bird", "cloud", "other", "nothing"];
+// Used by redraw() and addEvent() above as well: both run from event handlers,
+// after this module has finished evaluating.
 const CLASS_TR_EV = { drone: "drone", airplane: "uçak", helicopter: "helikopter", bird: "kuş", cloud: "bulut", other: "başka", nothing: "hiçbir şey" };
 let lastT = 0;
 
@@ -121,7 +129,7 @@ function addEvent(e) {
   events[e.event_id] = e;
   const d = document.createElement("div"); d.className = "fx-ev"; d.dataset.l = e.level; d.id = "ev" + e.event_id;
   const img = e.snapshot ? '<img src="/snapshots/' + e.snapshot + '" alt="anlık görüntü" />' : "<div></div>";
-  d.innerHTML = img + "<div><b>" + e.level + "</b> · " + e.class + " " + Math.round(e.confidence * 100) + "%" +
+  d.innerHTML = img + "<div><b>" + e.level + "</b> · " + (CLASS_TR_EV[e.class] || e.class) + " " + Math.round(e.confidence * 100) + "%" +
     "<small>t = " + e.t_s.toFixed(1) + " s · iz #" + e.track_id + (e.in_zone ? " · bölgede" : "") + "</small>" +
     '<div class="ev-cal"><button type="button" data-v="correct">✓ Doğru</button>' +
     '<button type="button" data-v="wrong_class">✗ Sınıf yanlış</button>' +

@@ -1,0 +1,19 @@
+building the dataset over 200 demo-geometry scenarios...
+  25/200 scenarios
+  50/200 scenarios
+  75/200 scenarios
+  100/200 scenarios
+  125/200 scenarios
+  150/200 scenarios
+  175/200 scenarios
+  200/200 scenarios
+605 trainable tracks; split {k: len(v)} = {'train': 412, 'val': 93, 'test': 100, 'ood': 0}
+rows -> dataset_rows.json.gz
+
+baseline, all val tracks   macro-F1 0.7888
+baseline, NAMED val tracks macro-F1 0.8316 (coverage 0.667, 62/93)
+withheld by class: {'drone': 0.4166666666666667, 'bird': 0.0, 'manned_aircraft': 0.14285714285714285}
+
+decision: gain +0.0428, coverage 0.667 -> does NOT ship
+wrote experiments\E-radar-class-abstain-v1\final.json in 601.5 s
+EXIT=0

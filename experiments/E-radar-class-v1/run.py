@@ -127,10 +127,28 @@ def main() -> None:
     ap.add_argument("--n-scenarios", type=int, default=200)
     ap.add_argument("--scan-hz", type=float, default=2.0)
     ap.add_argument("--out", type=Path, required=True)
+    # Added 2026-12-05, AFTER the first run and before the second (PREREGISTRATION amendment).
+    # Every default reproduces the first run's command exactly, so `--out ... ` alone still
+    # re-runs run 1; the demo's geometry is reached by passing the flags.
+    ap.add_argument("--exp-id", default="E-radar-class-v1")
+    ap.add_argument("--set-id", default=None, help="scenario set id, e.g. P2-radar-centre-v1")
+    ap.add_argument(
+        "--volume-center",
+        type=float,
+        nargs=2,
+        default=None,
+        metavar=("E_M", "N_M"),
+        help="protected volume centre in ENU metres; the demo uses 0 0",
+    )
     a = ap.parse_args()
     t0 = time.time()
 
-    set_cfg = ScenarioSetConfig(n_scenarios=a.n_scenarios)
+    overrides: dict[str, Any] = {"n_scenarios": a.n_scenarios}
+    if a.set_id is not None:
+        overrides["set_id"] = a.set_id
+    if a.volume_center is not None:
+        overrides["volume_center_en_m"] = (float(a.volume_center[0]), float(a.volume_center[1]))
+    set_cfg = ScenarioSetConfig(**overrides)
     cfg = E1Config(scenarios=set_cfg, scan_hz=a.scan_hz)
     print(f"building the dataset over {a.n_scenarios} scenarios at {a.scan_hz} Hz...")
     data = build_dataset(set_cfg, cfg)
@@ -142,7 +160,8 @@ def main() -> None:
     baseline = KinematicBaseline()
 
     out: dict[str, Any] = {
-        "exp_id": "E-radar-class-v1",
+        "exp_id": a.exp_id,
+        "scenario_set_id": set_cfg.set_id,
         "git_commit": git_commit(),
         "scenario_set_hash": set_cfg.config_hash(),
         "config": {

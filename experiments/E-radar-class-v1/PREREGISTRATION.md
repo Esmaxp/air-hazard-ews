@@ -108,3 +108,40 @@ honest limits follow.
 ## Status
 
 **Not run.** Nothing in this file may be cited as a result.
+
+---
+
+## Amendment, written 2026-12-05 after the first run and BEFORE the second
+
+The first run used `ScenarioSetConfig()` defaults (`set_id` "P1-v1", protected volume 150 m
+north, hash `6f047aa8…`). **The demo does not run that set.** `LiveRadarConfig` runs
+`P2-radar-centre-v1` with the volume on the radar (hash `2169d382…`), which is the geometry
+E1-radar-5hz-fine measured and the frozen alarm threshold belongs to.
+
+The live source's own guard refused the frozen model for that reason, and the refusal is
+correct rather than bureaucratic: the generator places intruders so that they enter the volume
+and everything else so that it clears the volume by `volume_margin_m`, so moving the volume
+changes the trajectories themselves, and `range_mean_m` is one of the 13 features.
+
+So this document is applied **verbatim a second time** to the demo's scenario set, as run id
+`E-radar-class-v1-demoset`. Nothing in it is relaxed: the same seed, the same 0.7/0.15/0.15
+split in the same key order, the same 13 features, the same `+0.03` decision bar, the same
+once-only test scoring, the same twice-reported test metric.
+
+Why this is not a second bite at the same cherry:
+
+- The arm that shipped from run 1 is `KinematicBaseline`, which **has no `fit` method**. It
+  cannot be tuned by being scored again, on this set or any other.
+- The learned arm is refit from scratch on this set's training split, exactly as before.
+- The first run's `final.json` is **kept unchanged** and both runs are reported side by side.
+  If the two disagree, that disagreement is the finding.
+
+**Predictions, recorded before the run:**
+
+1. The shipped arm will again be the baseline (the learned arm will again miss the +0.03 bar).
+2. Both arms land within **±0.05** macro-F1 of their run-1 validation scores (baseline 0.9649,
+   learned 0.9466).
+3. The test macro-F1 will be **below 1.000** this time. Run 1's perfect 43-track test score is
+   small-sample luck as much as skill: zero errors in 43 tracks bounds the error rate at only
+   about 7% (rule of three), and the bootstrap CI of [1.0, 1.0] is an artefact of there being
+   no errors to resample, not a statement that the uncertainty is zero.

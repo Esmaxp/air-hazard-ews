@@ -3,138 +3,126 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>airews · sabit kamera uyarı sistemi</title>
-<link rel="stylesheet" href="style.css" />
-<style>
-  .fx { max-width: 1400px; margin: 0 auto; padding: 12px 16px; }
-  .fx-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
-  .fx-video { position: relative; background: #0b0f14; border-radius: 6px; overflow: hidden; }
-  .fx-video canvas { width: 100%; display: block; }
-  .fx-level { padding: 12px 14px; border-radius: 6px; font-weight: 700; font-size: 1.4rem; background: #1d2630; color: #cfd8e3; }
-  .fx-level[data-l="BİLGİ"] { background: #1f3a5c; color: #cfe3ff; }
-  .fx-level[data-l="UYARI"] { background: #7a5a00; color: #fff1c2; }
-  .fx-level[data-l="ALARM"] { background: #a01818; color: #fff; }
-  .fx-level[data-l="DANIŞMA"] { background: #1f3a5c; color: #cfe3ff; }
-  .fx-level[data-l="DİKKAT"] { background: #7a5a00; color: #fff1c2; }
-  .fx-events { margin-top: 12px; max-height: 62vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-  .fx-ev { display: grid; grid-template-columns: 128px 1fr; gap: 8px; padding: 8px; border-radius: 6px; background: #151c24; border-left: 6px solid #3a4756; }
-  .fx-ev[data-l="UYARI"] { border-left-color: #e0a800; }
-  .fx-ev[data-l="ALARM"] { border-left-color: #e03030; }
-  .fx-ev[data-l="BİLGİ"] { border-left-color: #4a90e2; }
-  .fx-ev img { width: 128px; height: 96px; object-fit: cover; border-radius: 4px; background: #000; }
-  .fx-ev.fa { opacity: .5; }
-  .fx-ev { color: #e6edf5; }
-  .fx-ev small { color: #aebccc; display: block; }
-  .fx-ev button { margin-top: 4px; }
-  .ev-cal { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
-  .ev-cal button[data-v="correct"] { background: #1f4d33; color: #cfe8d8; border: 1px solid #2f7a52; }
-  .ev-cal button[data-v="wrong_class"] { background: #4d3f1f; color: #f0e4cf; border: 1px solid #7a6a2f; }
-  .ev-cal button[data-v="false_alarm"] { background: #4d1f1f; color: #f0cfcf; border: 1px solid #7a2f2f; }
-  .ev-cal select { max-width: 150px; }
-  .ev-mark { color: #9fb3c8; font-size: .8rem; }
-  #clip-role { border-left: 4px solid #3a4756; padding-left: 8px; }
-  #clip-role[data-bad="1"] { border-left-color: #e03030; color: #ffb3b3; }
-  #clip-role small { display: block; color: #6b7c90; }
-  .fx-note { color: #4a5a6d; font-size: .85rem; margin: 6px 0; }
-  .fx-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
-  .fx-nav { display: flex; gap: 4px; border-bottom: 2px solid #3a4756; margin: 8px 0 12px; }
-  .fx-nav button { border: 0; border-radius: 6px 6px 0 0; background: transparent; font-weight: 600; padding: 8px 16px; }
-  .fx-nav button.active { background: #1d2630; color: #fff; }
-  .rx-sim { background: #a01818; color: #fff; font-weight: 700; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; }
-  .rx-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
-  .rx-main canvas { width: 100%; display: block; border-radius: 6px; background: #0f1419; }
-  .rx-table { width: 100%; border-collapse: collapse; background: #151c24; color: #e6edf5; border-radius: 6px; overflow: hidden; }
-  .rx-table th, .rx-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #243040; }
-  .rx-table th:first-child, .rx-table td:first-child, .rx-table th:nth-child(2), .rx-table td:nth-child(2) { text-align: left; }
-  .rno { display: inline-block; min-width: 24px; text-align: center; border-radius: 12px; color: #0f1419; font-weight: 700; padding: 1px 6px; }
-  .rx-dev { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
-  .rx-dev figure { margin: 0; text-align: center; font-size: .8rem; }
-  .rx-dev img { height: 260px; image-rendering: pixelated; background: #000; border-radius: 4px; display: block; }
-  .rx-legend { height: 12px; width: 280px; border-radius: 3px;
-    background: linear-gradient(90deg, #000004, #420a68, #932667, #dd513a, #fca50a, #fcffa4); }
-.lx-main { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
-#lcv { background: #0f1419; border: 1px solid #2a3340; border-radius: 6px; cursor: crosshair;
-       max-width: 100%; touch-action: none; }
-#lrole[data-bad="1"] { color: #ff8a8a; font-weight: 700; }
-#lrole[data-bad="0"] { color: #7fd4a0; }
-.fx-primary { font-weight: 700; }
-@media (max-width: 1100px) { .lx-main { grid-template-columns: 1fr; } }
-</style>
+<title>airews · hava sahası erken uyarı</title>
+<link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
-<div class="fx">
+<div class="wrap">
   <header>
-    <h1>airews · hava sahası erken uyarı</h1>
-    <nav class="fx-nav">
+    <div class="top">
+      <h1>airews <b>·</b> hava sahası erken uyarı</h1>
+      <span class="sub">yerel demo · yöntem gösterimi, saha performansı değil</span>
+    </div>
+    <nav class="tabs">
       <button id="nav-camera" type="button" class="active">Kamera Uyarı</button>
       <button id="nav-radar" type="button">Radar Simülasyonu</button>
       <button id="nav-label" type="button">Etiketleme</button>
     </nav>
+    <div id="jserr"></div>
   </header>
 
+<!-- ============================================================ camera -->
 <div id="tab-camera">
-  <p class="fx-note">Yalnızca sabit kamera görüntüsü için. Nesneyi tüm kareyi tarayan bir dedektör bulur; hareket yardımcı değildir.
-    Sonuçlar bir yöntem gösterimidir, saha performansı değildir.</p>
-
-  <section class="fx-row">
+  <section class="bar">
     <button id="btn-pick" type="button">Video seç…</button>
     <input id="file" type="file" accept="video/*,.mp4,.avi,.mov,.mkv,.webm,.m4v" hidden />
     <select id="library" aria-label="Hazır klipler"><option value="">Hazır klip…</option></select>
-    <input id="path" type="text" placeholder="C:\klasör\video.mp4" size="40" spellcheck="false" />
+    <input id="path" type="text" placeholder="C:\klasör\video.mp4" size="28" spellcheck="false" />
     <button id="btn-preview" type="button">Önizle</button>
+    <span class="spacer"></span>
     <button id="btn-clear" type="button">Bölgeyi temizle</button>
-    <span id="zone-info" class="fx-note">Önizlemede tıklayarak koruma bölgesi çizin (≥3 nokta, çift tık kapatır).</span>
-    <button id="btn-start" type="button" disabled>Başlat</button>
+    <button id="btn-start" type="button" class="fx-primary" disabled>Başlat</button>
     <button id="btn-stop" type="button" disabled>Durdur</button>
   </section>
-  <p id="status" class="fx-note">Hazır.</p>
 
-  <div class="fx-main">
+  <p class="cap">Sabit kamera görüntüsü için. <span id="zone-info">Önizlemede tıklayarak koruma bölgesi çizin (≥3 nokta, çift tık kapatır).</span></p>
+  <p class="cap" id="status">Hazır.</p>
+
+  <div class="split">
     <div>
-      <div class="fx-video"><canvas id="cv" width="960" height="540"></canvas></div>
-      <p class="fx-note" id="stats">–</p>
+      <div class="panel">
+        <div class="stage"><canvas id="cv" width="960" height="540"></canvas></div>
+        <p class="meta" id="stats">–</p>
+        <details class="why">
+          <summary>bu panelde ne oluyor?</summary>
+          <div>
+            <p>Nesneyi tüm kareyi tarayan bir dedektör bulur; hareket çıkarımı kullanılmaz,
+              çünkü kamerayı takip eden sahnede hareket her şeyi işaretler.</p>
+            <p>Sonuçlar bir <b>yöntem gösterimidir</b>. Hiçbir sayı saha performansı değildir.</p>
+          </div>
+        </details>
+      </div>
+
+      <details class="dev" id="dev">
+        <summary>Geliştirici: ham adaylar, model, süreç</summary>
+        <label><input type="checkbox" id="show-raw" /> Ham dedektör adaylarını göster (<span id="raw-count">0</span>)</label>
+        <dl id="dev-info"></dl>
+        <p class="meta">Radar bu sekmeye bağlı değil: "Radar Simülasyonu" ayrı bir simülasyondur
+          ve buradaki alarmlara hiçbir şey göndermez.</p>
+      </details>
     </div>
+
     <aside>
       <div id="level" class="fx-level" data-l="">Uyarı yok</div>
-      <p class="fx-note" id="level-detail">Alarm: bölgede en az 1 sn kalan, sınıfı drone olan nesne. Sınıfı belirsiz nesne alarm vermez.</p>
+      <p class="cap" id="level-detail">Alarm: bölgede en az 1 sn kalan, sınıfı drone olan nesne. Sınıfı belirsiz nesne alarm vermez.</p>
 
-      <h2>Kalibrasyon</h2>
-      <p class="fx-note" id="clip-role">Klip rolü: –</p>
-      <p class="fx-note"><b>"Sınıf yanlış"</b> = nesne gerçek, adı yanlış (ör. drone'a "uçak" dedi) — gerçek sınıfı seçin. <b>"Hiçbir şey yoktu"</b> = gerçek yanlış alarm (bulut, boş gökyüzü). İkisi ayrı tutulur: sınıf hatası yanlış alarm sayılırsa eşik yukarı itilir ve asıl drone'lar bastırılır.</p>
-      <p class="fx-note"><b>İşaretler yalnızca etikettir.</b> Hiçbir eşiği canlı değiştirmezler; yeniden dondurma ayrı bir deneyden geçer (<code>experiments/E-marks/marks_to_labels.py</code>). İşaretler <code>data/snapshots/&lt;oturum&gt;/marks.jsonl</code>'a yazılır ve git'e girmez.</p>
-      <div class="fx-note">
-        <b id="ok-count">0</b> doğru · <b id="wc-count">0</b> sınıf yanlış · <b id="fa-count">0</b> hiçbir şey yoktu · <b id="unmarked-count">0</b> işaretsiz · <b id="ev-count">0</b> olay · <b id="stored-count">0</b> işaret diskte
-      </div>
-      <div class="fx-row">
-        <button id="btn-missed" type="button">Kaçan hedef vardı</button>
-        <select id="missed-class" aria-label="kaçan hedefin sınıfı">
-          <option value="">ne vardı?</option>
-          <option value="drone">drone</option>
-          <option value="airplane">uçak</option>
-          <option value="helicopter">helikopter</option>
-          <option value="bird">kuş</option>
-          <option value="other">başka</option>
-        </select>
-        <span class="fx-note"><b id="missed-count">0</b> kaçan işaretlendi</span>
-      </div>
-      <p class="fx-note">Kaçan hedef işareti <b>fark ettiklerinizin alt sınırıdır</b>, recall değildir: gelmeyen alarmı ancak gördüyseniz işaretleyebilirsiniz. Bu yüzden işaretlerden yanlış alarm/saat <b>hesaplanmaz</b>; işaretler yalnızca işaretlenen olayların <i>precision</i>'ını ölçebilir.</p>
+      <div class="panel">
+        <div class="panel-head"><h2>Kalibrasyon</h2><span class="meta">işaretler yalnızca etikettir</span></div>
+        <div class="role" id="clip-role">Klip rolü: –</div>
 
-      <h2>Olay günlüğü</h2>
-      <div id="events" class="fx-events"></div>
+        <div class="tally">
+          <span><b id="ok-count">0</b> doğru</span>
+          <span><b id="wc-count">0</b> sınıf yanlış</span>
+          <span><b id="fa-count">0</b> yok</span>
+          <span><b id="unmarked-count">0</b> işaretsiz</span>
+          <span><b id="ev-count">0</b> olay</span>
+          <span><b id="stored-count">0</b> diskte</span>
+        </div>
+
+        <div class="bar inset">
+          <button id="btn-missed" type="button">Kaçan hedef vardı</button>
+          <select id="missed-class" aria-label="kaçan hedefin sınıfı">
+            <option value="">ne vardı?</option>
+            <option value="drone">drone</option>
+            <option value="airplane">uçak</option>
+            <option value="helicopter">helikopter</option>
+            <option value="bird">kuş</option>
+            <option value="other">başka</option>
+          </select>
+          <span class="meta"><b id="missed-count">0</b> kaçan</span>
+        </div>
+
+        <details class="why">
+          <summary>işaretler ne anlama geliyor?</summary>
+          <div>
+            <p><b>Sınıf yanlış</b> = nesne gerçek, adı yanlış (ör. drone'a "uçak" dedi) — gerçek
+              sınıfı seçin. <b>Hiçbir şey yoktu</b> = gerçek yanlış alarm (bulut, boş gökyüzü).
+              İkisi ayrı tutulur: sınıf hatası yanlış alarm sayılırsa eşik yukarı itilir ve asıl
+              drone'lar bastırılır.</p>
+            <p>İşaretler hiçbir eşiği canlı değiştirmez; yeniden dondurma ayrı bir deneyden geçer
+              (<code>experiments/E-marks/marks_to_labels.py</code>). Dosya:
+              <code>data/snapshots/&lt;oturum&gt;/marks.jsonl</code>, git'e girmez.</p>
+            <p>Kaçan hedef işareti <b>fark ettiklerinizin alt sınırıdır</b>, recall değildir:
+              gelmeyen alarmı ancak gördüyseniz işaretleyebilirsiniz. Bu yüzden işaretlerden
+              yanlış alarm/saat <b>hesaplanmaz</b>; yalnızca işaretlenen olayların precision'ı
+              ölçülebilir.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>Olay günlüğü</h2>
+        <div id="events" class="fx-events"></div>
+      </div>
     </aside>
   </div>
-
-  <details id="dev" style="margin-top:16px">
-    <summary><b>Geliştirici</b> (ham adaylar, model, süreç)</summary>
-    <label><input type="checkbox" id="show-raw" /> Ham dedektör adaylarını göster (<span id="raw-count">0</span>)</label>
-    <dl id="dev-info" class="fx-note"></dl>
-    <p class="fx-note">Radar: bu sekmeye bağlı değil. "Radar Simülasyonu" sekmesi ayrı bir simülasyondur ve bu sekmenin alarmlarına hiçbir şey göndermez.</p>
-  </details>
 </div>
 
+<!-- ============================================================ radar -->
 <div id="tab-radar" hidden>
-  <div class="rx-sim">SİMÜLASYON · gerçek radar verisi değil. Sahne sentetiktir; hedefler <b>projenin kendi zincirinden</b> (render → CFAR → morfoloji → bileşen etiketleme → izleyici) gelir, senaryo listesinden değil.</div>
-  <section class="fx-row">
+  <div class="rx-sim">SİMÜLASYON <span>gerçek radar verisi değil. Sahne sentetik; hedefler projenin kendi zincirinden gelir (render → CFAR → morfoloji → bileşen etiketleme → izleyici), senaryo listesinden değil.</span></div>
+
+  <section class="bar">
     <label>Mod
       <select id="rmode" aria-label="Radar modu">
         <option value="live">Canlı (Track P zinciri)</option>
@@ -151,68 +139,115 @@
     </label>
     <select id="rsessions" aria-label="Kayıtlı oturumlar" disabled></select>
     <label><input type="checkbox" id="rrecord" checked /> Oturumu kaydet</label>
-    <button id="rbtn-start" type="button">Başlat</button>
+    <span class="spacer"></span>
+    <button id="rbtn-start" type="button" class="fx-primary">Başlat</button>
     <button id="rbtn-stop" type="button">Durdur</button>
     <button id="rbtn-restart" type="button">Başa al</button>
-    <span id="rrec" class="fx-note"></span>
+    <span id="rrec" class="meta"></span>
   </section>
-  <p class="fx-note">Kaynak: <b id="rsource">–</b> · <span id="rstat">bağlanıyor…</span></p>
+
+  <p class="cap">Kaynak: <b id="rsource">–</b> · <span id="rstat">bağlanıyor…</span></p>
+
   <div class="rx-main">
-    <div><canvas id="rcv" width="760" height="700"></canvas>
-      <p class="fx-note">Radar merkezde, tam 360°. Kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef. <b>"Görüş" yalnızca çizimi yakınlaştırır</b> — zincir her zaman 1000 m'ye kadar tarar ve izler, dondurulmuş alarm o geometriye bağlıdır. Görüş dışındaki hedef sistemden düşmez: tabloda kalır ve tuvalin sağ altında sayılır.</p>
-      <p class="fx-note" id="rsweep-note">–</p></div>
+    <div>
+      <div class="panel">
+        <canvas id="rcv" width="760" height="700"></canvas>
+        <p class="meta" id="rsweep-note">–</p>
+        <details class="why">
+          <summary>ekranda ne görüyorum?</summary>
+          <div>
+            <p>Radar merkezde, tam 360°. Kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn
+              ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef.</p>
+            <p><b>"Görüş" yalnızca çizimi yakınlaştırır.</b> Zincir her zaman 1000 m'ye kadar
+              tarar ve izler; dondurulmuş alarm o geometriye bağlıdır. Görüş dışındaki hedef
+              sistemden düşmez: tabloda kalır ve tuvalin sağ altında sayılır.</p>
+            <p>Süpürme çizgisi <b>süslemedir</b> ve veri hızına bağlı değildir: sabit bir hızla
+              döner, bir taramanın ne zaman olduğu hakkında hiçbir şey söylemez. Blipler
+              ölçülen son konumda durur; ara karede ileri sayılmaz, çünkü bu hiçbir ölçümün
+              karşılığı olmayan bir konum çizmek olurdu.</p>
+          </div>
+        </details>
+      </div>
+
+      <details class="dev">
+        <summary>Geliştirici: ekrandaki karenin kendisi ve CFAR zinciri</summary>
+        <p class="cap">Bliplerin geldiği <b>aynı</b> tarama, projenin zincirinden geçmiş hâliyle
+          (menzil aşağıdan yukarıya, azimut soldan sağa).</p>
+        <div class="rx-dev">
+          <figure><img id="dev-power" alt="güç" /><figcaption>Güç (dB)</figcaption><div class="rx-legend"></div><small>−5 … 35 dB (0 = gürültü tabanı)</small></figure>
+          <figure><img id="dev-cfar" alt="CFAR" /><figcaption>CFAR maskesi</figcaption></figure>
+          <figure><img id="dev-open" alt="açma" /><figcaption>Açma sonrası</figcaption></figure>
+          <figure><img id="dev-close" alt="kapama" /><figcaption>Kapama sonrası</figcaption></figure>
+        </div>
+        <p class="cap">Zincirin plotları: <span id="dev-plots">–</span></p>
+        <p class="cap">Sahnedeki gerçek hedefler (<b>truth</b>, yalnızca burada): <span id="dev-found">–</span></p>
+        <details class="why">
+          <summary>zincir neden her hedefi bulmuyor?</summary>
+          <div><p>Birbirine yakın iki hedef birbirini maskeler ve en dış menzil bandında
+            morfoloji kenarı yiyor (<code>docs/SCOPE-FENCE.md</code>).</p></div>
+        </details>
+      </details>
+    </div>
+
     <aside>
       <div id="ralarm" class="fx-level" data-l="">Alarm yok</div>
-      <ul id="ralarm-list" class="fx-note" style="margin:6px 0 0 0;padding-left:18px"></ul>
-      <p class="fx-note" id="rop">–</p>
-      <table class="rx-table"><thead><tr><th>No</th><th>Sınıf</th><th>Menzil (m)</th><th>Azimut (°)</th><th>Hız (m/s)</th><th>Durum</th></tr></thead>
-        <tbody id="rtbody"></tbody></table>
-      <p class="fx-note"><b>Sınıf algılanmıyor.</b> Track P zinciri G2'ye kadar sınıf-bağımsızdır: her hedef "bilinmeyen" olarak gösterilir ve <b>alarmı bir kuş da yükseltebilir</b> (E1'de ölçülmüş H3 rahatsızlık sorunu). Sınıf algısı Aşama 2'nin (mikro-Doppler simülatörü + KTH sınıflandırıcısı) işidir ve henüz kurulmadı.</p>
-      <p class="fx-note">No = izleyicinin iz numarası. Yalnızca onaylanmış ve körleme izler gösterilir; geçici (tentative) izlere kestirim de alarm da sorulmaz.</p>
+      <ul id="ralarm-list"></ul>
+      <p class="cap" id="rop">–</p>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Hedefler</h2><span class="meta" id="rclass-src">sınıf: –</span></div>
+        <table class="rx-table">
+          <thead><tr><th>No</th><th>Sınıf</th><th>Menzil (m)</th><th>Azimut (°)</th><th>Hız (m/s)</th><th>Durum</th></tr></thead>
+          <tbody id="rtbody"></tbody>
+        </table>
+        <details class="why">
+          <summary>sınıf nereden geliyor, alarmı etkiler mi?</summary>
+          <div>
+            <p id="rclass-why">Sınıf, izleyici çıktısından (hız, dönüş, menzil-düzeltilmiş SNR)
+              beslenen ölçülmüş bir sınıflandırıcıdan gelir. Alarm <b>sınıftan bağımsızdır</b>:
+              bir kuş da alarmı yükseltebilir (E1'de ölçülen H3 rahatsızlık sorunu). Sınıf
+              ekrana yazılır, risk motoruna girmez.</p>
+            <p>No = izleyicinin iz numarası. Yalnızca onaylanmış ve körleme izler gösterilir;
+              geçici (tentative) izlere ne kestirim ne alarm sorulur.</p>
+          </div>
+        </details>
+      </div>
     </aside>
   </div>
-  <details style="margin-top:16px">
-    <summary><b>Geliştirici</b> (ekranda gördüğünüz karenin kendisi ve CFAR zinciri)</summary>
-    <p class="fx-note">Yukarıdaki bliplerin geldiği <b>aynı</b> tarama: simüle radar karesi, projenin CFAR + morfoloji + bileşen etiketleme zincirinden geçmiş hâliyle (menzil aşağıdan yukarıya, azimut soldan sağa).
-      Zincir her hedefi bulamaz: birbirine yakın iki hedef birbirini maskeler, en dış menzil bandında morfoloji kenarı yiyor (docs/SCOPE-FENCE.md).</p>
-    <div class="rx-dev">
-      <figure><img id="dev-power" alt="güç" /><figcaption>Güç (dB, sabit ölçek)</figcaption><div class="rx-legend"></div><small>−5 … 35 dB (0 dB = gürültü tabanı)</small></figure>
-      <figure><img id="dev-cfar" alt="CFAR" /><figcaption>CFAR maskesi</figcaption></figure>
-      <figure><img id="dev-open" alt="açma" /><figcaption>Açma sonrası</figcaption></figure>
-      <figure><img id="dev-close" alt="kapama" /><figcaption>Kapama sonrası</figcaption></figure>
-    </div>
-    <p class="fx-note">Zincirin plotları: <span id="dev-plots">–</span></p>
-    <p class="fx-note">Sahnedeki gerçek hedefler (<b>truth</b>, yalnızca bu bölümde): <span id="dev-found">–</span></p>
-  </details>
-</div>
 </div>
 
+<!-- ============================================================ labelling -->
 <div id="tab-label" hidden>
-  <p class="fx-note">Dedektörü kendi kliplerinizdeki kutularla eğitmek için. 2026-12-05'te ölçülen sorun:
-    dedektör drone'u <b>kendinden emin biçimde</b> yanlış adlandırıyor (<code>airplane 0.945</code>'e karşı
-    <code>drone 0.135</code>), yani eşik değiştirmek kurtarmaz — yalnızca eğitim verisi kurtarır.
-    Kutular <b>kaynak piksel</b> olarak kaydedilir; <code>data/labels/owner/</code> altında, her klip bir dosya.</p>
-
-  <section class="fx-row">
+  <section class="bar">
     <select id="lclip" aria-label="Etiketlenecek klip"><option value="">Klip seç…</option></select>
     <button id="lbtn-reload" type="button">Listeyi yenile</button>
-  </section>
-  <p class="fx-note" id="lrole">Klip rolü: –</p>
-
-  <section class="fx-row">
+    <span class="spacer"></span>
     <button id="lbtn-prev" type="button">◀ geri</button>
-    <input id="lstep" type="number" value="10" min="1" max="500" step="1" style="width:5em"
-           aria-label="kare adımı" />
+    <input id="lstep" type="number" value="10" min="1" max="500" step="1" class="narrow" aria-label="kare adımı" />
     <button id="lbtn-next" type="button">ileri ▶</button>
-    <span class="fx-note">kare <b id="lidx">–</b> / <span id="lcount">–</span></span>
-    <select id="lcls" aria-label="Çizilecek sınıf">
-      <option value="drone" selected>drone</option>
-      <option value="airplane">airplane</option>
-      <option value="helicopter">helicopter</option>
-      <option value="bird">bird</option>
-    </select>
+    <span class="meta">kare <b id="lidx">–</b> / <span id="lcount">–</span></span>
+  </section>
+
+  <div class="role" id="lrole">Klip rolü: –</div>
+
+  <div class="howto">
+    <span>Fareyle <b>sürükleyerek</b> nesnenin etrafına kutu çizin.</span>
+    <span>Çizilen: <b class="boxcount" id="lbox-n">0</b> kutu</span>
+    <span class="meta"><kbd>A</kbd>/<kbd>D</kbd> kare · <kbd>1-4</kbd> sınıf · <kbd>S</kbd> kaydet · <kbd>Z</kbd> geri al</span>
+  </div>
+
+  <section class="bar">
+    <label>Sınıf
+      <select id="lcls" aria-label="Çizilecek sınıf">
+        <option value="drone" selected>drone</option>
+        <option value="airplane">uçak</option>
+        <option value="helicopter">helikopter</option>
+        <option value="bird">kuş</option>
+      </select>
+    </label>
     <button id="lbtn-undo" type="button">Son kutuyu sil</button>
     <button id="lbtn-clear" type="button">Kutuları temizle</button>
+    <span class="spacer"></span>
     <button id="lbtn-save" type="button" class="fx-primary">Kaydet (S)</button>
     <button id="lbtn-empty" type="button">Boş gökyüzü kaydet</button>
   </section>
@@ -220,28 +255,61 @@
   <div class="lx-main">
     <div>
       <canvas id="lcv" width="960" height="540"></canvas>
-      <p class="fx-note">Fare ile sürükleyerek kutu çizin. Çizdiğiniz kutular seçili sınıfı alır.
-        Kaydetmeden kare değiştirirseniz kutular kaybolur. Kısayollar: <b>A/D</b> kare,
-        <b>1-4</b> sınıf, <b>S</b> kaydet, <b>Z</b> son kutuyu sil.</p>
-      <p class="fx-note" id="lstat">–</p>
+      <p id="lstat">–</p>
+      <details class="why">
+        <summary>bu sekme ne için var?</summary>
+        <div>
+          <p>Dedektör, drone'u <b>kendinden emin biçimde</b> yanlış adlandırıyor
+            (<code>airplane 0.945</code>'e karşı <code>drone 0.135</code>, 2026-12-05'te ölçüldü),
+            yani eşik değiştirmek kurtarmaz — yalnızca eğitim verisi kurtarır. Bu sekme o veriyi
+            toplar.</p>
+          <p>Kutular <b>kaynak piksel</b> olarak <code>data/labels/owner/</code> altına, her klip
+            bir dosya olarak yazılır. Kaydetmeden kare değiştirirseniz kutular kaybolur.</p>
+        </div>
+      </details>
     </div>
     <aside>
-      <h2>Bu klip</h2>
-      <div class="fx-note">
-        <b id="lp-frames">0</b> kare · <b id="lp-boxes">0</b> kutu · <b id="lp-empty">0</b> boş
+      <div class="panel">
+        <h2>Bu klip</h2>
+        <div class="tally">
+          <span><b id="lp-frames">0</b> kare</span>
+          <span><b id="lp-boxes">0</b> kutu</span>
+          <span><b id="lp-empty">0</b> boş</span>
+        </div>
+        <p class="cap" id="lp-classes">–</p>
+        <h2 class="spaced">Toplam</h2>
+        <p class="cap" id="lp-total">–</p>
+        <details class="why">
+          <summary>hangi klibi etiketlemeliyim?</summary>
+          <div><p>Eğitime giren klip, başka hiçbir şey için doğrulama klibi olmaktan
+            <b>çıkar</b>. <code>test</code> rollü klipler hiçbir zaman eğitmez (kural 11);
+            onları etiketlemek yalnızca ayrı tutulmuş kanıt üretir.</p></div>
+        </details>
       </div>
-      <div class="fx-note" id="lp-classes">–</div>
-      <h2>Toplam</h2>
-      <div class="fx-note" id="lp-total">–</div>
-      <p class="fx-note">Eğitime giren klip, başka hiçbir şey için doğrulama klibi olmaktan
-        <b>çıkar</b>. <code>test</code> rollü klipler hiçbir zaman eğitmez (kural 11); onları
-        etiketlemek yalnızca ayrı tutulmuş kanıt üretir.</p>
     </aside>
   </div>
 </div>
 </div>
-<script src="label.js?v=1"></script>
-<script src="fixed.js?v=4"></script>
-<script src="radar.js?v=5"></script>
+
+<script>
+// An uncaught error used to leave the page silently inert - the 2026-12-05 symptom "I cannot
+// label anything" is indistinguishable from that. Now it says so on screen.
+(function () {
+  var box = document.getElementById("jserr");
+  function show(what) {
+    box.dataset.shown = "1";
+    box.textContent = "Sayfa hatası: " + what + " — konsolu (F12) açıp bu satırı bildirin.";
+  }
+  window.addEventListener("error", function (e) {
+    show((e.message || "bilinmeyen") + (e.filename ? " @ " + e.filename.split("/").pop() + ":" + e.lineno : ""));
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    show("yanıtlanmayan hata: " + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+})();
+</script>
+<script src="label.js?v=2"></script>
+<script src="fixed.js?v=5"></script>
+<script src="radar.js?v=6"></script>
 </body>
 </html>

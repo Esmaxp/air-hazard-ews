@@ -428,3 +428,82 @@ must not move. Targets outside the zoom stay in the target table and are counted
 - Live cost measured, not assumed: **27.9 ms median per scan** (p95 33.7) against a 200 ms
   budget, and the ~35 kB developer heatmap payload is throttled to every second tick, so the
   higher rate does not multiply wire traffic. Replay verified at 5 Hz (12 recorded → 12 played).
+
+---
+
+## Amendment 2026-12-05 (fourth): the radar tab names its targets, from a measured classifier
+
+**Owner request.** "bilinmeyen etiketleri kuş drone helikopter ve uçak olarak sınıflandırılmasını
+istiyorum." Every target in the radar tab read `bilinmeyen`, because Track P has been
+class-agnostic since it was built.
+
+**Decision.** The tab names its targets from `experiments/E-radar-class-v1`, whose
+pre-registration was written before any model was fitted. Four rules are part of the decision,
+not decoration:
+
+1. **Three names, not four.** The radar chain measures range, azimuth, speed and SNR. It has no
+   elevation (so altitude, the generator's cleanest separator, is unobservable and three
+   features were deleted before fitting) and **no rotor micro-Doppler**, which is the cue that
+   separates a helicopter from an aeroplane. So the classes are `drone`, `bird` and `manned`,
+   and the page says in Turkish that helicopter and aeroplane are not distinguished. Splitting
+   them would be a coin flip dressed as a measurement. The **camera** tab does name all four,
+   because an RGB detector can see the airframe; that asymmetry is now visible on screen.
+2. **The classifier that ships is the one that won its pre-registered comparison**, and it is
+   the rule-based `KinematicBaseline`: the fitted logistic regression lost by 0.018 macro-F1
+   against a +0.03 bar, so rule 9 dropped it and the negative result is reported.
+3. **The class is a display, never a decision.** It does not reach the forecaster, the risk
+   engine or the alarm. `tests/unit/test_radar_class_wiring.py::test_naming_targets_changes_no_alarm`
+   runs the live chain twice over 24 scans, with and without the classifier, and asserts the
+   alarm stream is identical. This is what keeps the frozen "0.00 false alerts/h" printed beside
+   the alarm true of the running system: that number was measured on a class-agnostic chain.
+4. **No name without evidence.** The threshold-style discipline applies: the model is read from
+   `configs/radar/demo_class_model.json`, frozen by
+   `experiments/E-radar-class-v1/freeze_class_model.py`, and the page prints the arm, the
+   experiment id and the measured validation macro-F1 from that file. A track is not named
+   before it has the 4 observations a training row needed, and the table prints the confidence
+   and how many scans each name rests on.
+
+**A guard fired during the work, and it was right.** The first run used the default scenario set
+(`P1-v1`, volume 150 m north); the demo runs `P2-radar-centre-v1` with the volume on the radar.
+The live source refused the frozen model, because the generator places intruders so that they
+enter the volume and everything else so that it clears the volume, so moving the volume changes
+the trajectories - and `range_mean_m` is one of the 13 features. The pre-registration was
+therefore amended and applied verbatim a second time to the demo's geometry
+(`experiments/E-radar-class-v1-demoset`); the first run is kept unchanged and both are reported.
+
+**Softer than the operating point, on purpose.** A missing or mismatched *threshold* file makes
+the source refuse to start, because a wrong threshold silently invalidates a measured
+false-alert rate. A missing *class model* only means fewer names: the tab falls back to
+`bilinmeyen` everywhere and keeps working. A mismatched one is still refused.
+
+**Reverse if** the owner wants the tab class-agnostic again: delete
+`configs/radar/demo_class_model.json`. Nothing else changes, and a test
+(`test_no_file_means_no_class_and_the_tab_still_runs`) pins that path.
+
+---
+
+## Amendment 2026-12-05 (fifth): one stylesheet, one caption per panel
+
+**Owner request.** "frontend designı çok kötü her yerde açıklama yazısı var uzun uzun ve renkler
+desenle falan kötü bunu düzelt."
+
+**What was wrong, measured.** The page carried **two** stylesheets at once: `apps/web/style.css`
+was still the light "aeronautical chart" theme of the motion-first page removed on 2026-12-03
+(about 400 lines of rules matching nothing), while `index.html` carried its own dark theme
+inline. The caption colour `#4a5a6d` measures a sound **6.27:1** on the light body it was written
+for and **2.43:1** on the dark panels it actually sat on, against a 4.5:1 floor. Every panel also
+carried four to six lines of justification prose.
+
+**Decision.** One stylesheet for the current page, a dark instrument console built around the two
+canvases (which are near-black and cannot change), with the accents the canvas drawing code
+already uses - amber target, crimson alarm, magenta protected volume - so the panel and the
+picture agree. Every ratio in the token block is measured, not estimated.
+
+**One visible caption per panel; every longer justification moves into a `details.why`
+disclosure.** Measured on the markup: visible text **3,584 -> 1,375 characters (-62%)** while
+total text went **up** by 122, because nothing was deleted - it moved one click away. The
+statements this project requires to be visible stay visible as single lines: the SİMÜLASYON
+banner, the clip role, what the class means, and that marks are labels only.
+
+**Reverse if** a reader cannot find a qualification that used to be on the panel. The rule then
+is to shorten the sentence, not to delete the disclosure.

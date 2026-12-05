@@ -283,6 +283,70 @@ given another name** at median confidence 0.86.
   of the 15 KTH features depend on it, and the KTH frozen hash pins `spectrogram_config` but
   neither `max_iter`, the t-Doppler config, nor the calibration splitter.
 
+### 4.7 Naming a radar target from tracker output (E-radar-class-v1)
+
+Not a success criterion — the owner asked for it on 2026-12-05, because every target in the
+radar tab read `bilinmeyen`. It is included here because it produced the sharpest
+sim-to-sim lesson in the project.
+
+**The rule-based arm ships; the learned arm lost its pre-registered comparison twice, for two
+different reasons.**
+
+| scenario set | baseline (rule-based) | logistic regression | shipped | why |
+|---|---:|---:|---|---|
+| `P1-v1` (default, volume 150 m north) | **0.9649** [0.883, 1.000] | 0.9466 | baseline | margin −0.018 < +0.03 |
+| `P2-radar-centre-v1` (**the demo's**) | **0.7888** [0.620, 1.000] | 1.0000 | baseline | margin +0.211, but the learned CI's lower bound (0.667) does not exceed the baseline's point estimate — the rule's second leg |
+
+**That second leg fired on an artefact, and the artefact was measured.** `manned_aircraft` lives
+in only **3 of the 30 validation scenarios**, and the bootstrap resamples scenarios: over 2,000
+resamples, **4.1% contain no manned track at all**, and `macro_f1` scores a class with no true
+positives as 0.0, so even a perfect classifier scores exactly 2/3 there — which is the 0.6667
+the CI reports. The decision is **not** revisited (changing a pre-registered rule after seeing
+how it fired is what pre-registration prevents), and the learned arm has still never cleanly
+won: on the default set it lost on the *margin*, which is no artefact. But the rule is defective
+for a three-class metric with a rare class, and a v2 must fix the measurement — score only the
+classes a resample contains, and stratify the split — before it can decide.
+
+Validation macro-F1, bootstrapped over scenarios. One frozen test run on the demo geometry:
+**0.8219** [0.679, 0.982], and 0.8948 excluding the scenarios a diagnostic had seen.
+
+**Four findings worth more than the numbers:**
+
+1. **A classifier does not transfer between scenario sets.** The same code and split rule score
+   0.9649 and 0.7888 on two sets that differ only in where the protected volume sits — because
+   the generator places intruders to enter the volume and everything else to clear it, so moving
+   the volume changes the trajectories, and `range_mean_m` is one of the 13 features. The live
+   source refuses a model frozen on another geometry, and that guard is what caught this: the
+   first run was measured on a set the demo does not run.
+2. **The loss is one confusion, and its cause is the tracker, not the classifier.** Bird is
+   clean (P 1.000 / R 1.000); drone recall is 0.792 and `manned` precision 0.318. Measured over
+   12 demo-geometry scenarios: **7 of 18 drone tracks report a mean speed above 34.1 m/s** — the
+   line where the baseline starts saying `manned` — with speeds to 64.6 m/s against a generator
+   range of 4–16 m/s, every one of them on a short track (`n_obs` 5–6, `hit_ratio` 0.71–0.75).
+   Their RCS estimates are correct, and a separate measurement ruled out the obvious
+   alternative: range-corrected RCS is flat (−17.25 dBsm for a drone at every range from 30 m to
+   700 m). So an unsettled EKF velocity is being read as a class cue. On the full validation
+   split the effect is **41.7% of drone tracks** carrying a speed outside the whole range the
+   generator ever gives a drone (`experiments/E-radar-class-abstain-v1`). **The same velocity
+   feeds the CV forecaster**, so this plausibly contributes to SC2's lead-time failure — a
+   hypothesis, not a finding; the clean test is forecast error inside versus outside the band,
+   and it was not run.
+4. **A second pre-registered arm was measured and dropped.** Withholding the name when the speed
+   lands in the generator's empty 16–60 m/s band raises macro-F1 over the named tracks to 0.8316
+   (+0.043) but drops coverage to **0.667**, against a floor of 0.70 fixed in advance — so it
+   does not ship, and three of its four recorded predictions were wrong. The demo keeps naming
+   every track that has four observations.
+3. **The class is a display.** It reaches no forecaster, risk engine or alarm, and
+   `test_naming_targets_changes_no_alarm` runs the live chain twice over 24 scans, with and
+   without the classifier, asserting the alarm stream is identical. The frozen "0.00 false
+   alerts/h" printed beside the alarm was measured on a class-agnostic chain; this is what keeps
+   it true of the running system.
+
+Three classes, not four: no elevation and no rotor micro-Doppler, so a helicopter and an
+aeroplane are one class (`manned`) and the page says so. It is a **method demonstration** — the
+classifier and the scene come from one simulator, and the 5 dB drone/bird RCS gap is a constant
+the generator assigns per class.
+
 ---
 
 ## 5. Success-criteria scoreboard
@@ -321,7 +385,10 @@ Honesty features that are part of the deliverable, not decoration:
 - The server **refuses to start** the live source if the frozen operating-point file is missing,
   incomplete, frozen at a different scan rate, or frozen for a different geometry — a threshold
   does not transfer across either. A test greps the module for `p_raise=` literals.
-- A note, in Turkish, that the chain is class-agnostic and **a bird can raise the alarm**.
+- A note, in Turkish, that the **alarm** is class-agnostic and **a bird can raise it** — even
+  now that the targets carry names (§4.7). Each name is shown with its confidence and with how
+  many scans it rests on, and the panel's caption prints the arm, the experiment id and the
+  measured validation macro-F1 **read from the frozen file**, never written into the page.
 - The sweep line is **cosmetic and decoupled** from the data rate (one revolution per second
   against 5 Hz data), and the caption says so. Blips never interpolate between frames, because
   that would draw positions nothing measured.
@@ -373,13 +440,19 @@ On the radar side the gate is in place: a tentative track is never forecast and 
   question is unanswered.
 - **Scenario families S5–S8**: no approach-and-abort hard negatives, no flocks, no degraded
   sensing.
-- **Class-aware risk and class-aware tracking** (Step 6): the radar tab is class-agnostic. A
-  radar track classifier from tracker output is **pre-registered and implemented but not run**
-  (`experiments/E-radar-class-v1/`).
+- **Class-aware risk and class-aware tracking** (Step 6). The radar tab now *names* its targets
+  (§4.7), but the alarm does not consult the name: a bird can still raise it, and that is
+  asserted by a test rather than intended.
 - **H4**, the bird-strike advisory, in even its minimal form.
 - **Conformal calibration** (SC4's second half).
 - **Hand labels for SC8**, benign empty-sky footage, and labelled close-range quadcopter footage.
 - **The MP4 demo backup** (SC6's fallback) has no UI path.
+- **An independent review of most of the code.** The review round covered eight tasks; the Step 1
+  and Step 3 radar chain, the video sprint and all Phase C/D/E work — including the runs behind
+  SC7 and SC2 — were never reviewed by a second party. Detail in §9.6.
+- **The border fix for `imgproc/morphology.py`** (F-12-07). The defect is measured, pinned by a
+  strict xfail and disclosed in §4.1; it is not repaired, and `tdoppler.py`'s pad-and-crop is not
+  a drop-in template (its pad of 2 is itself insufficient; 4 is needed).
 
 ---
 
@@ -419,6 +492,16 @@ each one:
 6. **An independent review round** (`docs/reviews/`, 1,815 lines over five tasks) reproduced every
    headline number from the raw cache. **No headline number was overturned**; several claims were
    corrected, all in the conservative direction, and the corrections are in the files.
+   **What that round did not cover, stated because the paragraph above invites the opposite
+   reading:** nine review documents exist, for contracts v0.2 and for eight tasks (T-0-01,
+   T-0-02c, T-0-03, T-6-10, T-6-11, T-6-12, T-6-13, T-6-21). **Everything else merged carries no
+   independent review** — the radar frame renderer and CFAR chain (T-1-\*), the tracker, CV
+   forecaster and risk engine (T-3-\*), the video sprint (T-5-\*), T-6-01/02, T-6-20, and **all
+   Phase C/D/E work, which the lead both built and measured**: E1 and its SC7 follow-up, the
+   operating-point freeze, detector v1–v3, the marks panel and both demo tabs. So the two
+   headline results of this report, **SC7 and SC2, were never reproduced by a second party**;
+   their checks are the builder's own tests, the planted-bug drill and pre-registration. Reviewing
+   the backlog was Phase E gate debt and was not paid.
 7. **A missing licence row was treated as a gate blocker.** The project's only real radar data —
    CC BY 4.0 with *mandatory* attribution — was absent from `docs/LICENSES.md` from download day
    until 2026-12-05, although the attribution existed in three other places. That is exactly how
@@ -486,10 +569,10 @@ and no claim of field performance is made anywhere.**
 | Detector v4 (pre-registered, not run) | `experiments/E-detector-v4/PREREGISTRATION.md` |
 | Visual classifier v2 | `experiments/E-visual-v2/`, `docs/reports/visual-classifier-v2.md` |
 | Appearance-confirmation gate | `experiments/E-appearance-gate-v1.json` |
-| Radar track classifier (not run) | `experiments/E-radar-class-v1/` |
+| Radar track classifier | `experiments/E-radar-class-v1/` (`RESULTS.md`, run 1), `experiments/E-radar-class-v1-demoset/` (the demo's geometry), `configs/radar/demo_class_model.json` |
 | Operator marks → labels | `experiments/E-marks/marks_to_labels.py` |
 | Drone-confusion diagnosis | `docs/reports/detector-drone-confusion.md` |
-| Independent reviews | `docs/reviews/T-6-10.md`, `T-6-11.md`, `T-6-12.md`, `T-6-13.md`, `T-6-21.md` |
+| Independent reviews (all nine; nothing else was reviewed — §9.6) | `docs/reviews/contracts-v0.2.md`, `T-0-01.md`, `T-0-02c.md`, `T-0-03.md`, `T-6-10.md`, `T-6-11.md`, `T-6-12.md`, `T-6-13.md`, `T-6-21.md` |
 | Known limits, one line each | `docs/SCOPE-FENCE.md` |
 | Decisions | `docs/decisions/ADR-001` … `ADR-010` |
 | Licences | `docs/LICENSES.md` |
