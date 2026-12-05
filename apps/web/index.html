@@ -26,6 +26,14 @@
   .fx-ev { color: #e6edf5; }
   .fx-ev small { color: #aebccc; display: block; }
   .fx-ev button { margin-top: 4px; }
+  .ev-cal { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+  .ev-cal button[data-v="correct"] { background: #1f4d33; color: #cfe8d8; border: 1px solid #2f7a52; }
+  .ev-cal button[data-v="false_alarm"] { background: #4d1f1f; color: #f0cfcf; border: 1px solid #7a2f2f; }
+  .ev-cal select { max-width: 150px; }
+  .ev-mark { color: #9fb3c8; font-size: .8rem; }
+  #clip-role { border-left: 4px solid #3a4756; padding-left: 8px; }
+  #clip-role[data-bad="1"] { border-left-color: #e03030; color: #ffb3b3; }
+  #clip-role small { display: block; color: #6b7c90; }
   .fx-note { color: #4a5a6d; font-size: .85rem; margin: 6px 0; }
   .fx-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
   .fx-nav { display: flex; gap: 4px; border-bottom: 2px solid #3a4756; margin: 8px 0 12px; }
@@ -80,7 +88,27 @@
     <aside>
       <div id="level" class="fx-level" data-l="">Uyarı yok</div>
       <p class="fx-note" id="level-detail">Alarm: bölgede en az 1 sn kalan, sınıfı drone olan nesne. Sınıfı belirsiz nesne alarm vermez.</p>
-      <div class="fx-note"><b id="fa-count">0</b> olay "yanlış alarm" işaretli · <b id="ev-count">0</b> olay</div>
+
+      <h2>Kalibrasyon</h2>
+      <p class="fx-note" id="clip-role">Klip rolü: –</p>
+      <p class="fx-note"><b>İşaretler yalnızca etikettir.</b> Hiçbir eşiği canlı değiştirmezler; yeniden dondurma ayrı bir deneyden geçer (<code>experiments/E-marks/marks_to_labels.py</code>). İşaretler <code>data/snapshots/&lt;oturum&gt;/marks.jsonl</code>'a yazılır ve git'e girmez.</p>
+      <div class="fx-note">
+        <b id="ok-count">0</b> doğru · <b id="fa-count">0</b> yanlış alarm · <b id="unmarked-count">0</b> işaretsiz · <b id="ev-count">0</b> olay
+      </div>
+      <div class="fx-row">
+        <button id="btn-missed" type="button">Kaçan hedef vardı</button>
+        <select id="missed-class" aria-label="kaçan hedefin sınıfı">
+          <option value="">ne vardı?</option>
+          <option value="drone">drone</option>
+          <option value="airplane">uçak</option>
+          <option value="helicopter">helikopter</option>
+          <option value="bird">kuş</option>
+          <option value="other">başka</option>
+        </select>
+        <span class="fx-note"><b id="missed-count">0</b> kaçan işaretlendi</span>
+      </div>
+      <p class="fx-note">Kaçan hedef işareti <b>fark ettiklerinizin alt sınırıdır</b>, recall değildir: gelmeyen alarmı ancak gördüyseniz işaretleyebilirsiniz. Bu yüzden işaretlerden yanlış alarm/saat <b>hesaplanmaz</b>; işaretler yalnızca işaretlenen olayların <i>precision</i>'ını ölçebilir.</p>
+
       <h2>Olay günlüğü</h2>
       <div id="events" class="fx-events"></div>
     </aside>
@@ -141,7 +169,7 @@
   </details>
 </div>
 </div>
-<script src="fixed.js?v=2"></script>
+<script src="fixed.js?v=3"></script>
 <script src="radar.js?v=3"></script>
 </body>
 </html>

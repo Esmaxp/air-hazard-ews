@@ -82,25 +82,63 @@ $("library").onchange = () => { const p = $("library").value; if (p) { $("path")
 
 function setLevel(l, detail) { const e = $("level"); e.dataset.l = l || ""; e.textContent = l || "Uyarı yok"; if (detail) $("level-detail").textContent = detail; }
 
+// --- calibration panel (owner decision 2026-12-05: marks are LABELS, never a live threshold)
+let trueClasses = ["drone", "airplane", "helicopter", "bird", "cloud", "other", "nothing"];
+const CLASS_TR_EV = { drone: "drone", airplane: "uçak", helicopter: "helikopter", bird: "kuş", cloud: "bulut", other: "başka", nothing: "hiçbir şey" };
+let lastT = 0;
+
+function sendMark(m) {
+  if (!(ws && ws.readyState === 1)) { status("Oturum kapalı: işaret kaydedilemedi.", true); return false; }
+  ws.send(JSON.stringify({ type: "mark", ...m })); return true;
+}
+
+function classSelect(eventId) {
+  const opts = ['<option value="">gerçek sınıf…</option>']
+    .concat(trueClasses.map((c) => '<option value="' + c + '">' + (CLASS_TR_EV[c] || c) + "</option>")).join("");
+  return '<select class="ev-class" data-ev="' + eventId + '" aria-label="gerçek sınıf">' + opts + "</select>";
+}
+
 function addEvent(e) {
   events[e.event_id] = e;
   const d = document.createElement("div"); d.className = "fx-ev"; d.dataset.l = e.level; d.id = "ev" + e.event_id;
   const img = e.snapshot ? '<img src="/snapshots/' + e.snapshot + '" alt="anlık görüntü" />' : "<div></div>";
   d.innerHTML = img + "<div><b>" + e.level + "</b> · " + e.class + " " + Math.round(e.confidence * 100) + "%" +
     "<small>t = " + e.t_s.toFixed(1) + " s · iz #" + e.track_id + (e.in_zone ? " · bölgede" : "") + "</small>" +
-    '<button type="button">Yanlış alarm</button></div>';
-  d.querySelector("button").onclick = () => {
-    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "false_alarm", event_id: e.event_id }));
-    d.classList.add("fa"); e.fa = true; counts();
+    '<div class="ev-cal"><button type="button" data-v="correct">✓ Doğru</button>' +
+    '<button type="button" data-v="false_alarm">✗ Yanlış alarm</button>' + classSelect(e.event_id) +
+    '<span class="ev-mark"></span></div></div>';
+  const mark = (verdict) => {
+    const sel = d.querySelector(".ev-class");
+    if (!sendMark({ verdict: verdict, event_id: e.event_id, t_s: e.t_s, true_class: sel.value || null })) return;
+    e.verdict = verdict; e.true_class = sel.value || null;
+    d.classList.toggle("fa", verdict === "false_alarm");
+    d.querySelector(".ev-mark").textContent = verdict === "correct" ? "✓ doğru olarak işaretlendi" : "✗ yanlış alarm olarak işaretlendi";
+    counts();
   };
+  d.querySelectorAll(".ev-cal button").forEach((b) => { b.onclick = () => mark(b.dataset.v); });
+  // Changing the class after a verdict re-sends the mark, so the label is never half-written.
+  d.querySelector(".ev-class").onchange = () => { if (e.verdict) mark(e.verdict); };
   $("events").prepend(d); counts();
   if (e.level === "ALARM") setLevel("ALARM", "Bölgede drone: iz #" + e.track_id + ", t = " + e.t_s.toFixed(1) + " s");
   else if (e.level === "UYARI" && $("level").dataset.l !== "ALARM") setLevel("UYARI", "Bölgede drone ya da bilinmeyen nesne.");
   else if (!$("level").dataset.l) setLevel("BİLGİ", "Nesne görüldü.");
 }
+
 function counts() {
   const all = Object.values(events); $("ev-count").textContent = all.length;
-  $("fa-count").textContent = all.filter((x) => x.fa).length;
+  $("fa-count").textContent = all.filter((x) => x.verdict === "false_alarm" || x.fa).length;
+  $("ok-count").textContent = all.filter((x) => x.verdict === "correct").length;
+  $("unmarked-count").textContent = all.filter((x) => !x.verdict).length;
+}
+
+function showClipRole(r) {
+  const el = $("clip-role");
+  if (!el) return;
+  const bad = r.usable_for_tuning === false;
+  el.dataset.bad = bad ? "1" : "";
+  el.innerHTML = "Klip rolü: <b>" + (r.clip_role || r.role) + "</b> — " +
+    (bad ? "<b>bu klipten eşik seçilemez.</b> " : "doğrulama rolü, eşik seçimi için kullanılabilir. ") +
+    "İşaretler yine kaydedilir. <small>" + (r.role_why || r.why || "") + "</small>";
 }
 
 $("btn-start").onclick = () => {
@@ -117,8 +155,16 @@ $("btn-start").onclick = () => {
       $("dev-info").innerHTML = "<dt>Model</dt><dd>" + d.model + "</dd><dt>Skor eşiği (validation'dan, dondurulmuş)</dt><dd>" + d.score_threshold + "</dd>";
       $("btn-start").disabled = true; $("btn-stop").disabled = false; return;
     }
+    if (d.type === "clip_role") { showClipRole(d); return; }
+    if (d.type === "mark_stored") {
+      status("İşaret kaydedildi (" + d.verdict + (d.true_class ? " / " + d.true_class : "") +
+        ") · rol " + d.clip_role + (d.usable_for_tuning ? "" : " · eşik seçimine kapalı"));
+      return;
+    }
+    if (d.type === "mark_rejected") { status("İşaret reddedildi: " + d.message, true); return; }
     if (d.type === "ended") { status("Bitti."); ws = null; $("btn-start").disabled = false; $("btn-stop").disabled = true; return; }
     if (d.type !== "frame") return;
+    lastT = d.t_s;
     const im = new Image();
     im.onload = () => { last = { img: im, tracks: d.tracks, raw: d.raw }; redraw(); };
     im.src = "data:image/jpeg;base64," + d.image_b64;
@@ -130,4 +176,13 @@ $("btn-start").onclick = () => {
 };
 $("btn-stop").onclick = () => { if (ws) ws.send(JSON.stringify({ type: "stop" })); };
 $("show-raw").onchange = redraw;
+// A noticed miss: there was a target and no alarm came. Keyed by the current frame time,
+// because there is no event to point at. It is a lower bound on misses, never a recall
+// denominator - the panel says so, and marks_to_labels.py refuses to turn it into a rate.
+$("btn-missed").onclick = () => {
+  if (sendMark({ verdict: "missed", t_s: lastT, true_class: $("missed-class").value || null })) {
+    const n = +$("missed-count").textContent + 1; $("missed-count").textContent = n;
+  }
+};
+fetch("/api/marks/vocabulary").then((r) => r.json()).then((v) => { trueClasses = v.true_classes; }).catch(() => {});
 refreshLibrary();

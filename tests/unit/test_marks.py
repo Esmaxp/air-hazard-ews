@@ -1,0 +1,231 @@
+"""Operator marks: what is stored, and that a test clip's label can never tune a threshold.
+
+The point of these tests is CLAUDE.md rule 11. Marking is a label-collection feature (owner
+decision 2026-12-05), so the enforceable property is: every mark is written, and the export
+puts test-role and unrecorded-role marks in a bucket nothing may tune on.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from airews.eval import video_roles
+from airews.stream import app as app_mod
+from airews.stream.marks import (
+    TRUE_CLASSES,
+    VERDICTS,
+    Mark,
+    MarkError,
+    MarkLog,
+    read_marks,
+    reduce_marks,
+    session_header,
+)
+
+MARKS_TO_LABELS = (
+    Path(__file__).resolve().parents[2] / "experiments" / "E-marks" / "marks_to_labels.py"
+)
+
+
+# ----------------------------------------------------------------------- the mark itself
+
+
+def test_a_mark_needs_something_to_point_at():
+    with pytest.raises(MarkError, match="needs event_id"):
+        Mark(verdict="correct")
+    with pytest.raises(MarkError, match="needs t_s"):
+        Mark(verdict="missed")
+    Mark(verdict="missed", t_s=4.0)  # a noticed miss is keyed by time, not by an event
+    Mark(verdict="correct", event_id=3)
+
+
+def test_unknown_verdicts_and_classes_are_refused():
+    with pytest.raises(MarkError, match="unknown verdict"):
+        Mark(verdict="probably", event_id=1)  # type: ignore[arg-type]
+    with pytest.raises(MarkError, match="unknown true_class"):
+        Mark(verdict="correct", event_id=1, true_class="ufo")
+    assert "cloud" in TRUE_CLASSES and "nothing" in TRUE_CLASSES
+    assert set(VERDICTS) == {"correct", "false_alarm", "missed"}
+
+
+def test_the_log_is_append_only_and_keeps_both_judgements(tmp_path):
+    log = MarkLog(tmp_path, session_header(
+        session_id="s1", video="x.mp4", model="m", score_threshold=0.5, warning_config={}
+    ))
+    log.write(Mark(verdict="correct", event_id=1))
+    log.write(Mark(verdict="false_alarm", event_id=1, true_class="cloud"))
+    records = list(read_marks(log.path))
+    assert records[0]["record"] == "marks_header"
+    marks = [r for r in records if r["record"] == "mark"]
+    assert [m["verdict"] for m in marks] == ["correct", "false_alarm"], "both lines stay on disk"
+    reduced = reduce_marks(records)
+    assert len(reduced) == 1 and reduced[0]["verdict"] == "false_alarm", "the later mark wins"
+
+
+def test_every_missed_mark_is_its_own_observation(tmp_path):
+    log = MarkLog(tmp_path, {})
+    log.write(Mark(verdict="missed", t_s=1.0))
+    log.write(Mark(verdict="missed", t_s=9.0))
+    assert len(reduce_marks(read_marks(log.path))) == 2
+
+
+# ------------------------------------------------------------------- the role, and rule 11
+
+
+def test_the_header_stamps_the_clip_role_so_a_mark_carries_its_own_policy():
+    h = session_header(
+        session_id="s",
+        video="data/video/178999-861022061.mp4",  # video_set.md row 4, role test
+        model="m",
+        score_threshold=0.5,
+        warning_config={},
+    )
+    assert h["clip_role"] == "test"
+    assert h["usable_for_tuning"] is False
+    assert "rule 11" in h["role_why"]
+    assert h["marks_are_labels_only"] is True
+    assert "never measure recall" in h["limits"]
+
+
+def test_a_known_validation_clip_is_usable():
+    h = session_header(
+        session_id="s",
+        video="data/video/4446375-uhd_3840_2160_25fps.mp4",  # row 10, role dev
+        model="m",
+        score_threshold=0.5,
+        warning_config={},
+    )
+    assert h["clip_role"] == "dev" and h["usable_for_tuning"] is True
+
+
+def test_an_unrecorded_clip_is_quarantined_not_assumed_safe():
+    r = video_roles.resolve_role("data/uploads/whatever-the-owner-just-dragged-in.mp4")
+    assert r.role == "unrecorded"
+    assert r.usable_for_tuning is False, "a clip nobody wrote down may be test data"
+
+
+def test_conflicting_records_resolve_to_the_strictest_claim():
+    """video_set.md rows 17-18 say `dev`; visual_split_v1.json says `train`, and the card's own
+    text agrees with the manifest. The strict reading must win, never the alphabetical one."""
+    r = video_roles.resolve_role("6772135-uhd_3840_2160_30fps.mp4")
+    assert r.conflict is True and r.role == "train" and r.seen_in_training is True
+    assert len(r.matched_in) == 2 and "records disagree" in r.why
+
+
+def test_a_test_role_always_beats_anything_else(monkeypatch):
+    monkeypatch.setattr(video_roles, "_records", lambda: ({"c.mp4": "train"}, {"c.mp4": "test"}))
+    r = video_roles.resolve_role("c.mp4")
+    assert r.role == "test" and r.usable_for_tuning is False
+
+
+def test_the_role_report_does_not_claim_anything_about_unrecorded_clips():
+    rep = video_roles.role_report()
+    assert "unrecorded" not in rep["by_role"], "a zero there would be an unprovable claim"
+    assert rep["by_role"]["test"] > 0 and rep["n_recorded"] > 100
+
+
+# ------------------------------------------------------------------------ the export tool
+
+
+def _write_session(root: Path, session: str, video: str, marks: list[Mark]) -> None:
+    log = MarkLog(
+        root / session,
+        session_header(
+            session_id=session, video=video, model="m", score_threshold=0.5, warning_config={}
+        ),
+    )
+    for m in marks:
+        log.write(m)
+
+
+def test_the_export_quarantines_test_and_unrecorded_marks(tmp_path):
+    import subprocess
+
+    snaps = tmp_path / "snapshots"
+    _write_session(
+        snaps,
+        "20261205-000001",
+        "data/video/4446375-uhd_3840_2160_25fps.mp4",  # dev
+        [Mark("correct", event_id=1), Mark("false_alarm", event_id=2, true_class="cloud")],
+    )
+    _write_session(
+        snaps,
+        "20261205-000002",
+        "data/video/178999-861022061.mp4",  # test
+        [Mark("false_alarm", event_id=1, true_class="cloud")],
+    )
+    _write_session(
+        snaps, "20261205-000003", "data/uploads/mystery.mp4", [Mark("correct", event_id=1)]
+    )
+    _write_session(
+        snaps,
+        "20261205-000004",
+        "V_AIRPLANE_001.mp4",  # train
+        [Mark("correct", event_id=1), Mark("missed", t_s=2.0, true_class="drone")],
+    )
+    out = tmp_path / "labels.json"
+    r = subprocess.run(
+        [sys.executable, str(MARKS_TO_LABELS), "--snapshots", str(snaps), "--out", str(out)],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=MARKS_TO_LABELS.parents[2],
+    )
+    data = json.loads(out.read_text(encoding="utf-8"))
+
+    usable = data["buckets"]["usable"]
+    assert usable["summary"]["n_marks"] == 2
+    assert usable["summary"]["precision_of_marked_events"] == 0.5
+    assert set(usable["by_clip"]) == {"data/video/4446375-uhd_3840_2160_25fps.mp4"}
+
+    quarantined = data["buckets"]["quarantined"]
+    assert quarantined["summary"]["n_marks"] == 2, "the test clip AND the unrecorded one"
+    assert {m["clip_role"] for m in quarantined["marks"]} == {"test", "unrecorded"}
+    assert "rule 11" in quarantined["policy"]
+
+    training = data["buckets"]["seen_in_training"]
+    assert training["summary"]["n_marks"] == 2
+    assert training["summary"]["noticed_misses"] == 1
+    assert "optimistic" in training["policy"]
+
+    # The one number marks cannot support must stay absent everywhere.
+    for b in data["buckets"].values():
+        assert b["summary"]["false_alerts_per_hour"] is None
+    assert data["totals"]["false_alerts_per_hour"] is None
+    assert "optimistic" in data["totals"]["why_no_rate"]
+    assert "no rate computed, by design" in r.stdout
+
+
+def test_the_export_writes_no_threshold_and_touches_no_config():
+    """It may produce labels and counts; choosing a threshold is a separate, pre-registered step."""
+    text = MARKS_TO_LABELS.read_text(encoding="utf-8")
+    # It names the config it must NOT write, in its own docstring, so the boundary is readable.
+    assert "configs/radar/demo_operating_point.json" in text
+    # ...and the only file it writes is its --out argument.
+    assert text.count("write_text(") == 1
+    assert "p_raise" not in text, "choosing a threshold is a separate, pre-registered step"
+
+
+# ----------------------------------------------------------------------------- the API
+
+
+def test_the_vocabulary_endpoint_says_marks_are_labels_only():
+    body = TestClient(app_mod.app).get("/api/marks/vocabulary").json()
+    assert body["labels_only"] is True
+    assert set(body["verdicts"]) == set(VERDICTS)
+    assert "drone" in body["true_classes"] and "cloud" in body["true_classes"]
+
+
+def test_the_role_endpoint_warns_before_a_session_starts():
+    c = TestClient(app_mod.app)
+    test_clip = c.get("/api/clip/role", params={"path": "data/video/178999-861022061.mp4"}).json()
+    assert test_clip["role"] == "test" and test_clip["usable_for_tuning"] is False
+    dev_clip = c.get(
+        "/api/clip/role", params={"path": "data/video/4446375-uhd_3840_2160_25fps.mp4"}
+    ).json()
+    assert dev_clip["role"] == "dev" and dev_clip["usable_for_tuning"] is True

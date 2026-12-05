@@ -25,8 +25,19 @@ import cv2
 from airews.detect.data import REPO_ROOT
 from airews.detect.runtime import DEFAULT_WEIGHTS, FixedCameraDetector
 from airews.detect.warning import LEVELS, WarningConfig, WarningEngine, merge_boxes
+from airews.stream.marks import Mark, MarkLog, session_header
 from airews.stream.video_source import VideoSource, resize_for_wire
 from airews.stream.zone import ZonePolygon
+
+
+def _git_commit_or_none() -> str | None:
+    """The commit a mark was made at (SC5). Never raises: a mark must not be lost to git."""
+    try:
+        from experiments.runner import git_commit
+
+        return git_commit()
+    except Exception:  # noqa: BLE001
+        return None
 
 DISPLAY_WIDTH_PX = 960
 SNAPSHOT_ROOT = REPO_ROOT / "data" / "snapshots"
@@ -62,6 +73,7 @@ class FixedSession:
         self.session_id = time.strftime("%Y%m%d-%H%M%S")
         self._snap_dir = Path(snapshot_root) / self.session_id
         self._stop = False
+        self._marks: MarkLog | None = None
         self.engine: WarningEngine | None = None
         with VideoSource(self._path) as probe:
             self._src_wh = probe.info.resolution_wh
@@ -104,6 +116,39 @@ class FixedSession:
         if ok:
             self._log({"record": "false_alarm", "event_id": event_id})
         return ok
+
+    @property
+    def marks(self) -> MarkLog:
+        """The operator-mark log for this session, created on first use (owner decision
+        2026-12-05: marks are labels only and never change a threshold live)."""
+        if self._marks is None:
+            self._marks = MarkLog(
+                self._snap_dir,
+                session_header(
+                    session_id=self.session_id,
+                    video=self._path,
+                    model=self.info["model"],
+                    score_threshold=self._detector.score_threshold,
+                    warning_config=dict(self._cfg.__dict__),
+                    git_commit=_git_commit_or_none(),
+                ),
+            )
+        return self._marks
+
+    def mark(self, mark: Mark) -> dict:
+        """Record one operator judgement. A `false_alarm` mark ALSO greys the event out in the
+        warning engine (the behaviour that already existed); nothing else is changed by it."""
+        record = self.marks.write(mark)
+        if mark.verdict == "false_alarm" and mark.event_id is not None:
+            self.mark_false_alarm(int(mark.event_id))
+        self._log({"record": "mark", **{k: record[k] for k in ("verdict", "event_id", "t_s")}})
+        return record
+
+    @property
+    def clip_role(self) -> dict:
+        """The clip's split role, for the UI to show before the first mark is made."""
+        h = self.marks.header
+        return {k: h.get(k) for k in ("clip_role", "usable_for_tuning", "role_why", "video")}
 
     def _snapshot(self, rgb, ev, box) -> str:
         self._snap_dir.mkdir(parents=True, exist_ok=True)

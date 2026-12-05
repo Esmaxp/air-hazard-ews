@@ -36,6 +36,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
 from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
+from airews.stream.marks import TRUE_CLASSES, VERDICTS, Mark, MarkError
 from airews.stream.radar_replay import (
     RadarRecorder,
     ReplayError,
@@ -185,12 +186,36 @@ async def ws_fixed(websocket: WebSocket) -> None:
             return
         await websocket.send_json({"type": "started", **session.info})
 
-        async def reader() -> None:  # false-alarm marks and stop arrive while frames stream
+        await websocket.send_json({"type": "clip_role", **session.clip_role})
+
+        async def reader() -> None:  # operator marks and stop arrive while frames stream
             while True:
                 msg = await websocket.receive_json()
-                if msg.get("type") == "false_alarm" and session is not None:
+                if session is None:
+                    continue
+                kind = msg.get("type")
+                if kind == "mark":
+                    # Owner decision 2026-12-05: a mark is a LABEL. It is written to
+                    # data/snapshots/<id>/marks.jsonl with the clip's split role and changes
+                    # no threshold; re-freezing goes through an experiment.
+                    try:
+                        record = session.mark(
+                            Mark(
+                                verdict=msg["verdict"],
+                                event_id=msg.get("event_id"),
+                                t_s=msg.get("t_s"),
+                                true_class=msg.get("true_class"),
+                                note=msg.get("note"),
+                            )
+                        )
+                        await websocket.send_json({"type": "mark_stored", **record})
+                    except (MarkError, KeyError) as exc:
+                        await websocket.send_json(
+                            {"type": "mark_rejected", "message": str(exc), **msg}
+                        )
+                elif kind == "false_alarm":  # the pre-2026-12-05 message, still accepted
                     session.mark_false_alarm(int(msg["event_id"]))
-                elif msg.get("type") == "stop" and session is not None:
+                elif kind == "stop":
                     session.request_stop()
 
         import asyncio
@@ -243,6 +268,41 @@ def make_radar_source(kind: str = "live") -> RadarTargetSource:
     from airews.eval.radar_live_source import LiveRadarSource
 
     return LiveRadarSource()
+
+
+@app.get("/api/marks/vocabulary")
+def api_marks_vocabulary() -> JSONResponse:
+    """What the calibration panel may send, so the page does not hard-code the vocabulary."""
+    return JSONResponse(
+        {
+            "verdicts": list(VERDICTS),
+            "true_classes": list(TRUE_CLASSES),
+            "labels_only": True,
+            "note": (
+                "Bir işaret yalnızca etikettir: hiçbir eşiği canlı değiştirmez. Yeniden "
+                "dondurma ayrı bir deneyden geçer (experiments/E-marks/)."
+            ),
+        }
+    )
+
+
+@app.get("/api/clip/role")
+def api_clip_role(path: str) -> JSONResponse:
+    """The split role of one clip, before a session is started (CLAUDE.md rule 11)."""
+    from airews.eval.video_roles import resolve_role
+
+    r = resolve_role(path)
+    return JSONResponse(
+        {
+            "basename": r.basename,
+            "role": r.role,
+            "usable_for_tuning": r.usable_for_tuning,
+            "seen_in_training": r.seen_in_training,
+            "why": r.why,
+            "matched_in": list(r.matched_in),
+            "conflict": r.conflict,
+        }
+    )
 
 
 @app.get("/api/sessions")

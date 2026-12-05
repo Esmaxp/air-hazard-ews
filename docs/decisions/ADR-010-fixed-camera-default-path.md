@@ -158,3 +158,61 @@ them; if it is far above what the frozen point promises, the operating point is 
 tab goes back to raising nothing. Equally, if class-aware risk (Stage 2, `E1-class-aware`) does
 not reduce nuisance alerts, CLAUDE.md's own kill criterion applies and the tab stays
 class-agnostic with the alarm it has.
+
+## Amendment, 2026-12-05 (later): an operator calibration panel on the camera tab, labels only
+Owner asked for a manual true/false calibration place on screen, and for the reported false
+detections to feed a code update. Two owner decisions followed: the panel goes on the **camera
+tab**, and a mark is a **label only** - it never changes a threshold live.
+
+**Why not the radar tab.** Its scene comes from `generate_scenario` and the H1 truth is already
+in the oracle (`first_intrusion_time_s`), which is what `E1-radar-centre` measured over 200
+scenarios. A hand mark there would measure the operator's agreement with a label the code
+already holds, and re-choosing the frozen threshold from a handful of eyeballed live scenes
+would replace a 200-scenario measurement with strictly weaker evidence - while silently
+invalidating the 0.88 false alerts/h printed next to it.
+
+**Why the camera tab is where marks are worth something.** Real footage, no labels, and three
+recorded gaps that need exactly this: **SC8** ("hand-labelled videos"; CLAUDE.md still says
+`SC8 hand labels not done`), the missing empty-sky benign set (so false alarms per minute is a
+lower bound), and the data gap behind clip `4446375` being named `airplane`. Half of it already
+existed: a per-event "yanlış alarm" button and an append-only `events.jsonl`.
+
+**What a mark is.** One append-only JSON line in `data/snapshots/<session>/marks.jsonl`
+(`stream/marks.py`): verdict `correct` / `false_alarm` / `missed`, an optional `true_class` from
+the detector's four classes plus `cloud` / `other` / `nothing`, an optional note, and - stamped
+once in a header line - the clip, model, score threshold, warning config, git commit **and the
+clip's split role**. `data/` is git-ignored.
+
+**Rule 11 is enforced by a lookup, not by care.** `eval/video_roles.py` is now the single answer
+to "is this clip test data?", read from `visual_split_v1.json` and `docs/data_cards/video_set.md`
+(the same role `eval/kth_split.py` plays for KTH recordings). The page shows the role before the
+first mark and marks a `test` clip's panel red. `experiments/E-marks/marks_to_labels.py` then
+buckets marks by role: `usable` (dev/val), `seen_in_training` (train - usable but optimistic,
+not an estimate) and `quarantined` (test by rule 11, and **unrecorded**, because a clip nobody
+wrote down cannot be shown to be outside the test set). Quarantined marks are kept and reported,
+never deleted - the treatment KTH recording 3 got.
+
+It found a real disagreement on its first run: `video_set.md` rows 17-18 say `dev` while
+`visual_split_v1.json` says `train`, and the card's own text agrees with the manifest. Conflicts
+now resolve to the strictest claim (`test` > `unrecorded` > `train` > `val` > `dev`), never the
+alphabetically first, and the resolver reports every record it matched.
+
+**What marks can and cannot measure, and why no rate is computed.** A person marks what they
+notice, so marks judge raised events: that supports **precision**, which the export prints. An
+alarm that never came cannot be marked, so misses are under-counted by an unknown amount and any
+false-alert **rate** from marks is systematically optimistic. The export therefore sets
+`false_alerts_per_hour: null` with the reason attached, the UI says it in Turkish, and a test
+asserts the field stays null in every bucket. The `missed` verdict exists so a noticed miss can
+be written down; it is a lower bound on misses, never a recall denominator.
+
+**The "code renewal" loop, which exists but goes through an experiment.** marks.jsonl ->
+`marks_to_labels.py` (refuses to let quarantined marks choose anything) -> a labelled set -> a
+re-run of the sweep under a NEW experiment id with its own pre-registration -> re-freeze. The UI
+already reads its numbers from the frozen file, so the screen updates when the freeze does.
+`marks_to_labels.py` writes exactly one file, its `--out`, and a test asserts it never mentions
+`p_raise`.
+
+**Not built, and not implied:** no retraining from marks, no live sensitivity override (the
+owner chose label-only over the session-slider option), and no automatic re-freeze. A labelled
+set large enough to re-choose a threshold does not exist yet - this amendment builds the
+collection path, not the evidence.
