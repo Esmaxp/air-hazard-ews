@@ -38,6 +38,7 @@ Assumptions:
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -162,6 +163,47 @@ def session_header(
             "marked, so marks never measure recall and a rate computed from them is optimistic."
         ),
     }
+
+
+SESSION_ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}$")
+
+
+def append_mark_for_session(
+    session_id: str, mark: Mark, snapshot_root: Path | str
+) -> dict[str, Any]:
+    """Store one mark against a session folder, with no live session object.
+
+    Why this exists: the first version of the panel sent marks over the session's WebSocket,
+    and the clips are 6-30 s long. By the time you have looked at an event thumbnail and
+    decided, the clip has ended and the socket is closed, so every mark was silently dropped.
+    Judging what you just watched must not require the player to still be running.
+
+    The header is rebuilt from the `record: "session"` line the session already wrote to
+    `events.jsonl`, so a mark carries the same clip, model, threshold and warning config as a
+    mark made while streaming - and `session_header` re-resolves the clip role here too, so
+    rule 11 is applied at mark time either way.
+    """
+    if not SESSION_ID_RE.match(session_id):
+        raise MarkError(f"not a session id: {session_id!r}")
+    sdir = Path(snapshot_root) / session_id
+    if not sdir.is_dir():
+        raise MarkError(f"no such session: {session_id}")
+    info: dict[str, Any] = {}
+    for rec in read_marks(sdir / "events.jsonl"):  # same JSON-lines shape
+        if rec.get("record") == "session":
+            info = rec
+            break
+    if not info.get("video"):
+        raise MarkError(f"session {session_id} has no recorded video; cannot stamp a mark")
+    header = session_header(
+        session_id=session_id,
+        video=str(info["video"]),
+        model=info.get("model"),
+        score_threshold=info.get("score_threshold"),
+        warning_config=info.get("warning_config"),
+        git_commit=info.get("git_commit"),
+    )
+    return MarkLog(sdir, header).write(mark)
 
 
 def read_marks(path: Path) -> Iterator[dict[str, Any]]:

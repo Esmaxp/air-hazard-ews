@@ -216,3 +216,63 @@ already reads its numbers from the frozen file, so the screen updates when the f
 owner chose label-only over the session-slider option), and no automatic re-freeze. A labelled
 set large enough to re-choose a threshold does not exist yet - this amendment builds the
 collection path, not the evidence.
+
+### Correction, same day: the first version of the panel dropped every mark
+
+The owner pressed the buttons and nothing was recorded. Measured rather than guessed: the
+server side was fine (a scripted session received `clip_role` and stored two marks, and
+`mark_stored` came back both times), and `data/snapshots/*/marks.jsonl` existed only for those
+scripted sessions. The fault was mine and it was in the client: `sendMark` required
+`ws.readyState === 1`, and the clips are 6-30 s long, so by the time you have looked at an
+event thumbnail and chosen a verdict the clip has ended and the socket is closed. Every mark
+was dropped with only a line in the status area.
+
+**Marking must not require the player to still be running.** Marks now go to
+`POST /api/marks`, keyed by the session id (`started` carries `session_id`), and
+`marks.append_mark_for_session` rebuilds the header from the `record: "session"` line the
+session already wrote to `events.jsonl` - so a mark made after the clip ended carries the same
+clip, model, threshold and warning config, and `session_header` re-resolves the clip role at
+mark time either way. The row on screen changes only once the server confirms the write, so the
+page never shows a judgement that is not on disk. The WebSocket `mark` message still works
+while a session streams. Verified end to end on two clips with the socket already closed.
+
+### Same day: why the video had got slow, and the two changes that fixed it
+
+Profiled per processed frame on a GTX 1650 Max-Q, instead of guessing at the detector:
+
+| clip | decode of skipped frames | detect | jpeg | total | ceiling |
+|---|---:|---:|---:|---:|---:|
+| 1280x720 @ 30 fps | 8.4 ms | 52.6 ms | 5.3 ms | ~67 ms | 15 fps |
+| 3840x2160 @ 25 fps | 35.8 ms | 143.7 ms | 8.5 ms | ~224 ms | **4.5 fps** |
+
+At a 10 fps target the budget is 100 ms, so 4K footage ran at under half speed. Two changes:
+
+1. **`VideoSource.frames(stride)`** advances skipped frames with `grab()`, which does not decode
+   the picture or convert its colour (0.1-0.2 ms against 4.2 ms at 720p and 35.8 ms at 4K). The
+   loop used to `read()` every frame and discard two of three. **Exact**: a test asserts the
+   frames it yields are bit-identical to what `frames()` + `if idx % stride: continue` yielded,
+   with the same source indices and the same `t_s`.
+2. **`FixedCameraDetector(fast_upload=True)`** moves the uint8 -> float conversion onto the
+   device, so a 4K frame crosses the bus as 25 MB of uint8 instead of 300 MB of float32:
+   **118.8 ms -> 50.5 ms** per detect call.
+
+Change 2 is **not** bit-identical, and the control arm is what showed it: running the default
+path twice gave *exactly* zero difference, so the deviation is real and caused by the change -
+CUDA compiles the divide-by-255 as a multiply by the reciprocal. Measured on frames of
+`4446375-uhd_3840_2160_25fps.mp4`: boxes move by at most **2.4e-4 px**, scores by at most
+**2.2e-6**, and no label changed. That is far below anything the warning chain can see, but it
+is not nothing, and the frozen score threshold is 0.7, so a score within 2e-6 of it could flip.
+
+It is therefore **off by default** and the live demo session is the only caller. Every reported
+detector number - `detect/benign_eval.py`, `clip_behaviour.py`, `warning_eval.py` and the frozen
+test runs - was produced on the exact path and stays on it; a test pins both defaults to False,
+pins that `shared()` keys its cache on the flag (so an evaluation script can never be handed the
+demo's detector), and pins that the two paths are bit-identical on the CPU, where the CUDA
+reciprocal does not apply. The session reports `fast_upload` in its `info()`.
+
+Measured end to end after both changes, through the running server: the 4K clip **224 ms ->
+63.5 ms** per frame (4.5 -> 15.7 fps ceiling, now above the 10 fps target), the 720p clip 68.9
+-> 49.2 ms. **What was not done:** the frame handed to the detector is still the full-resolution
+one, and the detector resizes it internally to 960 px. Pre-resizing on the CPU would be faster
+again but changes the detector's input materially, so it needs its own measurement against the
+frozen test splits, not a quiet edit.

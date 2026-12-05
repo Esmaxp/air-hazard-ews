@@ -87,9 +87,26 @@ let trueClasses = ["drone", "airplane", "helicopter", "bird", "cloud", "other", 
 const CLASS_TR_EV = { drone: "drone", airplane: "uçak", helicopter: "helikopter", bird: "kuş", cloud: "bulut", other: "başka", nothing: "hiçbir şey" };
 let lastT = 0;
 
-function sendMark(m) {
-  if (!(ws && ws.readyState === 1)) { status("Oturum kapalı: işaret kaydedilemedi.", true); return false; }
-  ws.send(JSON.stringify({ type: "mark", ...m })); return true;
+// Marks go over HTTP, keyed by session id, NOT over the session socket. The clips are 6-30 s
+// long, so by the time you have looked at a thumbnail and decided, the socket is closed - the
+// first version of this panel sent marks over the socket and silently dropped every one of them.
+let sessionId = null;
+
+function sendMark(m, done) {
+  if (!sessionId) { status("Henüz oturum yok: önce bir klip başlatın.", true); return false; }
+  fetch("/api/marks", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, ...m }),
+  })
+    .then((r) => r.json().then((b) => ({ ok: r.ok, b: b })))
+    .then(({ ok, b }) => {
+      if (!ok || !b.stored) { status("İşaret reddedildi: " + (b.message || "bilinmeyen hata"), true); return; }
+      status("İşaret kaydedildi (" + b.verdict + (b.true_class ? " / " + b.true_class : "") +
+        ") · rol " + b.clip_role + (b.usable_for_tuning ? "" : " · eşik seçimine kapalı"));
+      if (done) done(b);
+    })
+    .catch((e) => status("İşaret gönderilemedi: " + e, true));
+  return true;  // the POST is away; the status line reports what the server decided
 }
 
 function classSelect(eventId) {
@@ -109,11 +126,15 @@ function addEvent(e) {
     '<span class="ev-mark"></span></div></div>';
   const mark = (verdict) => {
     const sel = d.querySelector(".ev-class");
-    if (!sendMark({ verdict: verdict, event_id: e.event_id, t_s: e.t_s, true_class: sel.value || null })) return;
-    e.verdict = verdict; e.true_class = sel.value || null;
-    d.classList.toggle("fa", verdict === "false_alarm");
-    d.querySelector(".ev-mark").textContent = verdict === "correct" ? "✓ doğru olarak işaretlendi" : "✗ yanlış alarm olarak işaretlendi";
-    counts();
+    // The row changes only after the server says the mark is on disk, so the screen never
+    // shows a judgement that was not stored.
+    sendMark({ verdict: verdict, event_id: e.event_id, t_s: e.t_s, true_class: sel.value || null }, () => {
+      e.verdict = verdict; e.true_class = sel.value || null;
+      d.classList.toggle("fa", verdict === "false_alarm");
+      d.querySelector(".ev-mark").textContent = (verdict === "correct" ? "✓ doğru" : "✗ yanlış alarm") +
+        " olarak kaydedildi" + (sel.value ? " · gerçek: " + (CLASS_TR_EV[sel.value] || sel.value) : "");
+      counts();
+    });
   };
   d.querySelectorAll(".ev-cal button").forEach((b) => { b.onclick = () => mark(b.dataset.v); });
   // Changing the class after a verdict re-sends the mark, so the label is never half-written.
@@ -152,6 +173,7 @@ $("btn-start").onclick = () => {
     if (d.type === "error") { status(d.message, true); return; }
     if (d.type === "started") {
       status("Akış başladı.");
+      sessionId = d.session_id || null;
       $("dev-info").innerHTML = "<dt>Model</dt><dd>" + d.model + "</dd><dt>Skor eşiği (validation'dan, dondurulmuş)</dt><dd>" + d.score_threshold + "</dd>";
       $("btn-start").disabled = true; $("btn-stop").disabled = false; return;
     }
@@ -180,9 +202,9 @@ $("show-raw").onchange = redraw;
 // because there is no event to point at. It is a lower bound on misses, never a recall
 // denominator - the panel says so, and marks_to_labels.py refuses to turn it into a rate.
 $("btn-missed").onclick = () => {
-  if (sendMark({ verdict: "missed", t_s: lastT, true_class: $("missed-class").value || null })) {
-    const n = +$("missed-count").textContent + 1; $("missed-count").textContent = n;
-  }
+  sendMark({ verdict: "missed", t_s: lastT, true_class: $("missed-class").value || null }, () => {
+    $("missed-count").textContent = +$("missed-count").textContent + 1;
+  });
 };
 fetch("/api/marks/vocabulary").then((r) => r.json()).then((v) => { trueClasses = v.true_classes; }).catch(() => {});
 refreshLibrary();

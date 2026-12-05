@@ -24,15 +24,25 @@ _SHARED: dict[str, FixedCameraDetector] = {}
 
 class FixedCameraDetector:
     @classmethod
-    def shared(cls, weights: Path = DEFAULT_WEIGHTS) -> FixedCameraDetector:
+    def shared(
+        cls, weights: Path = DEFAULT_WEIGHTS, *, fast_upload: bool = False
+    ) -> FixedCameraDetector:
         """One loaded model per process: reloading the weights per session costs seconds."""
-        key = str(weights)
+        key = f"{weights}|fast={fast_upload}"
         if key not in _SHARED:
-            _SHARED[key] = cls(weights)
+            _SHARED[key] = cls(weights, fast_upload=fast_upload)
         return _SHARED[key]
 
-    def __init__(self, weights: Path = DEFAULT_WEIGHTS, device: str | None = None) -> None:
+    def __init__(
+        self,
+        weights: Path = DEFAULT_WEIGHTS,
+        device: str | None = None,
+        *,
+        fast_upload: bool = False,
+    ) -> None:
         import torch
+
+        self.fast_upload = fast_upload
 
         from airews.detect.trainer import build_model
 
@@ -51,11 +61,33 @@ class FixedCameraDetector:
 
         self.detect(np.zeros((64, 64, 3), np.uint8))  # warm-up: first CUDA call costs seconds
 
+    def _to_input(self, rgb_uint8):
+        """uint8 HWC frame -> float CHW tensor on the device.
+
+        `fast_upload` does the uint8 -> float conversion ON THE DEVICE, so a 4K frame is
+        copied as 25 MB of uint8 instead of 300 MB of float32. Measured on a GTX 1650 Max-Q
+        with a 3840x2160 frame: **118.8 ms -> 50.5 ms** per detect call.
+
+        It is **not** bit-identical and therefore **not the default**: CUDA compiles the
+        divide-by-255 as a multiply by the reciprocal, so the input tensor differs in the last
+        bits. Measured over frames of `4446375-uhd_3840_2160_25fps.mp4`, against a control arm
+        that ran the default path twice (exactly 0 difference): boxes move by at most
+        **2.4e-4 px**, scores by at most **2.2e-6**, and no label changed. Every reported
+        detector number (`detect/benign_eval.py`, `clip_behaviour.py`, `warning_eval.py`, the
+        frozen test runs) was produced on the default path and stays on it; only the live demo
+        session opts in, and it says so in its `info()`.
+        """
+        t = self._torch
+        buf = t.from_numpy(rgb_uint8)
+        if self.fast_upload:
+            return buf.to(self.device).permute(2, 0, 1).float().div(255.0)
+        return buf.permute(2, 0, 1).float().div(255.0).to(self.device)
+
     def detect(self, rgb_uint8) -> list[tuple[float, float, float, float, str, float]]:
         """(x, y, w, h, class, score) for every box at or above the frozen threshold."""
         t = self._torch
         with t.no_grad():
-            img = t.from_numpy(rgb_uint8).permute(2, 0, 1).float().div(255.0).to(self.device)
+            img = self._to_input(rgb_uint8)
             r = self.model([img])[0]
         out = []
         for b, lab, sc in zip(

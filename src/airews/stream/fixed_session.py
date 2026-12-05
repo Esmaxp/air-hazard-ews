@@ -65,7 +65,11 @@ class FixedSession:
         warning_cfg: WarningConfig | None = None,
     ) -> None:
         self._path = str(video_path)
-        self._detector = detector or FixedCameraDetector.shared(weights)
+        # fast_upload: the demo converts uint8 -> float ON the GPU, which is 118.8 -> 50.5 ms
+        # per 4K detect call. It is NOT bit-identical (boxes move <= 2.4e-4 px, scores
+        # <= 2.2e-6, no label changed in the measurement) so it is off everywhere else; every
+        # reported detector number was produced on the default path. See `detect/runtime.py`.
+        self._detector = detector or FixedCameraDetector.shared(weights, fast_upload=True)
         self._zone_display = zone_display_px or ZonePolygon()
         self._realtime = realtime
         self._target_fps = target_fps
@@ -94,6 +98,10 @@ class FixedSession:
             "model": f"{self._detector.experiment_id} (config {self._detector.config_hash[:12]})",
             "score_threshold": self._detector.score_threshold,
             "zone_points": len(self._zone_display.points_xy_px),
+            # The page addresses marks by session id over HTTP, so a mark still lands after the
+            # clip has ended and the socket has closed (the clips are 6-30 s long).
+            "session_id": self.session_id,
+            "fast_upload": getattr(self._detector, "fast_upload", False),
         }
 
     def request_stop(self) -> None:
@@ -185,11 +193,12 @@ class FixedSession:
         stride = max(1, round(self._fps / self._target_fps))
         t_start, n = time.time(), 0
         with VideoSource(self._path) as src:
-            for rgb, idx, t_s in src.frames():
+            # `frames(stride)` advances the skipped frames with grab(), which does not decode
+            # them. Measured saving per processed frame: 8.4 ms at 720p, 35.8 ms at 3840x2160.
+            # The frames that arrive here are decoded exactly as before.
+            for rgb, idx, t_s in src.frames(stride):
                 if self._stop:
                     return
-                if idx % stride:
-                    continue
                 t0 = time.time()
                 raw = self._detector.detect(rgb)
                 objs = merge_boxes(raw, self._cfg.merge_overlap)

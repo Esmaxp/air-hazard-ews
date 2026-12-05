@@ -36,7 +36,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
 from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
-from airews.stream.marks import TRUE_CLASSES, VERDICTS, Mark, MarkError
+from airews.stream.marks import (
+    TRUE_CLASSES,
+    VERDICTS,
+    Mark,
+    MarkError,
+    append_mark_for_session,
+)
 from airews.stream.radar_replay import (
     RadarRecorder,
     ReplayError,
@@ -268,6 +274,42 @@ def make_radar_source(kind: str = "live") -> RadarTargetSource:
     from airews.eval.radar_live_source import LiveRadarSource
 
     return LiveRadarSource()
+
+
+class MarkPost(BaseModel):
+    """A mark sent over HTTP. Kept separate from the live session on purpose: see below."""
+
+    session_id: str
+    verdict: str
+    event_id: int | None = None
+    t_s: float | None = None
+    true_class: str | None = None
+    note: str | None = None
+
+
+@app.post("/api/marks")
+def api_post_mark(body: MarkPost) -> JSONResponse:
+    """Store one operator mark, whether or not the session is still streaming.
+
+    The clips are 6-30 s long, so by the time the operator has looked at an event thumbnail
+    and decided, the socket is usually closed. Marking is therefore addressed by session id
+    over HTTP; the WebSocket `mark` message still works while a session runs.
+    """
+    try:
+        record = append_mark_for_session(
+            body.session_id,
+            Mark(
+                verdict=body.verdict,  # type: ignore[arg-type]
+                event_id=body.event_id,
+                t_s=body.t_s,
+                true_class=body.true_class,
+                note=body.note,
+            ),
+            SNAPSHOT_ROOT,
+        )
+    except MarkError as exc:
+        return JSONResponse({"stored": False, "message": str(exc)}, status_code=400)
+    return JSONResponse({"stored": True, **record})
 
 
 @app.get("/api/marks/vocabulary")

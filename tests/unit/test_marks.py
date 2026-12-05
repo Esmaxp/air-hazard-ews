@@ -229,3 +229,72 @@ def test_the_role_endpoint_warns_before_a_session_starts():
         "/api/clip/role", params={"path": "data/video/4446375-uhd_3840_2160_25fps.mp4"}
     ).json()
     assert dev_clip["role"] == "dev" and dev_clip["usable_for_tuning"] is True
+
+
+# ------------------------------------------- marking after the clip has ended (the live bug)
+
+
+def test_a_mark_lands_when_no_session_object_exists(tmp_path):
+    """The regression this endpoint exists for: the clips are 6-30 s, so by the time the
+    operator has judged an event the stream has ended. Marking must not need a live session."""
+    from airews.stream.marks import append_mark_for_session
+
+    sdir = tmp_path / "20261205-131415"
+    sdir.mkdir(parents=True)
+    (sdir / "events.jsonl").write_text(
+        json.dumps(
+            {
+                "record": "session",
+                "session_id": "20261205-131415",
+                "video": "data/video/4446375-uhd_3840_2160_25fps.mp4",
+                "model": "E-detector-v3",
+                "score_threshold": 0.7,
+                "warning_config": {"vote_frames": 15},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    rec = append_mark_for_session("20261205-131415", Mark("false_alarm", event_id=2), tmp_path)
+    assert rec["verdict"] == "false_alarm"
+    assert rec["clip_role"] == "dev" and rec["usable_for_tuning"] is True
+    header = next(read_marks(sdir / "marks.jsonl"))
+    assert header["record"] == "marks_header"
+    assert header["model"] == "E-detector-v3" and header["score_threshold"] == 0.7
+
+
+def test_a_mark_cannot_name_a_folder_outside_the_snapshot_root(tmp_path):
+    from airews.stream.marks import append_mark_for_session
+
+    for bad in ("../../etc", "20261205-131415/..", "nope", ""):
+        with pytest.raises(MarkError, match="not a session id"):
+            append_mark_for_session(bad, Mark("correct", event_id=1), tmp_path)
+    with pytest.raises(MarkError, match="no such session"):
+        append_mark_for_session("20261205-999999", Mark("correct", event_id=1), tmp_path)
+
+
+def test_the_http_endpoint_stores_a_mark_for_a_finished_session(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_mod, "SNAPSHOT_ROOT", tmp_path)
+    sdir = tmp_path / "20261205-121212"
+    sdir.mkdir(parents=True)
+    (sdir / "events.jsonl").write_text(
+        json.dumps({"record": "session", "video": "data/video/178999-861022061.mp4"}) + "\n",
+        encoding="utf-8",
+    )
+    c = TestClient(app_mod.app)
+    ok = c.post(
+        "/api/marks",
+        json={
+            "session_id": "20261205-121212",
+            "verdict": "false_alarm",
+            "event_id": 1,
+            "true_class": "cloud",
+        },
+    )
+    assert ok.status_code == 200 and ok.json()["stored"] is True
+    # ...and it is honest about what the mark may do: this clip is test data.
+    assert ok.json()["clip_role"] == "test" and ok.json()["usable_for_tuning"] is False
+
+    bad = c.post("/api/marks", json={"session_id": "20261205-121212", "verdict": "maybe"})
+    assert bad.status_code == 400 and bad.json()["stored"] is False
+    assert "unknown verdict" in bad.json()["message"]
