@@ -219,7 +219,10 @@ def _build_classifier(model: dict[str, Any]) -> Any:
         from airews.classify.radar_kinematic import BaselineConfig, KinematicBaseline
 
         predictor: Any = KinematicBaseline(BaselineConfig(**model["baseline_config"]))
-    else:  # pragma: no cover - written when a learned arm first wins its decision rule
+    else:
+        # Covered since E-radar-class-v2 (2026-12-05), when a learned arm first won its
+        # decision rule under a corrected bootstrap statistic:
+        # tests/unit/test_radar_class_wiring.py::test_a_frozen_learned_arm_loads_and_names_targets
         from airews.classify.radar_online import FrozenLinearModel
 
         predictor = FrozenLinearModel.from_dict(model["linear_model"])

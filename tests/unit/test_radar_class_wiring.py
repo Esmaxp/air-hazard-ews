@@ -243,3 +243,75 @@ def test_a_model_frozen_before_the_physics_field_existed_still_loads(tmp_path):
     )
     assert src.class_model is not None
     assert src.class_model.get("generator_physics_hash") is None
+
+
+def _logreg_model_file(path: Path, *, set_hash: str) -> Path:
+    """A frozen *learned* class model, as E-radar-class-v2's freezer writes one.
+
+    The coefficients here are trivial (one class gets a positive intercept) because what this
+    test checks is the **loading path**: until E-radar-class-v2 the `arm: "logreg"` branch of
+    `_build_classifier` had never run outside its own unit test, so nothing proved the demo
+    could serve a learned model at all. `FrozenLinearModel`'s numerical fidelity is pinned
+    separately in `test_radar_online.py` against the real scikit-learn pipeline.
+    """
+    import json as _json
+
+    from airews.classify.radar_kinematic import FEATURE_NAMES, RADAR_CLASSES
+
+    n_cols = len(FEATURE_NAMES) + 1
+    classes = list(RADAR_CLASSES)
+    path.write_text(
+        _json.dumps(
+            {
+                "experiment_id": "E-test-logreg",
+                "arm": "logreg",
+                "min_observations": 2,
+                "scenario_set_hash": set_hash,
+                "measured": {"val_macro_f1": 0.9},
+                "classes": classes,
+                "linear_model": {
+                    "classes": classes,
+                    "feature_names": list(FEATURE_NAMES),
+                    "medians": [0.0] * n_cols,
+                    "mean": [0.0] * n_cols,
+                    "scale": [1.0] * n_cols,
+                    "coef": [[0.0] * n_cols for _ in classes],
+                    # drone wins every input: the point is that a learned arm LOADS and names.
+                    "intercept": [5.0 if c == "drone" else 0.0 for c in classes],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_a_frozen_learned_arm_loads_and_names_targets(tmp_path):
+    path = _logreg_model_file(tmp_path / "m.json", set_hash=_demo_set_hash())
+    src = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=path,
+    )
+    assert src.class_model["arm"] == "logreg"
+    assert "logreg" in src.class_note
+    named = [
+        t
+        for tick in range(TICKS)
+        for t in src.snapshot(tick * src.scan_period_s).targets
+        if t.class_source != "none"
+    ]
+    assert named, "a learned arm must reach the target list, not just load"
+    assert {t.cls for t in named} == {"drone"}  # the fabricated model says drone for everything
+    assert all(t.class_confidence is not None and t.class_confidence > 0.9 for t in named)
+
+
+def test_a_learned_arm_without_its_numbers_is_refused(tmp_path):
+    """The v1 freezer refused to invent a pipeline; the loader must refuse a file missing one."""
+    import json as _json
+
+    path = _logreg_model_file(tmp_path / "m.json", set_hash=_demo_set_hash())
+    data = _json.loads(path.read_text(encoding="utf-8"))
+    del data["linear_model"]
+    path.write_text(_json.dumps(data), encoding="utf-8")
+    with pytest.raises(KeyError):
+        LiveRadarSource(operating_point_path=_op_path(tmp_path), class_model_path=path)
