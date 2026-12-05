@@ -134,6 +134,13 @@
         <option value="scenario">Yedek: betikli senaryo (alarmsız)</option>
       </select>
     </label>
+    <label>Görüş
+      <select id="rzoom" aria-label="Gösterim menzili">
+        <option value="200" selected>200 m</option>
+        <option value="500">500 m</option>
+        <option value="1000">1000 m</option>
+      </select>
+    </label>
     <select id="rsessions" aria-label="Kayıtlı oturumlar" disabled></select>
     <label><input type="checkbox" id="rrecord" checked /> Oturumu kaydet</label>
     <button id="rbtn-start" type="button">Başlat</button>
@@ -144,7 +151,7 @@
   <p class="fx-note">Kaynak: <b id="rsource">–</b> · <span id="rstat">bağlanıyor…</span></p>
   <div class="rx-main">
     <div><canvas id="rcv" width="760" height="700"></canvas>
-      <p class="fx-note">Radar merkezde, tam 360°. Izgara: menzil halkaları 200 m, kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef.</p>
+      <p class="fx-note">Radar merkezde, tam 360°. Kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef. <b>"Görüş" yalnızca çizimi yakınlaştırır</b> — zincir her zaman 1000 m'ye kadar tarar ve izler, dondurulmuş alarm o geometriye bağlıdır. Görüş dışındaki hedef sistemden düşmez: tabloda kalır ve tuvalin sağ altında sayılır.</p>
       <p class="fx-note" id="rsweep-note">–</p></div>
     <aside>
       <div id="ralarm" class="fx-level" data-l="">Alarm yok</div>
@@ -172,6 +179,6 @@
 </div>
 </div>
 <script src="fixed.js?v=4"></script>
-<script src="radar.js?v=3"></script>
+<script src="radar.js?v=4"></script>
 </body>
 </html>

@@ -46,6 +46,7 @@ from pathlib import Path
 import numpy as np
 
 from airews.eval.metrics import bootstrap_ci, cfar_empirical_pfa
+from airews.eval.scan_rate import rescale_scans, tracker_config
 from airews.forecast.cv import CVProcessNoiseConfig, forecast_cv
 from airews.frames.config import RadarRenderConfig
 from airews.frames.render import make_noise_only_frame, render_radar_frame
@@ -55,7 +56,7 @@ from airews.imgproc.config import ImageProcChainConfig
 from airews.risk.config import RiskConfig, TierConfig
 from airews.risk.engine import RiskEngine
 from airews.scenario.generate import ScenarioSetConfig, generate_scenario
-from airews.track.tracker import MultiTargetTracker, TrackerConfig
+from airews.track.tracker import MultiTargetTracker
 from contracts.truth import Scenario
 from experiments.runner import config_hash, git_commit
 
@@ -203,7 +204,7 @@ class ScenarioRun:
 
 def run_scenario(scenario: Scenario, cfg: E1Config, rng: np.random.Generator) -> ScenarioRun:
     radar, chain_cfg = cfg.radar(), ImageProcChainConfig()
-    tracker = MultiTargetTracker(rng=rng, config=TrackerConfig())
+    tracker = MultiTargetTracker(rng=rng, config=tracker_config(cfg.scan_hz))
     noise_cv = CVProcessNoiseConfig(sigma_a_mps2=cfg.sigma_a_mps2)
     dt = 1.0 / cfg.scan_hz
     n_scans = int(round(scenario.spec.duration_s * cfg.scan_hz))
@@ -254,14 +255,25 @@ def _risk_config(p_raise: float, cfg: E1Config) -> RiskConfig:
     same answer and the operating curve is a flat line (measured 2026-12-05 before this change).
     """
     p_clear = 0.6 * p_raise
+    # k_raise, m_clean and min_hold_scans are counted in SCANS. They were measured at 2 Hz, so
+    # at any other rate they are rescaled to the same wall-clock window (airews.eval.scan_rate):
+    # identity at 2 Hz, so this run reproduces E1-radar-centre bit for bit.
     tiers = tuple(
-        TierConfig(level, horizon_s=h, p_raise=p_raise, p_clear=p_clear, k_raise=k)
+        TierConfig(
+            level,
+            horizon_s=h,
+            p_raise=p_raise,
+            p_clear=p_clear,
+            k_raise=rescale_scans(k, cfg.scan_hz),
+        )
         for level, h, k in zip(
             ("advisory", "caution", "warning"), (60.0, 30.0, 10.0), (2, 2, 1), strict=True
         )
     )
     return RiskConfig(
         tiers=tiers,
+        m_clean=rescale_scans(3, cfg.scan_hz),
+        min_hold_scans=rescale_scans(3, cfg.scan_hz),
         method="monte_carlo",
         n_samples=cfg.mc_samples,
         time_step_s=cfg.mc_time_step_s,
@@ -380,6 +392,15 @@ def main() -> None:
         help="protected-volume centre in ENU metres; '0 0' puts it on the radar itself",
     )
     ap.add_argument(
+        "--scan-hz",
+        type=float,
+        default=None,
+        help="radar scan rate. Every scan-counted parameter (tier k_raise, m_clean, "
+        "min_hold_scans, the tracker's hit/miss counts) is rescaled to the same wall-clock "
+        "window as the 2 Hz baseline, so the rate is a sampling choice and not a silent "
+        "retuning of the risk engine. See airews.eval.scan_rate.",
+    )
+    ap.add_argument(
         "--sc7-only",
         action="store_true",
         help="run only the SC7 arm (cheap); use for a larger-sample follow-up",
@@ -399,6 +420,8 @@ def main() -> None:
         cfg_kwargs["exp_id"] = a.exp_id
     if a.noise_frames is not None:
         cfg_kwargs["n_noise_frames"] = a.noise_frames
+    if a.scan_hz is not None:
+        cfg_kwargs["scan_hz"] = a.scan_hz
     cfg = E1Config(**cfg_kwargs)
 
     t0 = time.time()

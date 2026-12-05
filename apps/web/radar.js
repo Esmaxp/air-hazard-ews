@@ -8,27 +8,44 @@ const LEVEL_TR = { advisory: "DANIŞMA", caution: "DİKKAT", warning: "ALARM" };
 const TRAIL_S = 6, ARROW_S = 5;
 let rgrid = null, rzone = null, rws = null, rtargets = [], rtrails = {}, rdev = null, rlast_t = -1;
 let ralarms = [], rmode = "live", rscan_s = 0.5, rscene = null, rsession = null, rraf = null, ranim = 0;
+let rview_m = 200;  // DISPLAY range only; the chain always measures to grid.range_max_m
+
+// The grid handed to planGeometry: the server's, plus the display zoom. Clamped to what the
+// chain actually renders, so the view can never promise coverage the radar does not have.
+function viewGrid() {
+  var base = rgrid || { range_max_m: 1000, azimuth_min_deg: -180, azimuth_max_deg: 180 };
+  return {
+    range_max_m: base.range_max_m,
+    azimuth_min_deg: base.azimuth_min_deg,
+    azimuth_max_deg: base.azimuth_max_deg,
+    view_range_m: Math.min(rview_m, base.range_max_m),
+  };
+}
 
 // Pure geometry: full circle (azimuth span >= 350°) puts the radar in the centre of the
 // canvas; a narrower fan keeps the old bottom-centre wedge. +north up, +east right.
 // Closing brace at column 0 on purpose: tests/unit/test_web_radar_geometry.py extracts this
 // function and runs it in node, so every inner brace stays indented.
 function planGeometry(grid, W, H, dpr) {
-  var rMax = grid.range_max_m;
+  // `view_range_m` zooms the DRAWING only: the chain keeps rendering and tracking out to
+  // grid.range_max_m (1000 m, E1's geometry, which the frozen alarm is tied to). The 60 m
+  // protected volume is 6% of a 1000 m radius and unreadable, hence the default 200 m view.
+  // It arrives through `grid` and not a global because the test runs this function standalone.
+  var rMax = grid.view_range_m || grid.range_max_m;
   var aMin = grid.azimuth_min_deg * Math.PI / 180, aMax = grid.azimuth_max_deg * Math.PI / 180;
   var pad = 30 * (dpr || 1);
   var span = grid.azimuth_max_deg - grid.azimuth_min_deg;
   if (span >= 350) {
     var s = (Math.min(W, H) / 2 - pad) / rMax;
     return { W: W, H: H, full: true, cx: W / 2, cy: H / 2, base: H / 2, scale: s,
-             rMax: rMax, aMin: aMin, aMax: aMax,
+             rMax: rMax, range_chain_m: grid.range_max_m, aMin: aMin, aMax: aMax,
              px: function(e) { return W / 2 + e * s; },
              py: function(n) { return H / 2 - n * s; } };
   }
   var side = Math.max(Math.abs(Math.sin(aMin)), Math.abs(Math.sin(aMax)));
   var scale = Math.min((H - 2 * pad) / rMax, (W - 2 * pad) / (2 * rMax * side));
   return { W: W, H: H, full: false, cx: W / 2, cy: H - pad, base: H - pad, scale: scale,
-           rMax: rMax, aMin: aMin, aMax: aMax,
+           rMax: rMax, range_chain_m: grid.range_max_m, aMin: aMin, aMax: aMax,
            px: function(e) { return W / 2 + e * scale; },
            py: function(n) { return H - pad - n * scale; } };
 }
@@ -45,10 +62,17 @@ function hexA(hex, a) {
 
 function colorOf(no) { return TRACK_COLORS[Math.abs(no) % TRACK_COLORS.length]; }
 
+// Ring spacing follows the zoom: a single 200 m ring on a 200 m view says nothing.
+function ringStep(rMax) {
+  if (rMax <= 250) return 50;
+  if (rMax <= 600) return 100;
+  return 200;
+}
+
 function drawGrid360(c, g) {
-  // range rings every 200 m
   c.font = "12px ui-monospace, monospace";
-  for (var r = 200; r <= g.rMax + 1e-6; r += 200) {
+  var step = ringStep(g.rMax);
+  for (var r = step; r <= g.rMax + 1e-6; r += step) {
     c.beginPath(); c.arc(g.cx, g.cy, r * g.scale, 0, 2 * Math.PI);
     c.strokeStyle = "rgba(160,180,200,0.26)"; c.setLineDash([4, 4]); c.lineWidth = 1; c.stroke(); c.setLineDash([]);
     c.fillStyle = "#8fa3b8"; c.textAlign = "left"; c.fillText(r + " m", g.cx + 4, g.cy - r * g.scale - 3);
@@ -91,7 +115,7 @@ function drawSweep(c, g) {
 
 function drawPlan() {
   var cv = document.getElementById("rcv"), c = cv.getContext("2d");
-  var g = planGeometry(rgrid || { range_max_m: 1000, azimuth_min_deg: -180, azimuth_max_deg: 180 }, cv.width, cv.height, 1);
+  var g = planGeometry(viewGrid(), cv.width, cv.height, 1);
   c.fillStyle = "#0f1419"; c.fillRect(0, 0, g.W, g.H);
   if (g.full) {
     c.beginPath(); c.arc(g.cx, g.cy, g.rMax * g.scale, 0, 2 * Math.PI);
@@ -107,7 +131,8 @@ function drawPlan() {
     c.closePath(); c.fillStyle = "rgba(106,169,255,0.07)"; c.fill();
     c.strokeStyle = "rgba(106,169,255,0.5)"; c.lineWidth = 1; c.stroke();
     c.font = "12px ui-monospace, monospace"; c.textAlign = "left";
-    for (var r = 200; r <= g.rMax + 1e-6; r += 200) {
+    var fanStep = ringStep(g.rMax);
+    for (var r = fanStep; r <= g.rMax + 1e-6; r += fanStep) {
       c.beginPath();
       for (var j = 0; j <= 60; j++) {
         var a2 = g.aMin + (g.aMax - g.aMin) * j / 60;
@@ -131,7 +156,16 @@ function drawPlan() {
 
   var alarmNos = {};
   ralarms.forEach(function(a) { alarmNos[a.target_no] = a.level; });
+  var hidden = 0, hiddenAlarm = 0;
   rtargets.forEach(function(t) {
+    // Outside the zoom the target is NOT dropped from the system - it stays in the table and
+    // is counted below. Drawing it would put a blip outside the ring that claims to bound
+    // the view.
+    if (t.range_m > g.rMax) {
+      hidden += 1;
+      if (alarmNos[t.no]) hiddenAlarm += 1;
+      return;
+    }
     var col = colorOf(t.no), p = enu(t), tr = rtrails[t.no] || [];
     for (var i = 1; i < tr.length; i++) {
       c.strokeStyle = hexA(col, 0.45 * (1 - (rlast_t - tr[i].t) / TRAIL_S)); c.lineWidth = 2;
@@ -154,6 +188,14 @@ function drawPlan() {
   // radar marker, on top of everything in the middle
   c.fillStyle = "#e6edf5"; c.beginPath(); c.arc(g.cx, g.cy, 5, 0, 2 * Math.PI); c.fill();
   drawSweep(c, g);
+  c.textAlign = "right"; c.font = "12px sans-serif";
+  c.fillStyle = "#8fa3b8";
+  c.fillText("görüş " + g.rMax.toFixed(0) + " m · zincir " + g.range_chain_m.toFixed(0) + " m", g.W - 10, g.H - 10);
+  if (hidden > 0) {
+    c.fillStyle = hiddenAlarm > 0 ? "#ff8a8a" : "#c8a53c";
+    c.fillText("görüş dışı: " + hidden + " hedef" + (hiddenAlarm > 0 ? " (" + hiddenAlarm + " alarmlı!)" : ""),
+               g.W - 10, g.H - 26);
+  }
   c.fillStyle = "rgba(255,90,90,0.9)"; c.font = "bold 14px sans-serif"; c.textAlign = "left";
   c.fillText("SİMÜLASYON", 10, 20);
   if (rmode === "replay") {
@@ -324,6 +366,11 @@ document.getElementById("nav-radar").onclick = function() { showTab("radar"); };
 document.getElementById("rbtn-start").onclick = function() { startRadar(); };
 document.getElementById("rbtn-stop").onclick = function() { stopRadar(); };
 document.getElementById("rbtn-restart").onclick = function() { stopRadar(); startRadar(); };
+// Display only: no message is sent, no session restarts, nothing measured changes.
+document.getElementById("rzoom").onchange = function() {
+  rview_m = parseFloat(this.value) || 200;
+  if (!rraf) drawPlan();  // repaint even when the animation loop is not running
+};
 document.getElementById("rmode").onchange = function() {
   var replay = this.value === "replay";
   document.getElementById("rsessions").disabled = !replay;

@@ -73,6 +73,48 @@ def test_a_threshold_frozen_on_another_geometry_is_refused(tmp_path):
         LiveRadarSource(cfg, _write(tmp_path, bad))
 
 
+# ------------------------------------- the scan rate, which the geometry hash cannot cover
+
+
+def test_a_threshold_frozen_at_another_scan_rate_is_refused(tmp_path):
+    """The hole this closes: `scenario_set_hash` covers the geometry but NOT the scan rate,
+    because `ScenarioSetConfig` has no `scan_hz`. Every hysteresis window in the pipeline is
+    counted in SCANS (k_raise, m_clean, min_hold_scans, n_hits_to_confirm), so at another rate
+    the same counts mean a different alarm - and until 2026-12-05 that passed silently."""
+    cfg = LiveRadarConfig(scan_hz=5.0)
+    frozen_at_2hz = _op(cfg, scan_hz=2.0)  # geometry matches, rate does not
+    with pytest.raises(OperatingPointError, match="different scan rate") as exc:
+        LiveRadarSource(cfg, _write(tmp_path, frozen_at_2hz))
+    assert "file says 2.0 Hz" in str(exc.value) and "5.0 Hz" in str(exc.value)
+    assert "counted in SCANS" in str(exc.value)
+
+
+def test_a_file_without_a_scan_rate_is_assumed_to_be_the_2hz_run(tmp_path):
+    """Files frozen before 2026-12-05 record no `scan_hz`. That is not "unknown, carry on":
+    it is E1-radar-centre, whose final.json records config.scan_hz = 2.0."""
+    at_2hz = LiveRadarConfig(scan_hz=2.0)
+    src = LiveRadarSource(at_2hz, _write(tmp_path, _op(at_2hz)))  # no scan_hz key
+    assert src.operating_point_scan_hz == 2.0
+
+    at_5hz = LiveRadarConfig(scan_hz=5.0)
+    with pytest.raises(OperatingPointError, match="records no scan_hz, so assumed 2.0 Hz"):
+        LiveRadarSource(at_5hz, _write(tmp_path, _op(at_5hz)))
+
+
+def test_a_matching_scan_rate_is_accepted_and_recorded(tmp_path):
+    cfg = LiveRadarConfig(scan_hz=5.0)
+    src = LiveRadarSource(cfg, _write(tmp_path, _op(cfg, scan_hz=5.0)))
+    assert src.operating_point_scan_hz == 5.0
+    assert src.scan_period_s == pytest.approx(0.2)
+
+
+def test_the_committed_operating_point_matches_the_default_scan_rate():
+    """Whatever rate the demo runs at, the shipped file must have been frozen at it."""
+    op = load_operating_point(OPERATING_POINT_PATH)
+    cfg = LiveRadarConfig()
+    assert float(op.get("scan_hz", 2.0)) == cfg.scan_hz
+
+
 def test_the_committed_operating_point_matches_the_default_geometry():
     """The file the demo actually ships with must belong to the set the demo runs."""
     op = load_operating_point(OPERATING_POINT_PATH)

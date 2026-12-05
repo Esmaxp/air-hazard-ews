@@ -35,7 +35,7 @@ def _project(points_ra: list[tuple[float, float]], grid: dict | None = None) -> 
         + f"var g = planGeometry({json.dumps(grid or GRID)}, {W}, {H}, 1);\n"
         + f"var pts = {json.dumps(enu)}.map(function(p) {{ return [g.px(p[0]), g.py(p[1])]; }});\n"
         + "console.log(JSON.stringify({cx: g.cx, cy: g.cy, base: g.base, scale: g.scale,"
-        + " full: !!g.full, pts: pts}));\n"
+        + " full: !!g.full, rMax: g.rMax, chain: g.range_chain_m, pts: pts}));\n"
     )
     out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
@@ -91,3 +91,54 @@ def test_the_whole_circle_fits_on_the_canvas():
         assert 0 <= x <= W and 0 <= y <= H, "the 1000 m ring must stay on screen all round"
     # and it must actually fill the canvas, not shrink into a dot
     assert 1000.0 * g["scale"] > min(W, H) / 2 - 40
+
+
+# --------------------------------------------------------- the display zoom (2026-12-05)
+# `view_range_m` zooms the DRAWING only. The 60 m protected volume is 6% of a 1000 m radius
+# and unreadable, which is what the owner reported; the chain still measures to range_max_m,
+# and the frozen operating point is tied to that geometry, so it must not move.
+
+ZOOM_200 = {**GRID_360, "view_range_m": 200.0}
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_the_zoom_scales_the_drawing_and_leaves_the_chain_range_alone():
+    g = _project([(60.0, 0.0)], grid=ZOOM_200)
+    assert g["rMax"] == 200.0, "the drawing is bounded by the zoom"
+    assert g["chain"] == 1000.0, "...and still reports what the chain measures, for the caption"
+    # the 60 m zone now spans 30% of the radius instead of 6%
+    radius_px = 200.0 * g["scale"]
+    assert 60.0 * g["scale"] / radius_px == pytest.approx(0.30)
+    unzoomed = _project([(60.0, 0.0)], grid=GRID_360)
+    assert g["scale"] == pytest.approx(5.0 * unzoomed["scale"]), "200 m view = 5x the 1000 m one"
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_the_zoomed_view_still_fits_the_canvas_and_keeps_the_radar_centred():
+    g = _project([(200.0, a * 1.0) for a in range(0, 360, 15)], grid=ZOOM_200)
+    assert g["full"] is True and g["cx"] == W / 2 and g["cy"] == H / 2
+    for x, y in g["pts"]:
+        assert 0 <= x <= W and 0 <= y <= H
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_a_target_beyond_the_zoom_is_reported_out_of_view_not_drawn_off_ring():
+    """drawPlan skips a blip whose range exceeds g.rMax and counts it instead, so no blip ever
+    sits outside the ring that claims to bound the view. This pins the comparison it uses."""
+    g = _project([(900.0, 0.0)], grid=ZOOM_200)
+    assert 900.0 > g["rMax"], "the 900 m target is outside the 200 m view"
+    (x, y) = g["pts"][0]
+    assert y < 0, "and if it were drawn it would land off-canvas, which is why it is not"
+    src = RADAR_JS.read_text(encoding="utf-8")
+    assert "if (t.range_m > g.rMax) {" in src
+    assert "görüş dışı" in src
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_an_absent_or_oversized_zoom_falls_back_to_the_chain_range():
+    """A missing `view_range_m` must behave exactly as before the zoom existed, and a zoom
+    wider than the chain is clamped by `viewGrid` in the page (checked here as source)."""
+    assert _project([(60.0, 0.0)], grid=GRID_360)["rMax"] == 1000.0
+    assert "view_range_m: Math.min(rview_m, base.range_max_m)" in RADAR_JS.read_text(
+        encoding="utf-8"
+    )

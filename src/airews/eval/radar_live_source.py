@@ -52,6 +52,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from airews.eval.scan_rate import tracker_config
 from airews.forecast.cv import CVProcessNoiseConfig, forecast_cv
 from airews.frames.config import RadarRenderConfig
 from airews.frames.render import render_radar_frame
@@ -66,7 +67,7 @@ from airews.stream.radar_source import (
     RadarTarget,
     RadarZone,
 )
-from airews.track.tracker import MultiTargetTracker, TrackerConfig
+from airews.track.tracker import MultiTargetTracker
 from contracts.truth import Scenario
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -93,8 +94,22 @@ _REQUIRED_OP_KEYS = frozenset(
 )
 
 
+# The scan rate a frozen point was measured at. A file written before 2026-12-05 does not
+# record it, and treating that as "unknown, carry on" is exactly the hole this constant closes:
+# `scenario_set_hash` covers the geometry but NOT the scan rate, because
+# `ScenarioSetConfig.config_hash()` hashes only scenario-set fields (scenario/generate.py).
+# So a scan-rate change used to pass the guard silently - and it must not, because the
+# hysteresis is counted in SCANS, not seconds (`k_raise`, `RiskConfig.m_clean`,
+# `min_hold_scans`, and the tracker's `n_hits_to_confirm`). At 5 Hz the same counts mean 2.5x
+# less wall-clock persistence, so the measured false-alert rate cannot transfer.
+#
+# 2.0 is not a guess: `experiments/E1-radar-centre/final.json` records `config.scan_hz = 2.0`,
+# and that run produced the only operating point frozen without this key. [A]
+_LEGACY_SCAN_HZ = 2.0
+
+
 class OperatingPointError(RuntimeError):
-    """The frozen operating point is missing, incomplete, or for another geometry."""
+    """The frozen operating point is missing, incomplete, or for another geometry/scan rate."""
 
 
 def load_operating_point(path: Path = OPERATING_POINT_PATH) -> dict[str, Any]:
@@ -166,8 +181,14 @@ def _risk_config(op: dict[str, Any], cfg: LiveRadarConfig) -> RiskConfig:
         )
         for level in _TIER_LEVELS
     )
+    # m_clean / min_hold_scans are also counted in scans. E1-radar-centre ran them at
+    # RiskConfig's defaults (3, 3) and did not record them, so a file without the keys means
+    # that run: 3 scans at its 2 Hz. Once re-frozen they come from the file like everything
+    # else. [A]
     return RiskConfig(
         tiers=tiers,
+        m_clean=int(op.get("m_clean", 3)),
+        min_hold_scans=int(op.get("min_hold_scans", 3)),
         method="monte_carlo",
         n_samples=cfg.mc_samples,
         time_step_s=cfg.mc_time_step_s,
@@ -201,6 +222,18 @@ class LiveRadarSource:
                 f"{want[:16]} ({self.cfg.scenarios.set_id}). A threshold does not "
                 "transfer across geometries - re-run E1 for this set."
             )
+        recorded = "scan_hz" in self.operating_point
+        frozen_hz = float(self.operating_point["scan_hz"]) if recorded else _LEGACY_SCAN_HZ
+        if frozen_hz != self.cfg.scan_hz:
+            how = "file says" if recorded else "file records no scan_hz, so assumed"
+            raise OperatingPointError(
+                f"the frozen operating point was measured at a different scan rate: {how} "
+                f"{frozen_hz} Hz, this source runs at {self.cfg.scan_hz} Hz. The hysteresis is "
+                "counted in SCANS, not seconds (k_raise, RiskConfig.m_clean, min_hold_scans, "
+                "and the tracker's n_hits_to_confirm), so the measured false-alert rate does "
+                "not transfer - re-run E1 at this rate and re-freeze."
+            )
+        self.operating_point_scan_hz = frozen_hz
         self.scan_period_s = self.cfg.scan_period_s
         self.grid = RadarGrid(
             range_max_m=self.cfg.range_max_m,
@@ -217,7 +250,8 @@ class LiveRadarSource:
         self._radar = self.cfg.radar()
         self._chain = ImageProcChainConfig()
         self._tracker = MultiTargetTracker(
-            rng=np.random.default_rng([self.cfg.seed, 0xA1]), config=TrackerConfig()
+            rng=np.random.default_rng([self.cfg.seed, 0xA1]),
+            config=tracker_config(self.cfg.scan_hz),
         )
         self._engine = RiskEngine(
             config=_risk_config(self.operating_point, self.cfg),
