@@ -102,3 +102,34 @@ same threshold, §2's "no measurable change" is wrong and must be rewritten.
 - **The alarm is still class-agnostic.** A bird, a helicopter and a drone raise it alike; the
   class is a display (`tests/unit/test_radar_class_wiring.py::test_naming_targets_changes_no_alarm`).
 - Families **S5–S8** still do not exist, so this benign traffic is straight-line passes.
+
+---
+
+## 7. The fine-grid follow-up: the prediction held on all four numbers
+
+`E1-radar-heli-fine` ran the same measurement on the grid the incumbent had used
+(0.021–0.029), because §5's frozen point was worse only for want of passing
+`--p-raise-grid`. The prediction fixed in the pre-registration's amendment was **p_raise 0.025,
+0.00 false alerts/h, recall ≈ 0.714, median lead ≈ 10.7 s**:
+
+| `p_raise` | H1 recall | recall @ 20 s | median lead | false alerts/h |
+|---:|---:|---:|---:|---:|
+| 0.021 | 0.841 | 0.048 | 12.5 | 1.75 |
+| 0.023 | 0.841 | 0.048 | 12.5 | 1.75 |
+| **0.025** | **0.714** | 0.016 | **10.7** | **0.00** |
+| 0.027 | 0.714 | 0.016 | 10.7 | 0.00 |
+| 0.029 | 0.619 | 0.016 | 8.6 | 0.00 |
+
+**Right on all four.** The rule picked 0.025 and `configs/radar/demo_operating_point.json` now
+holds it, so the demo is back to **median lead 10.7 s at 0.00 false alerts/h with recall 0.714**
+— the incumbent's numbers, on a generator that now has a fourth class.
+
+**And this settles §2 rather than merely agreeing with it.** The amendment set a falsification
+threshold: if the four-class numbers differed from the three-class ones by more than **0.03
+recall or 1.0 s of lead** at the same threshold, "no measurable change" would be wrong and would
+have to be rewritten. Measured difference at every one of the five thresholds: **0.000 recall,
+0.0 s of lead, 0.00 false alerts/h**. The curve is the same curve.
+
+So the only cost of adding a helicopter class to this chain is the one the classifier paid
+(`../E-radar-class-heli/`, then repaired in `../E-radar-class-v2/`). The alarm paid nothing, and
+the 2.1 s of lead that §5 reported lost was mine, not the generator's.

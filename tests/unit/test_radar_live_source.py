@@ -34,8 +34,10 @@ TIERS = {"advisory": 60.0, "caution": 30.0, "warning": 10.0}
 # The run the committed operating point must come from. Updated deliberately, as a checkpoint:
 # re-freezing from a different run is exactly the kind of change that should not pass unnoticed.
 # 2026-12-05: E1-radar-5hz-fine -> E1-radar-heli (ADR-011 added a fourth entity class, so the
-# three-class measurement no longer describes the generator).
-EXPECTED_OP_EXPERIMENT = "E1-radar-heli"
+# three-class measurement no longer describes the generator) -> E1-radar-heli-fine (the same
+# measurement on the fine threshold grid the incumbent had used, which recovered the 2.1 s of
+# median lead the coarse grid had cost).
+EXPECTED_OP_EXPERIMENT = "E1-radar-heli-fine"
 # The data rate the demo runs at. Changing it is never a one-line edit: the hysteresis is
 # counted in SCANS, so a new rate needs its own E1 run and a re-freeze, which the source's
 # guard enforces. Pinned here so a casual change to the default fails a test rather than

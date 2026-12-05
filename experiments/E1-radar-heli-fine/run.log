@@ -7,3 +7,34 @@ SC7: empirical Pfa 1.047e-04 nominal 1.0e-04 CI 1.005e-04..1.091e-04 pass=False 
   150/200 scenarios
   175/200 scenarios
   200/200 scenarios
+
+Pd by class and range (truth scans in brackets):
+  bird|0-150m                  0.992  [2439]
+  bird|150-300m                0.972  [12500]
+  bird|300-450m                0.990  [4905]
+  bird|450-600m                0.979  [2184]
+  bird|600-1000m               0.790  [1359]
+  drone|0-150m                 0.994  [15024]
+  drone|150-300m               0.994  [25390]
+  drone|300-450m               0.981  [12738]
+  drone|450-600m               0.995  [1051]
+  drone|600-1000m              1.000  [97]
+  helicopter|150-300m          0.995  [852]
+  helicopter|300-450m          0.982  [2000]
+  helicopter|450-600m          0.984  [948]
+  helicopter|600-1000m         0.972  [1887]
+  manned_aircraft|150-300m     0.990  [97]
+  manned_aircraft|300-450m     0.992  [995]
+  manned_aircraft|450-600m     0.978  [846]
+  manned_aircraft|600-1000m    0.982  [1158]
+false plots/frame in scenarios: 0.000
+
+p_raise  H1 recall  lead>=20s  median lead  false alerts/h
+  0.021   0.841      0.048         12.5        1.75
+  0.023   0.841      0.048         12.5        1.75
+  0.025   0.714      0.016         10.7        0.00
+  0.027   0.714      0.016         10.7        0.00
+  0.029   0.619      0.016          8.6        0.00
+
+wrote experiments\E1-radar-heli-fine\final.json in 2025.0 s
+EXIT=0

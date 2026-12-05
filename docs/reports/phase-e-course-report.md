@@ -126,25 +126,26 @@ separate file. 300 frames cannot resolve a 5 % bias, and "nominal inside the 95 
 Measured over 200 deterministic scenarios, 2.283 hours of benign traffic, 63 scenarios containing
 an H1 event. Operating point frozen by a rule written **before** each run.
 
-| | 2 Hz (superseded) | 5 Hz, 3 classes, fine grid | **5 Hz, 4 classes, shipped** |
+| | 2 Hz (superseded) | 5 Hz, 3 classes | **5 Hz, 4 classes, shipped** |
 |---|---:|---:|---:|
-| `p_raise` | 0.030 | 0.025 | **0.030** |
+| `p_raise` | 0.030 | 0.025 | **0.025** |
 | False alerts / h | 0.88 | 0.00 | **0.00 (0 events in 2.283 h)** |
-| H1 recall | 0.794 [0.683, 0.889] | 0.714 [0.603, 0.825] | **0.619** |
-| Median lead | 11.1 s | 10.7 s | **8.6 s** |
+| H1 recall | 0.794 [0.683, 0.889] | 0.714 [0.603, 0.825] | **0.714** |
+| Median lead | 11.1 s | 10.7 s | **10.7 s** |
 | Recall at lead ≥ 20 s | 0.000 | 0.016 | **0.016** |
-| evidence | `E1-radar-centre` | `E1-radar-5hz-fine` | `E1-radar-heli` |
+| evidence | `E1-radar-centre` | `E1-radar-5hz-fine` | `E1-radar-heli-fine` |
 
-**The shipped column is worse than the one before it, and the generator is not why.** ADR-011
-added a fourth entity class on 2026-12-05, which invalidated the frozen threshold (a false-alert
-rate measured on helicopter-free traffic cannot describe traffic with helicopters, and the
-scenario-set hash cannot see the difference — `generator_physics_hash` now does). The re-run
-used the **coarse** threshold grid while the incumbent had been frozen from a fine one, so the
-rule picked 0.030 instead of 0.025. At comparable thresholds the four-class and three-class
-curves are **identical to every printed digit** (0.020 vs 0.021: recall 0.841, lead 12.5 s,
-1.75 fa/h in both), so the fourth class changed the alarm by nothing measurable; the lost 2.1 s
-of lead is the grid. `E1-radar-heli-fine` re-measures on the fine grid, with its prediction
-(0.025 / 0.00 / 0.714 / 10.7 s) fixed in advance.
+**The fourth class (ADR-011) changed this table by nothing, and that was tested rather than
+assumed.** Adding the class invalidated the frozen threshold — a false-alert rate measured on
+helicopter-free traffic cannot describe traffic with helicopters, and the scenario-set hash
+cannot see the difference, which `generator_physics_hash` now does — so E1 was re-run twice: once
+on the default coarse grid (which cost 2.1 s of lead for want of a flag, my error, recorded) and
+once on the incumbent's fine grid, with the prediction **0.025 / 0.00 fa/h / 0.714 / 10.7 s**
+fixed in advance. It held on all four numbers, and the pre-registered falsification threshold
+(0.03 recall or 1.0 s at the same threshold) was missed by **0.000 and 0.0 s** at every one of
+the five thresholds. The curve is the same curve: H1 events come from family S4, which is
+drone-only and untouched, and helicopters enter only S1, where every entity must clear the
+protected volume.
 
 **SC2 is half met and the frozen config file says so in two separate booleans.** The rate leg
 passes (0.00/h ≤ 1.0). The lead leg **fails**: recall at lead ≥ 20 s is 0.016 — one event
