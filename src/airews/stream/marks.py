@@ -50,8 +50,13 @@ from airews.eval.video_roles import resolve_role
 
 MARKS_NAME = "marks.jsonl"
 
-Verdict = Literal["correct", "false_alarm", "missed"]
-VERDICTS: tuple[str, ...] = ("correct", "false_alarm", "missed")
+Verdict = Literal["correct", "wrong_class", "false_alarm", "missed"]
+# `wrong_class` is separate from `false_alarm` on purpose, and the separation was forced by
+# the owner's first 15 marks: 6 of 8 marks stored as `false_alarm` carried a `true_class` that
+# is itself a detector class ("it IS a drone, you called it an airplane"). Merging the two
+# would poison any labelled set built from marks - counted as false positives, class errors
+# push the score threshold UP and suppress exactly the drones the project exists to warn about.
+VERDICTS: tuple[str, ...] = ("correct", "wrong_class", "false_alarm", "missed")
 # Detector classes first, then the judgements the detector has no label for.
 TRUE_CLASSES: tuple[str, ...] = (*CLASSES, "cloud", "other", "nothing")
 
@@ -78,6 +83,11 @@ class Mark:
                 raise MarkError("a 'missed' mark needs t_s: there is no event to point at")
         elif self.event_id is None:
             raise MarkError(f"a '{self.verdict}' mark needs event_id")
+        if self.verdict == "wrong_class" and self.true_class is None:
+            raise MarkError(
+                "a 'wrong_class' mark needs true_class: it says the object is real and the "
+                "name is wrong, so the right name is the whole content of the mark"
+            )
         if self.note is not None and len(self.note) > 500:
             raise MarkError("note is longer than 500 characters")
 

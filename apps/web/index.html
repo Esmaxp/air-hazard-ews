@@ -28,6 +28,7 @@
   .fx-ev button { margin-top: 4px; }
   .ev-cal { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
   .ev-cal button[data-v="correct"] { background: #1f4d33; color: #cfe8d8; border: 1px solid #2f7a52; }
+  .ev-cal button[data-v="wrong_class"] { background: #4d3f1f; color: #f0e4cf; border: 1px solid #7a6a2f; }
   .ev-cal button[data-v="false_alarm"] { background: #4d1f1f; color: #f0cfcf; border: 1px solid #7a2f2f; }
   .ev-cal select { max-width: 150px; }
   .ev-mark { color: #9fb3c8; font-size: .8rem; }
@@ -91,9 +92,10 @@
 
       <h2>Kalibrasyon</h2>
       <p class="fx-note" id="clip-role">Klip rolü: –</p>
+      <p class="fx-note"><b>"Sınıf yanlış"</b> = nesne gerçek, adı yanlış (ör. drone'a "uçak" dedi) — gerçek sınıfı seçin. <b>"Hiçbir şey yoktu"</b> = gerçek yanlış alarm (bulut, boş gökyüzü). İkisi ayrı tutulur: sınıf hatası yanlış alarm sayılırsa eşik yukarı itilir ve asıl drone'lar bastırılır.</p>
       <p class="fx-note"><b>İşaretler yalnızca etikettir.</b> Hiçbir eşiği canlı değiştirmezler; yeniden dondurma ayrı bir deneyden geçer (<code>experiments/E-marks/marks_to_labels.py</code>). İşaretler <code>data/snapshots/&lt;oturum&gt;/marks.jsonl</code>'a yazılır ve git'e girmez.</p>
       <div class="fx-note">
-        <b id="ok-count">0</b> doğru · <b id="fa-count">0</b> yanlış alarm · <b id="unmarked-count">0</b> işaretsiz · <b id="ev-count">0</b> olay · <b id="stored-count">0</b> işaret diskte
+        <b id="ok-count">0</b> doğru · <b id="wc-count">0</b> sınıf yanlış · <b id="fa-count">0</b> hiçbir şey yoktu · <b id="unmarked-count">0</b> işaretsiz · <b id="ev-count">0</b> olay · <b id="stored-count">0</b> işaret diskte
       </div>
       <div class="fx-row">
         <button id="btn-missed" type="button">Kaçan hedef vardı</button>

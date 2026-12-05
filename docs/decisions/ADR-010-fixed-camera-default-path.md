@@ -299,3 +299,48 @@ A stored mark now returns `marks_in_file`, counted by re-reading the file, and t
 3 false_alarm, 3 noticed misses), 8 usable with precision 0.600 over 5 clips and 1 quarantined -
 the quarantined one being the owner's uploaded `vecteezy_ai-powered-autonomous-drone...` clip,
 which `video_set.md` records as **test**.
+
+### What the owner's first 15 marks said, and the one code change they earned
+
+Yes, marks accumulate: by 2026-12-05 there were **15 reduced marks over 10 clips** (3 correct,
+8 false_alarm, 4 noticed misses). Joining each mark to the event it judges changed the reading
+completely, and showed a design fault in this panel rather than in the detector.
+
+**Every marked event is level BİLGİ and out of zone. Not one ALARM has been marked.** So no
+false *alarm* has been reported at all - the marks are about the lowest tier, which only says
+"an object was seen".
+
+And in **6 of the 8** marks stored as `false_alarm`, the `true_class` the owner chose is itself
+a detector class: `vecteezy_drone-flying-over-green-fields` called `airplane` at 0.88,
+`vecteezy_ai-powered-autonomous-drone` called `helicopter` at 0.89, `95010-644716378` called
+`bird` at 0.58 when it was a helicopter. The owner was not reporting phantom objects; they were
+reporting **wrong names**. The panel had no way to say that, so "false alarm" was the only
+button available.
+
+That distinction is not cosmetic. A labelled set that counts class errors as false positives
+pushes a future score threshold **up**, suppressing exactly the drones this project exists to
+warn about - the opposite of what the marks are asking for. So:
+
+- `marks.py` gains a fourth verdict, **`wrong_class`** (object real, name wrong), which requires
+  `true_class` - "not this" trains nothing.
+- The panel now offers three judgements: **✓ Doğru**, **✗ Sınıf yanlış** (+ the real class,
+  refused without one), **✗ Hiçbir şey yoktu** (cloud, empty sky), with the reason printed above
+  the buttons.
+- `marks_to_labels.py` re-reads the marks written before this existed (`effective_verdict`: a
+  stored `false_alarm` whose `true_class` is a detector class is read as `wrong_class`;
+  `cloud` / `other` / `nothing` / none stay false alarms) and reports **two** precisions instead
+  of one. The stored line is never rewritten, and `verdicts_as_stored` is kept beside the read
+  verdicts so the rule is auditable.
+
+The same 15 marks, under the corrected reading (usable bucket, roles dev/val, 10 marks over 6
+clips): **detection precision 0.857, class precision 0.500**, 3 wrong-class (all really drones),
+3 noticed misses. The single-number version said "precision 0.429", which reads as a detector
+firing at nothing. It is the opposite: the detector almost always has a real object and gets its
+name wrong half the time. That is the `4446375` close-range-quadcopter data gap already recorded
+in CLAUDE.md, now confirmed by hand on three more clips.
+
+**What these marks still cannot do:** re-choose a threshold or retrain. 10 usable marks over 6
+clips is far too little, they are event-level judgements rather than frame-level boxes, and the
+evidence points at training data (no close-range quadcopter footage) rather than at a threshold.
+The honest next step is more marks on `dev`/`val` clips, then a pre-registered re-run - not a
+quiet edit to a number.

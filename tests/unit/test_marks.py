@@ -50,7 +50,7 @@ def test_unknown_verdicts_and_classes_are_refused():
     with pytest.raises(MarkError, match="unknown true_class"):
         Mark(verdict="correct", event_id=1, true_class="ufo")
     assert "cloud" in TRUE_CLASSES and "nothing" in TRUE_CLASSES
-    assert set(VERDICTS) == {"correct", "false_alarm", "missed"}
+    assert set(VERDICTS) == {"correct", "wrong_class", "false_alarm", "missed"}
 
 
 def test_the_log_is_append_only_and_keeps_both_judgements(tmp_path):
@@ -180,7 +180,9 @@ def test_the_export_quarantines_test_and_unrecorded_marks(tmp_path):
 
     usable = data["buckets"]["usable"]
     assert usable["summary"]["n_marks"] == 2
-    assert usable["summary"]["precision_of_marked_events"] == 0.5
+    # one `correct` and one real false alarm (true_class cloud, so not a class error)
+    assert usable["summary"]["detection_precision"] == 0.5
+    assert usable["summary"]["class_precision"] == 1.0
     assert set(usable["by_clip"]) == {"data/video/4446375-uhd_3840_2160_25fps.mp4"}
 
     quarantined = data["buckets"]["quarantined"]
@@ -324,3 +326,55 @@ def test_the_demo_page_is_never_served_from_the_browser_cache():
         r = c.get(path)
         assert r.status_code == 200, path
         assert "no-store" in r.headers.get("cache-control", ""), path
+
+
+# ------------------- "wrong class" is not "false alarm" (forced by the owner's first 15 marks)
+
+
+def test_a_wrong_class_mark_must_carry_the_right_name():
+    Mark("wrong_class", event_id=1, true_class="drone")
+    with pytest.raises(MarkError, match="needs true_class"):
+        Mark("wrong_class", event_id=1)  # "not this" trains nothing
+
+
+def test_old_marks_are_re_read_not_rewritten(tmp_path):
+    """Before 2026-12-05 the panel offered only correct/false_alarm, so "it IS a drone, you
+    called it an airplane" had to be stored as a false alarm with a true class. Counting those
+    as false positives would push a future threshold UP and suppress real drones."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("m2l", MARKS_TO_LABELS)
+    m2l = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(m2l)
+
+    # a detector class as the truth => the object was real, the name was wrong
+    assert m2l.effective_verdict({"verdict": "false_alarm", "true_class": "drone"}) == "wrong_class"
+    # ...and these stay real false positives
+    for tc in ("cloud", "other", "nothing", None):
+        assert m2l.effective_verdict({"verdict": "false_alarm", "true_class": tc}) == "false_alarm"
+    for v in ("correct", "missed", "wrong_class"):
+        assert m2l.effective_verdict({"verdict": v, "true_class": "drone"}) == v
+
+    rows = [
+        {"verdict": "correct", "true_class": None, "video": "a", "effective_verdict": "correct"},
+        {
+            "verdict": "false_alarm",
+            "true_class": "drone",
+            "video": "a",
+            "effective_verdict": "wrong_class",
+        },
+        {
+            "verdict": "false_alarm",
+            "true_class": "cloud",
+            "video": "a",
+            "effective_verdict": "false_alarm",
+        },
+    ]
+    s = m2l.summarise(rows)
+    assert s["detection_precision"] == pytest.approx(2 / 3), "two of three had a real object"
+    assert s["class_precision"] == pytest.approx(1 / 2), "one of those two got the right name"
+    assert s["n_wrong_class"] == 1 and s["wrong_class_pairs"] == {"drone": 1}
+    # the stored verdict is kept beside the read one, so the rule is auditable
+    assert s["verdicts_as_stored"] == {"correct": 1, "false_alarm": 2}
+    assert s["false_alerts_per_hour"] is None

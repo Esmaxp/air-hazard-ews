@@ -124,17 +124,25 @@ function addEvent(e) {
   d.innerHTML = img + "<div><b>" + e.level + "</b> · " + e.class + " " + Math.round(e.confidence * 100) + "%" +
     "<small>t = " + e.t_s.toFixed(1) + " s · iz #" + e.track_id + (e.in_zone ? " · bölgede" : "") + "</small>" +
     '<div class="ev-cal"><button type="button" data-v="correct">✓ Doğru</button>' +
-    '<button type="button" data-v="false_alarm">✗ Yanlış alarm</button>' + classSelect(e.event_id) +
+    '<button type="button" data-v="wrong_class">✗ Sınıf yanlış</button>' +
+    '<button type="button" data-v="false_alarm">✗ Hiçbir şey yoktu</button>' + classSelect(e.event_id) +
     '<span class="ev-mark"></span></div></div>';
   const mark = (verdict) => {
     const sel = d.querySelector(".ev-class");
+    // "Sınıf yanlış" means the object is real and the name is wrong, so the right name IS the
+    // mark. Without it the label would say only "not this", which trains nothing.
+    if (verdict === "wrong_class" && !sel.value) {
+      status("Sınıf yanlış dediniz: lütfen gerçek sınıfı da seçin.", true); sel.focus(); return;
+    }
     // The row changes only after the server says the mark is on disk, so the screen never
     // shows a judgement that was not stored.
     sendMark({ verdict: verdict, event_id: e.event_id, t_s: e.t_s, true_class: sel.value || null }, () => {
       e.verdict = verdict; e.true_class = sel.value || null;
       d.classList.toggle("fa", verdict === "false_alarm");
-      d.querySelector(".ev-mark").textContent = (verdict === "correct" ? "✓ doğru" : "✗ yanlış alarm") +
-        " olarak kaydedildi" + (sel.value ? " · gerçek: " + (CLASS_TR_EV[sel.value] || sel.value) : "");
+      d.classList.toggle("wc", verdict === "wrong_class");
+      const word = { correct: "✓ doğru", wrong_class: "✗ sınıf yanlış", false_alarm: "✗ hiçbir şey yoktu" }[verdict];
+      d.querySelector(".ev-mark").textContent = word + " olarak kaydedildi" +
+        (sel.value ? " · gerçek: " + (CLASS_TR_EV[sel.value] || sel.value) : "");
       counts();
     });
   };
@@ -150,6 +158,7 @@ function addEvent(e) {
 function counts() {
   const all = Object.values(events); $("ev-count").textContent = all.length;
   $("fa-count").textContent = all.filter((x) => x.verdict === "false_alarm" || x.fa).length;
+  $("wc-count").textContent = all.filter((x) => x.verdict === "wrong_class").length;
   $("ok-count").textContent = all.filter((x) => x.verdict === "correct").length;
   $("unmarked-count").textContent = all.filter((x) => !x.verdict).length;
 }
