@@ -361,16 +361,45 @@ def main() -> None:
     ap.add_argument("--n-scenarios", type=int, default=None)
     ap.add_argument("--noise-frames", type=int, default=None)
     ap.add_argument(
+        "--set-id", default=None, help="scenario set id (changes the set hash and the ids)"
+    )
+    ap.add_argument(
+        "--exp-id",
+        default=None,
+        help="experiment id written into the output; defaults to E1. The 2026-12-05 "
+        "E1-radar-centre run predates this flag, so its output carries exp_id 'E1' and its "
+        "frozen operating point records the directory name instead (see that run's "
+        "freeze_operating_point.py).",
+    )
+    ap.add_argument(
+        "--volume-center",
+        type=float,
+        nargs=2,
+        default=None,
+        metavar=("EAST_M", "NORTH_M"),
+        help="protected-volume centre in ENU metres; '0 0' puts it on the radar itself",
+    )
+    ap.add_argument(
         "--sc7-only",
         action="store_true",
         help="run only the SC7 arm (cheap); use for a larger-sample follow-up",
     )
     a = ap.parse_args()
-    cfg = E1Config()
+    # One scenario-set config built from all the overrides at once: setting them in sequence
+    # silently dropped the earlier ones.
+    set_kwargs: dict = {}
     if a.n_scenarios is not None:
-        cfg = E1Config(scenarios=ScenarioSetConfig(n_scenarios=a.n_scenarios))
+        set_kwargs["n_scenarios"] = a.n_scenarios
+    if a.set_id is not None:
+        set_kwargs["set_id"] = a.set_id
+    if a.volume_center is not None:
+        set_kwargs["volume_center_en_m"] = (float(a.volume_center[0]), float(a.volume_center[1]))
+    cfg_kwargs: dict = {"scenarios": ScenarioSetConfig(**set_kwargs)}
+    if a.exp_id is not None:
+        cfg_kwargs["exp_id"] = a.exp_id
     if a.noise_frames is not None:
-        cfg = E1Config(scenarios=cfg.scenarios, n_noise_frames=a.noise_frames)
+        cfg_kwargs["n_noise_frames"] = a.noise_frames
+    cfg = E1Config(**cfg_kwargs)
 
     t0 = time.time()
     rng = np.random.default_rng(cfg.seed)

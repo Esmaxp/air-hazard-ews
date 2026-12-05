@@ -1,0 +1,51 @@
+{
+  "_comment": "FROZEN by experiments/E1-radar-centre/freeze_operating_point.py from experiments/E1-radar-centre/final.json, by the rule pre-registered before the run. Validation data only: Track P has no test set. Do not hand-edit; re-run the experiment and the script.",
+  "experiment_id": "E1-radar-centre",
+  "e1_exp_id_field": "E1",
+  "git_commit": "5144e6357dccea47fc2108bc02bc0b379da8013a",
+  "e1_config_hash": "1246457194ea33552c3da47a7a3efcc70c38c7d9c8758028b2700474b239b1d9",
+  "scenario_set_id": "P2-radar-centre-v1",
+  "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
+  "selection_rule": "largest median lead among the 6 points at <= 1.0 false alerts/h",
+  "data_role": "validation (no Track P test set exists)",
+  "p_raise": 0.03,
+  "p_clear": 0.018,
+  "k_raise": {
+    "advisory": 2,
+    "caution": 2,
+    "warning": 1
+  },
+  "tier_horizons_s": {
+    "advisory": 60.0,
+    "caution": 30.0,
+    "warning": 10.0
+  },
+  "sc2_rate_target_met": true,
+  "sc2_recall_at_lead_ge_20s_met": false,
+  "sc2_met": false,
+  "sc2_note": "at this point the rate is 0.88/h (<= 1.0 ok) but recall at lead >= 20 s is 0.000, so SC2 is NOT met; the median lead here is 11.100000000000001 s. Buying 20 s of lead costs far more false alerts (see the full curve in final.json / RESULTS.md).",
+  "class_aware": false,
+  "measured": {
+    "false_alerts_per_hour": 0.8759124087591241,
+    "false_alerts": 2,
+    "benign_hours": 2.283333333333333,
+    "h1_recall": 0.7936507936507936,
+    "h1_recall_ci95_over_scenarios": [
+      0.6825396825396826,
+      0.8888888888888888
+    ],
+    "lead_time_s_median": 11.100000000000001,
+    "lead_time_s_p25_p75": [
+      7.424999999999999,
+      14.900000000000002
+    ],
+    "recall_at_lead_ge_20s": 0.0,
+    "max_possible_recall_at_lead_ge_20s": 0.8095238095238095,
+    "n_event_scenarios": 63
+  },
+  "caveats": [
+    "Class-agnostic: a bird can raise this alarm (no classifier in Track P until G2).",
+    "Benign traffic here is families S1-S3 only: straight-line passes, no approach-and-abort, no flocks, no degraded sensing (S5-S8 are not built).",
+    "No IMM arm exists (ADR-006 Section 4c), so SC2's baseline comparison is absent."
+  ]
+}

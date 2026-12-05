@@ -76,3 +76,85 @@ overcast sky) is still named `airplane`/`helicopter` by v3, although the box is 
 labelled close-range quadcopter footage exists in either training set; this is a data gap, not a
 threshold. The 42-clip table is unlabelled, so it reports behaviour, never accuracy, and the rise in
 alarms (v1 0, v2 3, v3 12) was checked by eye to be real drones, not measured as a rate.
+
+## Amendment, 2026-12-05: the radar tab becomes a live 360 deg PPI, raises alarms, and replays
+Owner decisions, 2026-12-05. Three things change in the Radar Simulation tab, and one does not.
+
+**(a) Full 360 deg, radar in the middle.** The tab drew a +-30 deg fan with the radar at the
+bottom of the canvas, because it used `DEMO_RADAR_CONFIG` (the video-derived grid). It now uses the
+grid E1 measured on: `RadarRenderConfig(range_max_m=1000)`, azimuth -pi..+pi, 200 range x 360
+azimuth cells, one complete frame every 0.5 s. `apps/web/radar.js: planGeometry` grew a
+full-circle arm (azimuth span >= 350 deg -> radar at the canvas centre); the fan arm is kept for
+narrow-FOV sources. Why the default config and not the demo one: the demo calibration puts 20 dB
+at 500 m and loses a drone-RCS target beyond ~450 m, while the default puts it at 1000 m and holds
+the target to 800 m - both measured, `docs/SCOPE-FENCE.md`.
+
+A rotating sweep line is drawn in the browser. It is cosmetic, and the caption under the canvas
+says so in the UI, not only here: data arrives as one whole frame every 0.5 s, and blips never
+advance between frames.
+
+**(b) Targets come from the chain, not from a list.** `eval/radar_live_source.py:
+LiveRadarSource` replaces `ScenarioRadarSource` as the default. It runs E1's call order once per
+scan - `generate_scenario` -> `render_radar_frame` -> CA-CFAR + morphology + CCL -> GNN+EKF
+tracker -> CV forecast -> `RiskEngine` - and takes the target list from the TRACKER's output
+(range `hypot(east, north)` of the state mean, azimuth `atan2(east, north)`). Truth never reaches
+the wire; the developer section still shows it, as before. The old scripted source and
+`configs/radar/sim_scenario_demo.json` are **kept** as `source="scenario"`: the presentation
+fallback and the rollback path, one word in the start message.
+
+The scene also stops repeating. The old source ping-ponged five targets between two waypoints
+forever (`_Path.state`'s `% (2*length)`); the live source starts a new `generate_scenario(i)` every
+60 s, and the generator draws a fresh bearing, start range, family and target count each time.
+Determinism is kept: `(set_id, seed, scene_index)` reproduces a scene exactly (SC1), and
+`tests/unit/test_radar_live_source.py` compares two independent sources scan by scan.
+
+**(c) The tab raises alarms, at a threshold that was measured.** `snapshot_to_wire` used to send
+`alarms_enabled: false` unconditionally and `stream/radar_source.py` said "this module has no
+alarm concept on purpose". Both are now wrong and both changed. The protected volume moved to the
+radar itself (0, 0), the E1 curve was re-measured in that geometry as `E1-radar-centre`, and ONE
+operating point was frozen into `configs/radar/demo_operating_point.json` by a selection rule
+written before the run.
+
+**The measured point** (`experiments/E1-radar-centre/RESULTS.md`, 200 scenarios, 63 with an H1
+event, 2.283 h of benign traffic): `p_raise` 0.030 / `p_clear` 0.018, **2 false alerts in 2.283 h
+= 0.88/h**, H1 recall 0.794 [0.683, 0.889] over scenarios, **median lead 11.1 s** (p25-p75
+7.4-14.9). SC2's rate leg is met; **SC2's lead leg is not** - recall at lead >= 20 s is 0.000 at
+that point, and 20 s of median lead costs 42 false alerts/h. The frozen file records both legs
+separately and `sc2_met: false`, so the boolean cannot be quoted as "SC2 met". Moving the volume
+onto the radar bought about 8x in false alerts at a comparable lead (E1 at the same `p_raise`:
+12.4 s at 7.06/h) and cost H1 recall (0.969 -> 0.794); the mechanism is a hypothesis, not a
+finding, because no sweep over the centre offset was run.
+
+No threshold is typed into any source file: `LiveRadarSource` refuses to start without that file,
+refuses it if a required key is missing, and refuses it if its `scenario_set_hash` does not match
+the geometry the source is running (a threshold does not transfer across geometries). A test
+greps the module for `p_raise=`/`p_clear=` literals. The measured false-alert rate, median lead
+and experiment id are printed under the alarm box on screen, read from the file (SC5).
+
+**(d) What did NOT change: class perception.** Track P is class-agnostic until Gate G2, so every
+target is reported `cls="unknown"`, `class_source="none"`, and the alarm is class-agnostic - **a
+bird can raise it.** That is E1's measured H3 nuisance problem, and the UI says it in Turkish next
+to the target list. Stage 2 (a micro-Doppler simulator feeding the KTH-trained classifier, with
+its own ADR) is where the class comes from; it is not built, and the demo must be presented as
+class-agnostic until it is.
+
+**Replay (SC6's replay half, lost in the 2026-12-03 amendment, is back).** A live session writes
+every message it sends to `data/sessions/<id>/radar.jsonl` plus a `meta.json` recording the
+scenario set, seed, config hashes, operating-point file and git commit. The same page replays it
+through the same endpoint with `mode: "replay"` and a REPLAY badge. Two playbacks of one recording
+are message-identical (sha256 compared in `tests/unit/test_radar_replay.py`), and the replay path
+imports neither the simulator nor the operating-point file, so it still works when the live chain
+does not. `data/` is git-ignored: no session is ever committed. The MP4 backup still has no UI
+path; a screen recording remains the stand-in.
+
+**Rollback.** One line, `stream/app.py: make_radar_source`'s default `kind` from `"live"` to
+`"scenario"` (or `{"source": "scenario"}` in the UI's mode selector, no code change at all). That
+restores the scripted, alarm-free tab exactly as it was.
+
+## Reverse the alarm if
+Benign traffic in the measured set is families S1-S3 only - straight-line passes. When S5-S8 exist
+(approach-and-abort, flocks, degraded sensing) the false-alert rate will be measured again on
+them; if it is far above what the frozen point promises, the operating point is re-frozen or the
+tab goes back to raising nothing. Equally, if class-aware risk (Stage 2, `E1-class-aware`) does
+not reduce nuisance alerts, CLAUDE.md's own kill criterion applies and the tab stays
+class-agnostic with the alarm it has.

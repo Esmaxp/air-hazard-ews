@@ -39,6 +39,9 @@ packages = ["src/airews", "contracts"]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "-ra"
+markers = [
+    "slow: runs the full chain for many scans (tens of seconds); part of the default suite",
+]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,253 @@
+"""The live Track P radar source: determinism, monotonic time, the alarm's frozen threshold,
+and that nothing in the target list comes from truth.
+
+These tests build their own operating-point file in `tmp_path` so they do not depend on the
+committed one; one test checks the committed file separately.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from airews.eval.radar_live_source import (
+    OPERATING_POINT_PATH,
+    LiveRadarConfig,
+    LiveRadarSource,
+    OperatingPointError,
+    load_operating_point,
+)
+from airews.stream.radar_source import snapshot_to_wire
+
+TIERS = {"advisory": 60.0, "caution": 30.0, "warning": 10.0}
+
+
+def _op(cfg: LiveRadarConfig, p_raise: float = 0.02, **over) -> dict:
+    op = {
+        "experiment_id": "E1-radar-centre-test",
+        "scenario_set_id": cfg.scenarios.set_id,
+        "scenario_set_hash": cfg.scenarios.config_hash(),
+        "p_raise": p_raise,
+        "p_clear": 0.6 * p_raise,
+        "k_raise": {"advisory": 2, "caution": 2, "warning": 1},
+        "tier_horizons_s": TIERS,
+        "measured": {"false_alerts_per_hour": 0.0},
+    }
+    op.update(over)
+    return op
+
+
+def _write(tmp_path: Path, payload: dict) -> Path:
+    p = Path(tmp_path) / "demo_operating_point.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(payload), encoding="utf-8")
+    return p
+
+
+def _source(tmp_path: Path, cfg: LiveRadarConfig | None = None, **op_over) -> LiveRadarSource:
+    cfg = cfg or LiveRadarConfig()
+    return LiveRadarSource(cfg, _write(tmp_path, _op(cfg, **op_over)))
+
+
+# ------------------------------------------------------------------ operating point guards
+
+
+def test_a_missing_operating_point_is_a_loud_error_not_a_default(tmp_path):
+    with pytest.raises(OperatingPointError) as exc:
+        load_operating_point(tmp_path / "nope.json")
+    assert "measured threshold" in str(exc.value)
+
+
+def test_an_incomplete_operating_point_is_rejected(tmp_path):
+    with pytest.raises(OperatingPointError, match="missing keys"):
+        load_operating_point(_write(tmp_path, {"p_raise": 0.02}))
+
+
+def test_a_threshold_frozen_on_another_geometry_is_refused(tmp_path):
+    cfg = LiveRadarConfig()
+    bad = _op(cfg, scenario_set_hash="0" * 64, scenario_set_id="some-other-set")
+    with pytest.raises(OperatingPointError, match="different scenario set"):
+        LiveRadarSource(cfg, _write(tmp_path, bad))
+
+
+def test_the_committed_operating_point_matches_the_default_geometry():
+    """The file the demo actually ships with must belong to the set the demo runs."""
+    op = load_operating_point(OPERATING_POINT_PATH)
+    assert op["scenario_set_hash"] == LiveRadarConfig().scenarios.config_hash()
+    assert op["experiment_id"] == "E1-radar-centre"
+    assert op["measured"]["false_alerts_per_hour"] is not None
+    assert op["class_aware"] is False, "Track P has no classifier; the alarm must say so"
+    assert op["data_role"].startswith("validation")
+
+
+def test_ws_radar_live_default_sends_the_zone_and_the_frozen_operating_point():
+    """The default demo path, end to end: /ws/radar with no `source` must be the live chain."""
+    from fastapi.testclient import TestClient
+
+    from airews.stream import app as app_mod
+
+    with TestClient(app_mod.app).websocket_connect("/ws/radar") as ws:
+        ws.send_json({"type": "start", "max_ticks": 2, "realtime": False, "record": False})
+        started = ws.receive_json()
+        assert started["type"] == "started" and started["mode"] == "live"
+        assert started["alarms_enabled"] is True and started["is_simulation"] is True
+        assert started["grid"]["azimuth_min_deg"] == -180.0
+        assert started["zone"] == {"center_e_m": 0.0, "center_n_m": 0.0, "radius_m": 60.0}
+        assert started["operating_point"]["experiment_id"] == "E1-radar-centre"
+        assert started["scan_period_s"] == 0.5
+        assert "sınıf-bağımsız" in started["class_note"]
+        snaps = [ws.receive_json() for _ in range(2)]
+        assert all(s["type"] == "snapshot" and s["mode"] == "live" for s in snaps)
+        assert [s["t_s"] for s in snaps] == [0.0, 0.5]
+        assert all(isinstance(s["alarms"], list) for s in snaps)
+        assert all(s["developer"]["image_size"] == [360, 200] for s in snaps), "dev view per scan"
+        assert ws.receive_json()["type"] == "ended"
+
+
+def test_no_threshold_is_hard_coded_in_the_live_source():
+    """Every tier number must come from the frozen file, so the module may not spell one."""
+    src = Path(__file__).resolve().parents[2] / "src" / "airews" / "eval" / "radar_live_source.py"
+    text = src.read_text(encoding="utf-8")
+    for forbidden in ("p_raise=0.", "p_clear=0.", "p_raise = 0.", "p_clear = 0."):
+        assert forbidden not in text, f"{forbidden!r} is a threshold typed into the source"
+
+
+# --------------------------------------------------------------------------- the geometry
+
+
+def test_the_grid_is_the_full_360_degrees_and_the_zone_sits_on_the_radar(tmp_path):
+    src = _source(tmp_path)
+    assert math.isclose(src.grid.azimuth_min_deg, -180.0, abs_tol=1e-9)
+    assert math.isclose(src.grid.azimuth_max_deg, 180.0, abs_tol=1e-9)
+    assert src.grid.range_max_m == 1000.0, "E1's grid, not the demo 450 m calibration"
+    assert (src.zone.center_e_m, src.zone.center_n_m) == (0.0, 0.0)
+    assert src.zone.radius_m == 60.0
+    assert src.scan_period_s == 0.5
+
+
+# ------------------------------------------------------------------------- determinism
+
+
+def test_the_same_seed_and_scene_give_the_same_blips_twice(tmp_path):
+    cfg = LiveRadarConfig()
+    a = _source(tmp_path / "a", cfg)
+    b = _source(tmp_path / "b", cfg)
+    for k in range(6):
+        t = k * 0.5
+        sa, sb = a.snapshot(t), b.snapshot(t)
+        assert sa == sb, f"scan {k} differs between two identical sources"
+    assert a.snapshot(3.0).targets, "the chain must actually produce targets to compare"
+
+
+def test_a_different_first_scene_index_gives_a_different_scene(tmp_path):
+    cfg0 = LiveRadarConfig()
+    cfg7 = LiveRadarConfig(first_scene_index=7)
+    s0 = _source(tmp_path / "a", cfg0).snapshot(0.0)
+    s7 = _source(tmp_path / "b", cfg7).snapshot(0.0)
+    assert s0.scene_id != s7.scene_id
+    assert s0.scene_id == "P2-radar-centre-v1-0000"
+    assert s7.scene_id == "P2-radar-centre-v1-0007"
+
+
+def test_session_time_must_not_go_backwards(tmp_path):
+    src = _source(tmp_path)
+    src.snapshot(0.0)
+    src.snapshot(0.5)
+    with pytest.raises(ValueError, match="must not go backwards"):
+        src.snapshot(0.4)
+
+
+def test_the_scene_rotates_so_targets_do_not_ping_pong_forever(tmp_path):
+    """A new scenario every `duration_s`: a fresh bearing, family and target count."""
+    cfg = LiveRadarConfig()
+    src = _source(tmp_path, cfg)
+    first = src.snapshot(0.0).scene_id
+    same = src.snapshot(cfg.scenarios.duration_s - 0.5).scene_id
+    nxt = src.snapshot(cfg.scenarios.duration_s).scene_id
+    assert first == same != nxt
+    assert nxt == "P2-radar-centre-v1-0001"
+
+
+# --------------------------------------------------------------------------- truth firewall
+
+
+def test_the_target_list_comes_from_tracks_and_carries_no_truth(tmp_path):
+    src = _source(tmp_path)
+    for k in range(6):
+        snap = src.snapshot(k * 0.5)
+    wire = snapshot_to_wire(src, snap)
+    blob = json.dumps(wire)
+    assert snap.targets, "expected the tracker to report something by scan 6"
+    assert "entity_id" not in blob and '"e0"' not in blob and '"e1"' not in blob
+    # Class-agnostic chain: nothing may claim to know what a target is.
+    assert {t.cls for t in snap.targets} == {"unknown"}
+    assert {t.class_source for t in snap.targets} == {"none"}
+    assert wire["alarms_enabled"] is True
+
+
+def test_only_the_developer_view_shows_truth(tmp_path):
+    src = _source(tmp_path)
+    src.snapshot(0.0)
+    dev = src.developer_view(0.0)
+    assert dev is not None and "truth" in dev
+    assert all({"cls", "range_m", "azimuth_deg"} == set(t) for t in dev["truth"])
+    assert set(dev["images"]) == {"power_db", "cfar_mask", "opened", "closed"}
+    assert dev["images"]["power_db"].startswith("data:image/jpeg;base64,")
+    assert dev["images"]["cfar_mask"].startswith("data:image/png;base64,")
+    assert dev["image_size"] == [360, 200], "grid resolution, scaled by the page not the server"
+
+
+def test_the_developer_view_reports_the_scan_that_was_just_shown(tmp_path):
+    """It must not re-render: a second render would show a different noise draw."""
+    src = _source(tmp_path)
+    src.snapshot(0.0)
+    a = src.developer_view(0.0)
+    b = src.developer_view(0.0)
+    assert a == b
+
+
+def test_no_developer_view_before_the_first_scan(tmp_path):
+    assert _source(tmp_path).developer_view(0.0) is None
+
+
+# -------------------------------------------------------------------------------- alarms
+
+
+def test_tentative_tracks_are_never_forecast_or_alarmed(tmp_path):
+    """Detection gates the alarm: only confirmed/coasting tracks reach the risk engine."""
+    src = _source(tmp_path, p_raise=0.001)
+    for k in range(10):
+        snap = src.snapshot(k * 0.5)
+        shown = {t.no for t in snap.targets}
+        assert {a.target_no for a in snap.alarms} <= shown
+        assert all(t.status in ("confirmed", "coasting") for t in snap.targets)
+
+
+@pytest.mark.slow
+def test_an_alarm_is_class_agnostic_and_says_so(tmp_path):
+    """On an S4 (intrusion) scene the chain must raise, and the alarm must stay unnamed."""
+    from airews.scenario.generate import generate_scenario
+
+    base = LiveRadarConfig()
+    scene = next(
+        i
+        for i in range(20)
+        if generate_scenario(i, base.scenarios).spec.family == "S4"  # first intrusion scene
+    )
+    cfg = LiveRadarConfig(first_scene_index=scene)
+    src = _source(tmp_path, cfg, p_raise=0.001)
+    found = None
+    for k in range(110):  # 55 s of a 60 s scene
+        snap = src.snapshot(k * 0.5)
+        if snap.alarms:
+            found = snap
+            break
+    assert found is not None, f"S4 scene {scene} raised nothing in 55 s at p_raise 0.001"
+    a = found.alarms[0]
+    assert a.cls == "unknown" and a.class_source == "none"
+    assert a.level in ("advisory", "caution", "warning")
+    assert a.p_event >= 0.001
+    assert a.range_m >= 0.0

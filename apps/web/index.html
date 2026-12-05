@@ -14,6 +14,8 @@
   .fx-level[data-l="BİLGİ"] { background: #1f3a5c; color: #cfe3ff; }
   .fx-level[data-l="UYARI"] { background: #7a5a00; color: #fff1c2; }
   .fx-level[data-l="ALARM"] { background: #a01818; color: #fff; }
+  .fx-level[data-l="DANIŞMA"] { background: #1f3a5c; color: #cfe3ff; }
+  .fx-level[data-l="DİKKAT"] { background: #7a5a00; color: #fff1c2; }
   .fx-events { margin-top: 12px; max-height: 62vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
   .fx-ev { display: grid; grid-template-columns: 128px 1fr; gap: 8px; padding: 8px; border-radius: 6px; background: #151c24; border-left: 6px solid #3a4756; }
   .fx-ev[data-l="UYARI"] { border-left-color: #e0a800; }
@@ -93,21 +95,41 @@
 </div>
 
 <div id="tab-radar" hidden>
-  <div class="rx-sim">SİMÜLASYON · gerçek radar verisi değil. Hedefler ve sınıfları senaryodan gelir, radar algılamamıştır. Bu sekme alarm üretmez.</div>
+  <div class="rx-sim">SİMÜLASYON · gerçek radar verisi değil. Sahne sentetiktir; hedefler <b>projenin kendi zincirinden</b> (render → CFAR → morfoloji → bileşen etiketleme → izleyici) gelir, senaryo listesinden değil.</div>
+  <section class="fx-row">
+    <label>Mod
+      <select id="rmode" aria-label="Radar modu">
+        <option value="live">Canlı (Track P zinciri)</option>
+        <option value="replay">Replay (kayıtlı oturum)</option>
+        <option value="scenario">Yedek: betikli senaryo (alarmsız)</option>
+      </select>
+    </label>
+    <select id="rsessions" aria-label="Kayıtlı oturumlar" disabled></select>
+    <label><input type="checkbox" id="rrecord" checked /> Oturumu kaydet</label>
+    <button id="rbtn-start" type="button">Başlat</button>
+    <button id="rbtn-stop" type="button">Durdur</button>
+    <button id="rbtn-restart" type="button">Başa al</button>
+    <span id="rrec" class="fx-note"></span>
+  </section>
   <p class="fx-note">Kaynak: <b id="rsource">–</b> · <span id="rstat">bağlanıyor…</span></p>
   <div class="rx-main">
-    <div><canvas id="rcv" width="760" height="640"></canvas>
-      <p class="fx-note">Izgara: menzil halkaları 200 m, azimut çizgileri 10° (0° = bakış yönü, + sağ). Ok: 5 sn ileri konum. İz: son 6 sn.</p></div>
+    <div><canvas id="rcv" width="760" height="700"></canvas>
+      <p class="fx-note">Radar merkezde, tam 360°. Izgara: menzil halkaları 200 m, kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef.</p>
+      <p class="fx-note" id="rsweep-note">–</p></div>
     <aside>
-      <table class="rx-table"><thead><tr><th>No</th><th>Sınıf</th><th>Menzil (m)</th><th>Azimut (°)</th><th>Hız (m/s)</th></tr></thead>
+      <div id="ralarm" class="fx-level" data-l="">Alarm yok</div>
+      <ul id="ralarm-list" class="fx-note" style="margin:6px 0 0 0;padding-left:18px"></ul>
+      <p class="fx-note" id="rop">–</p>
+      <table class="rx-table"><thead><tr><th>No</th><th>Sınıf</th><th>Menzil (m)</th><th>Azimut (°)</th><th>Hız (m/s)</th><th>Durum</th></tr></thead>
         <tbody id="rtbody"></tbody></table>
-      <p class="fx-note"><b>Sınıf kaynağı: senaryo.</b> Sınıf, radar algısından ya da bir sınıflandırıcıdan değil, simülasyon senaryosundan gelir.</p>
+      <p class="fx-note"><b>Sınıf algılanmıyor.</b> Track P zinciri G2'ye kadar sınıf-bağımsızdır: her hedef "bilinmeyen" olarak gösterilir ve <b>alarmı bir kuş da yükseltebilir</b> (E1'de ölçülmüş H3 rahatsızlık sorunu). Sınıf algısı Aşama 2'nin (mikro-Doppler simülatörü + KTH sınıflandırıcısı) işidir ve henüz kurulmadı.</p>
+      <p class="fx-note">No = izleyicinin iz numarası. Yalnızca onaylanmış ve körleme izler gösterilir; geçici (tentative) izlere kestirim de alarm da sorulmaz.</p>
     </aside>
   </div>
   <details style="margin-top:16px">
-    <summary><b>Geliştirici</b> (aynı senaryonun simüle radar karesi ve CFAR zinciri)</summary>
-    <p class="fx-note">Aynı hedefler simüle radar karesine işlenir ve projenin kendi CFAR + morfoloji + bileşen etiketleme zincirinden geçer (menzil aşağıdan yukarıya, azimut soldan sağa).
-      Zincir her hedefi bulamaz: menzil sınırı yaklaşık 450 m, birbirine yakın iki hedef birbirini maskeler (docs/SCOPE-FENCE.md).</p>
+    <summary><b>Geliştirici</b> (ekranda gördüğünüz karenin kendisi ve CFAR zinciri)</summary>
+    <p class="fx-note">Yukarıdaki bliplerin geldiği <b>aynı</b> tarama: simüle radar karesi, projenin CFAR + morfoloji + bileşen etiketleme zincirinden geçmiş hâliyle (menzil aşağıdan yukarıya, azimut soldan sağa).
+      Zincir her hedefi bulamaz: birbirine yakın iki hedef birbirini maskeler, en dış menzil bandında morfoloji kenarı yiyor (docs/SCOPE-FENCE.md).</p>
     <div class="rx-dev">
       <figure><img id="dev-power" alt="güç" /><figcaption>Güç (dB, sabit ölçek)</figcaption><div class="rx-legend"></div><small>−5 … 35 dB (0 dB = gürültü tabanı)</small></figure>
       <figure><img id="dev-cfar" alt="CFAR" /><figcaption>CFAR maskesi</figcaption></figure>
@@ -115,11 +137,11 @@
       <figure><img id="dev-close" alt="kapama" /><figcaption>Kapama sonrası</figcaption></figure>
     </div>
     <p class="fx-note">Zincirin plotları: <span id="dev-plots">–</span></p>
-    <p class="fx-note">Senaryo hedefi zincirde: <span id="dev-found">–</span></p>
+    <p class="fx-note">Sahnedeki gerçek hedefler (<b>truth</b>, yalnızca bu bölümde): <span id="dev-found">–</span></p>
   </details>
 </div>
 </div>
 <script src="fixed.js?v=2"></script>
-<script src="radar.js?v=2"></script>
+<script src="radar.js?v=3"></script>
 </body>
 </html>

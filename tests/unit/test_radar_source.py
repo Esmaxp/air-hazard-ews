@@ -46,11 +46,17 @@ def test_position_follows_the_scenario_json_motion():
     assert t1.azimuth_deg > t0.azimuth_deg, "moves towards +15 deg"
 
 
-def test_wire_snapshot_never_carries_alarms():
+def test_wire_snapshot_of_the_scripted_source_never_carries_alarms():
+    """The tab raises alarms now (ADR-010 amendment), but only from the LIVE source.
+
+    The scripted scenario source states its classes and perceives nothing, so it must
+    declare `alarms_enabled` false and send an empty alarm list, never a populated one.
+    """
     src = ScenarioRadarSource(DEFAULT_SCENARIO)
     wire = snapshot_to_wire(src, src.snapshot(1.0))
     assert wire["is_simulation"] is True and wire["alarms_enabled"] is False
-    assert not any("alarm" in k and k != "alarms_enabled" for k in wire)
+    assert wire["alarms"] == []
+    assert wire["mode"] == "live"
     assert {t["class_source"] for t in wire["targets"]} == {"scenario"}
 
 
@@ -76,7 +82,15 @@ def test_developer_view_runs_the_cfar_chain_and_reports_which_targets_it_found()
 def test_ws_radar_streams_snapshots_and_states_it_is_a_simulation(monkeypatch):
     client = TestClient(app_mod.app)
     with client.websocket_connect("/ws/radar") as ws:
-        ws.send_json({"type": "start", "max_ticks": 6, "realtime": False})
+        ws.send_json(
+            {
+                "type": "start",
+                "source": "scenario",
+                "record": False,
+                "max_ticks": 6,
+                "realtime": False,
+            }
+        )
         started = ws.receive_json()
         assert started["type"] == "started" and started["is_simulation"] is True
         assert started["alarms_enabled"] is False and started["grid"]["range_max_m"] == 1000.0
@@ -102,9 +116,9 @@ def test_the_adapter_factory_is_the_only_seam_to_swap(monkeypatch):
         def developer_view(self, t_s):
             return None
 
-    monkeypatch.setattr(app_mod, "make_radar_source", lambda: Fake())
+    monkeypatch.setattr(app_mod, "make_radar_source", lambda kind="live": Fake())
     with TestClient(app_mod.app).websocket_connect("/ws/radar") as ws:
-        ws.send_json({"type": "start", "max_ticks": 1, "realtime": False})
+        ws.send_json({"type": "start", "max_ticks": 1, "realtime": False, "record": False})
         assert ws.receive_json()["source_name"] == "fake real radar"
         snap = ws.receive_json()
         assert snap["is_simulation"] is False and snap["alarms_enabled"] is False

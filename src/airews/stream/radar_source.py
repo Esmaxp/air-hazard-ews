@@ -1,27 +1,40 @@
 """Radar target-source interface for the web demo (the adapter seam).
 
 The "Radar Simulation" tab and `/ws/radar` consume only `RadarSnapshot`s from a
-`RadarTargetSource`. Today the only implementation is the scenario-driven simulation
-(`airews.eval.radar_scenario_source`); when real radar data exists, write one more class
-that implements `RadarTargetSource` and change the factory in `stream/app.py` -- the
-endpoint and the page do not change.
+`RadarTargetSource`. Two implementations exist, both under `eval/` because both own
+scenario truth (CLAUDE.md rule 3):
+
+- `airews.eval.radar_live_source.LiveRadarSource` (the demo default): the full Track P
+  chain runs live, so the target list comes from the TRACKER and the tab raises alarms
+  at a frozen, measured operating point.
+- `airews.eval.radar_scenario_source.ScenarioRadarSource` (kept as the fallback): five
+  scripted targets whose class is stated by the scenario file; it raises nothing.
+
+When real radar data exists, write one more class that implements `RadarTargetSource`
+and change the factory in `stream/app.py` -- the endpoint and the page do not change.
 
 Assumptions:
 - [A] Local ENU is implicit: range in metres from the radar, azimuth in degrees from the
   boresight, positive to the right (east), as in `contracts.RadarFrame`.
-- [A] `cls` / `class_source` carry WHERE the class came from. A simulation source sets
-  `class_source="scenario"`: the class is stated by the scenario, never perceived by a
-  radar. A future source with a classifier would say so, and the page shows the field.
-- A source never produces alarms; this module has no alarm concept on purpose.
+- [A] `cls` / `class_source` carry WHERE the class came from. `class_source="scenario"`
+  means the class is stated by the scenario and was never perceived by a radar;
+  `"none"` means nothing in the chain has a class opinion at all (Track P is
+  class-agnostic until Gate G2); `"classifier"` is reserved for the micro-Doppler arm.
+- [A] A source declares `alarms_enabled` itself. A source that raises alarms must also
+  expose the `operating_point` it was frozen at, so the page can print the measured
+  false-alert rate next to the alarm box (SC5: no number without an experiment id).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 TargetClass = Literal["airplane", "helicopter", "drone", "bird", "unknown"]
 ClassSource = Literal["scenario", "classifier", "none"]
+TrackStatus = Literal["tentative", "confirmed", "coasting"]
+AlarmLevel = Literal["advisory", "caution", "warning"]
+StreamMode = Literal["live", "replay"]
 
 
 @dataclass(frozen=True)
@@ -34,6 +47,21 @@ class RadarTarget:
     speed_mps: float
     vx_mps: float  # east
     vy_mps: float  # north
+    status: TrackStatus = "confirmed"
+
+
+@dataclass(frozen=True)
+class RadarAlarm:
+    """One active alert tier for one target, as the risk engine reported it this scan."""
+
+    level: AlarmLevel
+    target_no: int
+    range_m: float
+    tte_s: float | None  # median time-to-event, None when the engine reported none
+    p_event: float
+    horizon_s: float
+    cls: TargetClass
+    class_source: ClassSource
 
 
 @dataclass(frozen=True)
@@ -44,9 +72,20 @@ class RadarGrid:
 
 
 @dataclass(frozen=True)
+class RadarZone:
+    """The protected volume, for drawing only. Radius in metres, centre in ENU metres."""
+
+    center_e_m: float
+    center_n_m: float
+    radius_m: float
+
+
+@dataclass(frozen=True)
 class RadarSnapshot:
     t_s: float
     targets: tuple[RadarTarget, ...]
+    alarms: tuple[RadarAlarm, ...] = field(default_factory=tuple)
+    scene_id: str | None = None  # which scenario is on screen right now
 
 
 class RadarTargetSource(Protocol):
@@ -63,18 +102,57 @@ class RadarTargetSource(Protocol):
         ...
 
 
-def snapshot_to_wire(source: RadarTargetSource, snap: RadarSnapshot) -> dict[str, Any]:
+def source_descriptor(source: RadarTargetSource) -> dict[str, Any]:
+    """The `started` payload for one source. Optional attributes default to "no".
+
+    `alarms_enabled`, `zone`, `operating_point`, `scan_period_s` and `class_note` are
+    read with `getattr` so an older source (or a future real-radar one) needs none of
+    them and still works unchanged.
+    """
+    g = source.grid
+    zone: RadarZone | None = getattr(source, "zone", None)
+    op: dict[str, Any] | None = getattr(source, "operating_point", None)
     return {
-        "type": "snapshot",
-        "t_s": snap.t_s,
         "source_name": source.name,
         "is_simulation": source.is_simulation,
-        "alarms_enabled": False,  # this tab never raises alarms
+        "alarms_enabled": bool(getattr(source, "alarms_enabled", False)),
+        "scan_period_s": float(getattr(source, "scan_period_s", 0.0)) or None,
+        "class_note": getattr(source, "class_note", None),
+        "grid": {
+            "range_max_m": g.range_max_m,
+            "azimuth_min_deg": g.azimuth_min_deg,
+            "azimuth_max_deg": g.azimuth_max_deg,
+        },
+        "zone": (
+            None
+            if zone is None
+            else {
+                "center_e_m": zone.center_e_m,
+                "center_n_m": zone.center_n_m,
+                "radius_m": zone.radius_m,
+            }
+        ),
+        "operating_point": op,
+    }
+
+
+def snapshot_to_wire(
+    source: RadarTargetSource, snap: RadarSnapshot, mode: StreamMode = "live"
+) -> dict[str, Any]:
+    return {
+        "type": "snapshot",
+        "mode": mode,
+        "t_s": snap.t_s,
+        "scene_id": snap.scene_id,
+        "source_name": source.name,
+        "is_simulation": source.is_simulation,
+        "alarms_enabled": bool(getattr(source, "alarms_enabled", False)),
         "targets": [
             {
                 "no": t.no,
                 "cls": t.cls,
                 "class_source": t.class_source,
+                "status": t.status,
                 "range_m": round(t.range_m, 1),
                 "azimuth_deg": round(t.azimuth_deg, 2),
                 "speed_mps": round(t.speed_mps, 1),
@@ -82,5 +160,18 @@ def snapshot_to_wire(source: RadarTargetSource, snap: RadarSnapshot) -> dict[str
                 "vy_mps": round(t.vy_mps, 2),
             }
             for t in snap.targets
+        ],
+        "alarms": [
+            {
+                "level": a.level,
+                "target_no": a.target_no,
+                "range_m": round(a.range_m, 1),
+                "tte_s": None if a.tte_s is None else round(a.tte_s, 1),
+                "p_event": round(a.p_event, 4),
+                "horizon_s": a.horizon_s,
+                "cls": a.cls,
+                "class_source": a.class_source,
+            }
+            for a in snap.alarms
         ],
     }

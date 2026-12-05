@@ -1,21 +1,36 @@
 "use strict";
-// "Radar Simülasyonu" tab: grid (range rings + azimuth lines), numbered targets, target list.
+// "Radar Simülasyonu" tab: a 360° PPI (radar in the middle), targets from the live Track P
+// chain, alarms at the frozen operating point, and replay of a recorded session.
 // Data comes from /ws/radar (a RadarTargetSource adapter on the server). SIMULATION only.
 const TRACK_COLORS = ["#36c6a0", "#6aa9ff", "#e0b341", "#e06ab4", "#9d7bff", "#ff8a5c", "#5cd6ff", "#c3e05a"];
 const CLASS_TR = { airplane: "uçak", helicopter: "helikopter", drone: "drone", bird: "kuş", unknown: "bilinmeyen" };
+const LEVEL_TR = { advisory: "DANIŞMA", caution: "DİKKAT", warning: "ALARM" };
 const TRAIL_S = 6, ARROW_S = 5;
-let rgrid = null, rws = null, rtargets = [], rtrails = {}, rdev = null, rlast_t = -1;
+let rgrid = null, rzone = null, rws = null, rtargets = [], rtrails = {}, rdev = null, rlast_t = -1;
+let ralarms = [], rmode = "live", rscan_s = 0.5, rscene = null, rsession = null, rraf = null, ranim = 0;
 
-// Pure geometry: radar at the bottom centre, +north up, +east right. Closing brace at column 0
-// on purpose: tests/unit/test_web_radar_geometry.py extracts this function and runs it in node.
+// Pure geometry: full circle (azimuth span >= 350°) puts the radar in the centre of the
+// canvas; a narrower fan keeps the old bottom-centre wedge. +north up, +east right.
+// Closing brace at column 0 on purpose: tests/unit/test_web_radar_geometry.py extracts this
+// function and runs it in node, so every inner brace stays indented.
 function planGeometry(grid, W, H, dpr) {
   var rMax = grid.range_max_m;
   var aMin = grid.azimuth_min_deg * Math.PI / 180, aMax = grid.azimuth_max_deg * Math.PI / 180;
   var pad = 30 * (dpr || 1);
+  var span = grid.azimuth_max_deg - grid.azimuth_min_deg;
+  if (span >= 350) {
+    var s = (Math.min(W, H) / 2 - pad) / rMax;
+    return { W: W, H: H, full: true, cx: W / 2, cy: H / 2, base: H / 2, scale: s,
+             rMax: rMax, aMin: aMin, aMax: aMax,
+             px: function(e) { return W / 2 + e * s; },
+             py: function(n) { return H / 2 - n * s; } };
+  }
   var side = Math.max(Math.abs(Math.sin(aMin)), Math.abs(Math.sin(aMax)));
   var scale = Math.min((H - 2 * pad) / rMax, (W - 2 * pad) / (2 * rMax * side));
-  return { W: W, H: H, cx: W / 2, base: H - pad, scale: scale, rMax: rMax, aMin: aMin, aMax: aMax,
-           px: function(e) { return W / 2 + e * scale; }, py: function(n) { return H - pad - n * scale; } };
+  return { W: W, H: H, full: false, cx: W / 2, cy: H - pad, base: H - pad, scale: scale,
+           rMax: rMax, aMin: aMin, aMax: aMax,
+           px: function(e) { return W / 2 + e * scale; },
+           py: function(n) { return H - pad - n * scale; } };
 }
 
 function enu(t) {
@@ -23,45 +38,101 @@ function enu(t) {
   return { e: t.range_m * Math.sin(a), n: t.range_m * Math.cos(a) };
 }
 
+function hexA(hex, a) {
+  var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+}
+
+function colorOf(no) { return TRACK_COLORS[Math.abs(no) % TRACK_COLORS.length]; }
+
+function drawGrid360(c, g) {
+  // range rings every 200 m
+  c.font = "12px ui-monospace, monospace";
+  for (var r = 200; r <= g.rMax + 1e-6; r += 200) {
+    c.beginPath(); c.arc(g.cx, g.cy, r * g.scale, 0, 2 * Math.PI);
+    c.strokeStyle = "rgba(160,180,200,0.26)"; c.setLineDash([4, 4]); c.lineWidth = 1; c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#8fa3b8"; c.textAlign = "left"; c.fillText(r + " m", g.cx + 4, g.cy - r * g.scale - 3);
+  }
+  // bearing lines every 30°, north emphasised, cardinal points labelled
+  c.textAlign = "center";
+  for (var d = 0; d < 360; d += 30) {
+    var a = d * Math.PI / 180;
+    var x = g.cx + Math.sin(a) * g.rMax * g.scale, y = g.cy - Math.cos(a) * g.rMax * g.scale;
+    c.beginPath(); c.moveTo(g.cx, g.cy); c.lineTo(x, y);
+    c.strokeStyle = d === 0 ? "rgba(200,220,240,0.45)" : "rgba(160,180,200,0.17)"; c.stroke();
+    var lx = g.cx + Math.sin(a) * (g.rMax * g.scale + 16), ly = g.cy - Math.cos(a) * (g.rMax * g.scale + 16);
+    var card = { 0: "K", 90: "D", 180: "G", 270: "B" }[d];
+    c.fillStyle = card ? "#dce6f2" : "#73869c";
+    c.font = card ? "bold 13px sans-serif" : "11px ui-monospace, monospace";
+    c.fillText(card || d + "°", lx, ly + 4);
+  }
+}
+
+function drawZone(c, g) {
+  if (!rzone) return;
+  var x = g.px(rzone.center_e_m), y = g.py(rzone.center_n_m), rr = rzone.radius_m * g.scale;
+  var hot = ralarms.length > 0;
+  c.beginPath(); c.arc(x, y, Math.max(rr, 3), 0, 2 * Math.PI);
+  c.fillStyle = hot ? "rgba(224,48,48,0.18)" : "rgba(224,168,0,0.10)"; c.fill();
+  c.strokeStyle = hot ? "rgba(255,90,90,0.95)" : "rgba(224,168,0,0.65)"; c.lineWidth = 2; c.stroke();
+  c.fillStyle = hot ? "#ff8a8a" : "#c8a53c"; c.font = "11px sans-serif"; c.textAlign = "center";
+  c.fillText("korunan hacim " + rzone.radius_m.toFixed(0) + " m", x, y - Math.max(rr, 3) - 5);
+}
+
+function drawSweep(c, g) {
+  if (!g.full || rscan_s <= 0) return;
+  var phase = (ranim / 1000) % rscan_s / rscan_s, a = phase * 2 * Math.PI;
+  var R = g.rMax * g.scale;
+  var grad = c.createLinearGradient(g.cx, g.cy, g.cx + Math.sin(a) * R, g.cy - Math.cos(a) * R);
+  grad.addColorStop(0, "rgba(90,230,170,0.45)"); grad.addColorStop(1, "rgba(90,230,170,0)");
+  c.beginPath(); c.moveTo(g.cx, g.cy); c.lineTo(g.cx + Math.sin(a) * R, g.cy - Math.cos(a) * R);
+  c.strokeStyle = grad; c.lineWidth = 2; c.stroke();
+}
+
 function drawPlan() {
   var cv = document.getElementById("rcv"), c = cv.getContext("2d");
-  var g = planGeometry(rgrid || { range_max_m: 1000, azimuth_min_deg: -29, azimuth_max_deg: 29 }, cv.width, cv.height, 1);
+  var g = planGeometry(rgrid || { range_max_m: 1000, azimuth_min_deg: -180, azimuth_max_deg: 180 }, cv.width, cv.height, 1);
   c.fillStyle = "#0f1419"; c.fillRect(0, 0, g.W, g.H);
-  // FOV wedge
-  c.beginPath(); c.moveTo(g.cx, g.base);
-  for (var k = 0; k <= 40; k++) {
-    var az = g.aMin + (g.aMax - g.aMin) * k / 40;
-    c.lineTo(g.px(g.rMax * Math.sin(az)), g.py(g.rMax * Math.cos(az)));
-  }
-  c.closePath(); c.fillStyle = "rgba(106,169,255,0.07)"; c.fill();
-  c.strokeStyle = "rgba(106,169,255,0.5)"; c.lineWidth = 1; c.stroke();
-  // range rings every 200 m, labelled in metres
-  c.font = "12px ui-monospace, monospace"; c.textAlign = "left";
-  for (var r = 200; r <= g.rMax + 1e-6; r += 200) {
-    c.beginPath();
-    for (var j = 0; j <= 60; j++) {
-      var a2 = g.aMin + (g.aMax - g.aMin) * j / 60;
-      var x = g.px(r * Math.sin(a2)), y = g.py(r * Math.cos(a2));
-      if (j === 0) c.moveTo(x, y); else c.lineTo(x, y);
-    }
-    c.strokeStyle = "rgba(160,180,200,0.28)"; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
-    c.fillStyle = "#8fa3b8"; c.fillText(r + " m", g.px(4), g.py(r) - 3);
-  }
-  // azimuth lines every 10 deg, labelled in degrees
-  c.textAlign = "center";
-  for (var d = Math.ceil(g.aMin * 180 / Math.PI / 10) * 10; d <= g.aMax * 180 / Math.PI + 1e-6; d += 10) {
-    var ar = d * Math.PI / 180;
+  if (g.full) {
+    c.beginPath(); c.arc(g.cx, g.cy, g.rMax * g.scale, 0, 2 * Math.PI);
+    c.fillStyle = "rgba(106,169,255,0.05)"; c.fill();
+    c.strokeStyle = "rgba(106,169,255,0.4)"; c.lineWidth = 1; c.stroke();
+    drawGrid360(c, g);
+  } else {
     c.beginPath(); c.moveTo(g.cx, g.base);
-    c.lineTo(g.px(g.rMax * Math.sin(ar)), g.py(g.rMax * Math.cos(ar)));
-    c.strokeStyle = d === 0 ? "rgba(160,180,200,0.4)" : "rgba(160,180,200,0.2)"; c.stroke();
-    c.fillStyle = "#8fa3b8";
-    c.fillText(d + "°", g.px((g.rMax + 16 / g.scale) * Math.sin(ar)), g.py((g.rMax + 16 / g.scale) * Math.cos(ar)) + 4);
+    for (var k = 0; k <= 40; k++) {
+      var az = g.aMin + (g.aMax - g.aMin) * k / 40;
+      c.lineTo(g.px(g.rMax * Math.sin(az)), g.py(g.rMax * Math.cos(az)));
+    }
+    c.closePath(); c.fillStyle = "rgba(106,169,255,0.07)"; c.fill();
+    c.strokeStyle = "rgba(106,169,255,0.5)"; c.lineWidth = 1; c.stroke();
+    c.font = "12px ui-monospace, monospace"; c.textAlign = "left";
+    for (var r = 200; r <= g.rMax + 1e-6; r += 200) {
+      c.beginPath();
+      for (var j = 0; j <= 60; j++) {
+        var a2 = g.aMin + (g.aMax - g.aMin) * j / 60;
+        var x2 = g.px(r * Math.sin(a2)), y2 = g.py(r * Math.cos(a2));
+        if (j === 0) c.moveTo(x2, y2); else c.lineTo(x2, y2);
+      }
+      c.strokeStyle = "rgba(160,180,200,0.28)"; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#8fa3b8"; c.fillText(r + " m", g.px(4), g.py(r) - 3);
+    }
+    c.textAlign = "center";
+    for (var d = Math.ceil(g.aMin * 180 / Math.PI / 10) * 10; d <= g.aMax * 180 / Math.PI + 1e-6; d += 10) {
+      var ar = d * Math.PI / 180;
+      c.beginPath(); c.moveTo(g.cx, g.base);
+      c.lineTo(g.px(g.rMax * Math.sin(ar)), g.py(g.rMax * Math.cos(ar)));
+      c.strokeStyle = d === 0 ? "rgba(160,180,200,0.4)" : "rgba(160,180,200,0.2)"; c.stroke();
+      c.fillStyle = "#8fa3b8";
+      c.fillText(d + "°", g.px((g.rMax + 16 / g.scale) * Math.sin(ar)), g.py((g.rMax + 16 / g.scale) * Math.cos(ar)) + 4);
+    }
   }
-  // radar marker
-  c.fillStyle = "#e6edf5"; c.beginPath(); c.arc(g.cx, g.base, 5, 0, 2 * Math.PI); c.fill();
-  // trails, arrows, numbered targets
+  drawZone(c, g);
+
+  var alarmNos = {};
+  ralarms.forEach(function(a) { alarmNos[a.target_no] = a.level; });
   rtargets.forEach(function(t) {
-    var col = TRACK_COLORS[(t.no - 1) % TRACK_COLORS.length], p = enu(t), tr = rtrails[t.no] || [];
+    var col = colorOf(t.no), p = enu(t), tr = rtrails[t.no] || [];
     for (var i = 1; i < tr.length; i++) {
       c.strokeStyle = hexA(col, 0.45 * (1 - (rlast_t - tr[i].t) / TRAIL_S)); c.lineWidth = 2;
       c.beginPath(); c.moveTo(g.px(tr[i - 1].e), g.py(tr[i - 1].n)); c.lineTo(g.px(tr[i].e), g.py(tr[i].n)); c.stroke();
@@ -69,29 +140,78 @@ function drawPlan() {
     var x = g.px(p.e), y = g.py(p.n);
     c.strokeStyle = hexA(col, 0.9); c.lineWidth = 2;
     c.beginPath(); c.moveTo(x, y); c.lineTo(g.px(p.e + t.vx_mps * ARROW_S), g.py(p.n + t.vy_mps * ARROW_S)); c.stroke();
-    c.fillStyle = hexA(col, 0.2); c.beginPath(); c.arc(x, y, 17, 0, 2 * Math.PI); c.fill();
-    c.fillStyle = col; c.beginPath(); c.arc(x, y, 11, 0, 2 * Math.PI); c.fill();
-    c.fillStyle = "#0f1419"; c.font = "bold 13px sans-serif"; c.textAlign = "center"; c.fillText(String(t.no), x, y + 4.5);
-    c.fillStyle = "#cfd8e3"; c.font = "12px sans-serif"; c.textAlign = "left"; c.fillText(CLASS_TR[t.cls] || t.cls, x + 20, y + 4);
+    if (alarmNos[t.no]) {
+      c.strokeStyle = "rgba(255,70,70,0.95)"; c.lineWidth = 2;
+      c.beginPath(); c.arc(x, y, 22, 0, 2 * Math.PI); c.stroke();
+    }
+    c.fillStyle = hexA(col, 0.2); c.beginPath(); c.arc(x, y, 15, 0, 2 * Math.PI); c.fill();
+    c.fillStyle = t.status === "coasting" ? hexA(col, 0.45) : col;
+    c.beginPath(); c.arc(x, y, 10, 0, 2 * Math.PI); c.fill();
+    c.fillStyle = "#0f1419"; c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillText(String(t.no), x, y + 4);
+    c.fillStyle = "#cfd8e3"; c.font = "12px sans-serif"; c.textAlign = "left";
+    c.fillText((CLASS_TR[t.cls] || t.cls) + (t.status === "coasting" ? " (körleme)" : ""), x + 18, y + 4);
   });
-  // watermark
+  // radar marker, on top of everything in the middle
+  c.fillStyle = "#e6edf5"; c.beginPath(); c.arc(g.cx, g.cy, 5, 0, 2 * Math.PI); c.fill();
+  drawSweep(c, g);
   c.fillStyle = "rgba(255,90,90,0.9)"; c.font = "bold 14px sans-serif"; c.textAlign = "left";
   c.fillText("SİMÜLASYON", 10, 20);
+  if (rmode === "replay") {
+    c.fillStyle = "rgba(106,169,255,0.95)"; c.fillText("REPLAY" + (rsession ? " · " + rsession : ""), 10, 38);
+  }
 }
 
-function hexA(hex, a) {
-  var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-  return "rgba(" + r + "," + g + "," + b + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+function animate() {
+  ranim = performance.now();
+  drawPlan();
+  rraf = requestAnimationFrame(animate);
 }
 
 function renderTable() {
   var body = document.getElementById("rtbody");
+  if (!rtargets.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:left">(izleyici onaylanmış hedef bildirmiyor)</td></tr>';
+    return;
+  }
+  var alarmNos = {};
+  ralarms.forEach(function(a) { alarmNos[a.target_no] = a.level; });
   body.innerHTML = rtargets.map(function(t) {
-    var col = TRACK_COLORS[(t.no - 1) % TRACK_COLORS.length];
-    return '<tr><td><span class="rno" style="background:' + col + '">' + t.no + "</span></td><td>" +
+    return '<tr><td><span class="rno" style="background:' + colorOf(t.no) + '">' + t.no + "</span></td><td>" +
       (CLASS_TR[t.cls] || t.cls) + "</td><td>" + t.range_m.toFixed(0) + "</td><td>" +
-      t.azimuth_deg.toFixed(1) + "</td><td>" + t.speed_mps.toFixed(1) + "</td></tr>";
+      t.azimuth_deg.toFixed(1) + "</td><td>" + t.speed_mps.toFixed(1) + "</td><td>" +
+      (alarmNos[t.no] ? LEVEL_TR[alarmNos[t.no]] : t.status === "coasting" ? "körleme" : "–") + "</td></tr>";
   }).join("");
+}
+
+function renderAlarms() {
+  var box = document.getElementById("ralarm"), list = document.getElementById("ralarm-list");
+  var worst = null, order = { advisory: 1, caution: 2, warning: 3 };
+  ralarms.forEach(function(a) { if (!worst || order[a.level] > order[worst.level]) worst = a; });
+  box.dataset.l = worst ? LEVEL_TR[worst.level] : "";
+  box.textContent = worst ? LEVEL_TR[worst.level] + " · hedef " + worst.target_no : "Alarm yok";
+  list.innerHTML = ralarms.length ? ralarms.map(function(a) {
+    return "<li><b>" + LEVEL_TR[a.level] + "</b> · hedef " + a.target_no + " · menzil " + a.range_m.toFixed(0) +
+      " m · olaya kalan " + (a.tte_s === null ? "–" : a.tte_s.toFixed(1) + " s") +
+      " · P(olay≤" + a.horizon_s + " s) = " + a.p_event.toFixed(3) + " · sınıf: " + (CLASS_TR[a.cls] || a.cls) + "</li>";
+  }).join("") : "";
+}
+
+function renderOperatingPoint(op, alarmsEnabled, classNote) {
+  var el = document.getElementById("rop");
+  if (!alarmsEnabled || !op) {
+    el.innerHTML = "<b>Bu kaynak alarm üretmez.</b>";
+    return;
+  }
+  var m = op.measured || {};
+  el.innerHTML =
+    "Çalışma noktası <b>dondurulmuş</b>: p_raise " + op.p_raise + " / p_clear " + op.p_clear +
+    " · ölçülen <b>" + (m.false_alerts_per_hour === undefined ? "?" : m.false_alerts_per_hour.toFixed(2)) +
+    " yanlış alarm/saat</b> (" + (m.benign_hours === undefined ? "?" : m.benign_hours.toFixed(2)) + " saat iyi-niyetli trafik)" +
+    " · ortanca lead <b>" + (m.lead_time_s_median === null || m.lead_time_s_median === undefined ? "–" : m.lead_time_s_median.toFixed(1) + " s") +
+    "</b> · lead ≥ 20 s geri çağırma " + (m.recall_at_lead_ge_20s === undefined ? "?" : m.recall_at_lead_ge_20s.toFixed(3)) +
+    " · deney <code>" + op.experiment_id + "</code>" +
+    (op.sc2_rate_target_met === false ? ' · <b style="color:#ff8a8a">SC2 karşılanmadı</b>' : "") +
+    (classNote ? "<br><b>" + classNote + "</b>" : "");
 }
 
 function renderDev(dev) {
@@ -101,50 +221,112 @@ function renderDev(dev) {
   Object.keys(ids).forEach(function(k) { document.getElementById(ids[k]).src = dev.images[k]; });
   document.getElementById("dev-plots").textContent = dev.plots.length
     ? dev.plots.map(function(p) { return p.range_m + " m / " + p.azimuth_deg + "°"; }).join("  ·  ") : "(yok)";
-  var f = dev.found_by_chain || {};
-  document.getElementById("dev-found").innerHTML = Object.keys(f).map(function(no) {
-    return '<span class="rno" style="background:' + TRACK_COLORS[(no - 1) % TRACK_COLORS.length] + '">' + no + "</span> " +
-      (f[no] ? "bulundu" : "<b>bulunamadı</b>");
-  }).join(" &nbsp; ");
+  var found = document.getElementById("dev-found");
+  if (dev.truth) {
+    found.innerHTML = dev.truth.length ? dev.truth.map(function(t) {
+      return "<span>" + t.cls + " @ " + t.range_m + " m / " + t.azimuth_deg + "°</span>";
+    }).join(" &nbsp;·&nbsp; ") : "(sahnede hedef yok)";
+  } else if (dev.found_by_chain) {
+    found.innerHTML = Object.keys(dev.found_by_chain).map(function(no) {
+      return '<span class="rno" style="background:' + colorOf(+no) + '">' + no + "</span> " +
+        (dev.found_by_chain[no] ? "bulundu" : "<b>bulunamadı</b>");
+    }).join(" &nbsp; ");
+  }
 }
 
 function onRadarMessage(m) {
   if (m.type === "started") {
-    rgrid = m.grid;
+    rgrid = m.grid; rzone = m.zone || null; rmode = m.mode || "live";
+    rscan_s = m.scan_period_s || 0.5;
     document.getElementById("rsource").textContent = m.source_name;
+    renderOperatingPoint(m.operating_point, m.alarms_enabled, m.class_note);
+    document.getElementById("rsweep-note").textContent =
+      "Veri her " + rscan_s.toFixed(1) + " s'de bir tam 360° kare olarak gelir; süpürme çizgisi yalnızca gösterim amaçlıdır. " +
+      "Blipler ölçülen son konumda durur, ara karede ileri sayılmaz.";
+  } else if (m.type === "recording") {
+    rsession = m.session_id;
+    document.getElementById("rrec").textContent = "kaydediliyor → " + m.session_id;
   } else if (m.type === "snapshot") {
     if (m.t_s < rlast_t) rtrails = {};
-    rlast_t = m.t_s; rtargets = m.targets;
+    rmode = m.mode || rmode;
+    if (m.replay_session_id) rsession = m.replay_session_id;
+    rlast_t = m.t_s; rtargets = m.targets; ralarms = m.alarms || [];
+    if (m.scene_id && m.scene_id !== rscene) { rscene = m.scene_id; rtrails = {}; }
     rtargets.forEach(function(t) {
       var p = enu(t), tr = rtrails[t.no] = rtrails[t.no] || [];
       tr.push({ e: p.e, n: p.n, t: m.t_s });
       while (tr.length && m.t_s - tr[0].t > TRAIL_S) tr.shift();
     });
-    document.getElementById("rstat").textContent = "t = " + m.t_s.toFixed(1) + " s · " + rtargets.length + " hedef";
-    renderTable(); drawPlan(); renderDev(m.developer);
+    document.getElementById("rstat").textContent =
+      (rmode === "replay" ? "REPLAY · " : "canlı · ") + "t = " + m.t_s.toFixed(1) + " s · " +
+      rtargets.length + " hedef · " + ralarms.length + " alarm" + (m.scene_id ? " · sahne " + m.scene_id : "");
+    renderTable(); renderAlarms(); renderDev(m.developer);
+  } else if (m.type === "ended") {
+    document.getElementById("rstat").textContent += " · akış bitti";
   } else if (m.type === "error") {
     document.getElementById("rstat").textContent = "Hata: " + m.message;
+    document.getElementById("rop").innerHTML = '<b style="color:#ff8a8a">' + m.message + "</b>";
   }
+}
+
+function radarStartMessage() {
+  var mode = document.getElementById("rmode").value;
+  if (mode === "replay") {
+    var sid = document.getElementById("rsessions").value;
+    if (!sid) { document.getElementById("rstat").textContent = "Önce bir oturum seçin."; return null; }
+    return { type: "start", replay: sid };
+  }
+  return { type: "start", source: mode, record: document.getElementById("rrecord").checked };
 }
 
 function startRadar() {
   if (rws) return;
+  var msg = radarStartMessage();
+  if (!msg) return;
+  rtargets = []; ralarms = []; rtrails = {}; rlast_t = -1; rscene = null; rsession = null;
+  rmode = msg.replay ? "replay" : "live";
+  document.getElementById("rrec").textContent = "";
   var proto = location.protocol === "https:" ? "wss://" : "ws://";
   rws = new WebSocket(proto + location.host + "/ws/radar");
-  rws.onopen = function() { rws.send(JSON.stringify({ type: "start" })); };
+  rws.onopen = function() { rws.send(JSON.stringify(msg)); };
   rws.onmessage = function(ev) { onRadarMessage(JSON.parse(ev.data)); };
   rws.onclose = function() { rws = null; };
+  if (!rraf) animate();
 }
 
-function stopRadar() { if (rws) { rws.close(); rws = null; } }
+function stopRadar() {
+  if (rws) { try { rws.send(JSON.stringify({ type: "stop" })); } catch (e) {} rws.close(); rws = null; }
+  if (rraf) { cancelAnimationFrame(rraf); rraf = null; }
+  loadSessions();
+}
+
+function loadSessions() {
+  fetch("/api/sessions").then(function(r) { return r.json(); }).then(function(d) {
+    var sel = document.getElementById("rsessions"), cur = sel.value;
+    sel.innerHTML = (d.sessions || []).map(function(s) {
+      return '<option value="' + s.session_id + '">' + s.session_id + " · " + s.messages +
+        " mesaj · " + s.size_mb + " MB</option>";
+    }).join("") || '<option value="">(kayıt yok)</option>';
+    if (cur) sel.value = cur;
+  }).catch(function() {});
+}
 
 function showTab(name) {
   document.getElementById("tab-camera").hidden = name !== "camera";
   document.getElementById("tab-radar").hidden = name !== "radar";
   document.getElementById("nav-camera").classList.toggle("active", name === "camera");
   document.getElementById("nav-radar").classList.toggle("active", name === "radar");
-  if (name === "radar") { drawPlan(); startRadar(); } else stopRadar();
+  if (name === "radar") { drawPlan(); loadSessions(); startRadar(); } else stopRadar();
 }
 
 document.getElementById("nav-camera").onclick = function() { showTab("camera"); };
 document.getElementById("nav-radar").onclick = function() { showTab("radar"); };
+document.getElementById("rbtn-start").onclick = function() { startRadar(); };
+document.getElementById("rbtn-stop").onclick = function() { stopRadar(); };
+document.getElementById("rbtn-restart").onclick = function() { stopRadar(); startRadar(); };
+document.getElementById("rmode").onchange = function() {
+  var replay = this.value === "replay";
+  document.getElementById("rsessions").disabled = !replay;
+  document.getElementById("rrecord").disabled = replay;
+  stopRadar();
+};

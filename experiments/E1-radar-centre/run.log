@@ -1,0 +1,39 @@
+SC7: empirical Pfa 1.047e-04 nominal 1.0e-04 CI 1.005e-04..1.091e-04 pass=False | false plots/frame 0.000
+  25/200 scenarios
+  50/200 scenarios
+  75/200 scenarios
+  100/200 scenarios
+  125/200 scenarios
+  150/200 scenarios
+  175/200 scenarios
+  200/200 scenarios
+
+Pd by class and range (truth scans in brackets):
+  bird|0-150m                  0.991  [857]
+  bird|150-300m                0.969  [6014]
+  bird|300-450m                0.990  [2372]
+  bird|450-600m                0.984  [1078]
+  bird|600-1000m               0.752  [714]
+  drone|0-150m                 0.994  [6208]
+  drone|150-300m               0.995  [11155]
+  drone|300-450m               0.984  [5726]
+  drone|450-600m               0.996  [485]
+  drone|600-1000m              1.000  [66]
+  manned_aircraft|150-300m     0.978  [46]
+  manned_aircraft|300-450m     0.992  [488]
+  manned_aircraft|450-600m     0.974  [424]
+  manned_aircraft|600-1000m    0.978  [550]
+false plots/frame in scenarios: 0.000
+
+p_raise  H1 recall  lead>=20s  median lead  false alerts/h
+  0.010   0.984      0.683         22.7        113.87
+  0.015   0.952      0.540         20.8        42.04
+  0.020   0.873      0.127         15.9        3.50
+  0.030   0.794      0.000         11.1        0.88
+  0.050   0.444      0.000          4.9        0.00
+  0.080   0.111      0.000          1.7        0.00
+  0.150   0.000      0.000            -        0.00
+  0.300   0.000      0.000            -        0.00
+  0.600   0.000      0.000            -        0.00
+
+wrote experiments\E1-radar-centre\final.json in 1927.1 s

@@ -9,7 +9,8 @@ Endpoints:
 - `GET  /api/video/preview?path=...`  opens the given local video just long
   enough to read its first frame and report fps/resolution.
 - `WS   /ws/fixed`                    fixed-camera detector + warning engine.
-- `WS   /ws/radar`                    simulated radar targets (SIMULATION, no alarms).
+- `WS   /ws/radar`                    simulated radar: live Track P chain or a replay.
+- `GET  /api/sessions`                recorded radar sessions available for replay.
 - `GET  /`                            serves the local static frontend.
 
 Assumptions:
@@ -24,6 +25,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
+import time
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -34,9 +36,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
 from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
-from airews.stream.radar_source import RadarTargetSource, snapshot_to_wire
+from airews.stream.radar_replay import (
+    RadarRecorder,
+    ReplayError,
+    list_sessions,
+    replay_messages,
+)
+from airews.stream.radar_source import RadarTargetSource, snapshot_to_wire, source_descriptor
 from airews.stream.video_source import VideoSource, VideoSourceError, resize_for_wire
 from airews.stream.zone import ZonePolygon
+from experiments.runner import git_commit
 
 logger = logging.getLogger("airews.stream")
 
@@ -212,53 +221,136 @@ async def ws_fixed(websocket: WebSocket) -> None:
             pass
 
 
-RADAR_TICK_S = 0.1  # 10 Hz target updates
-RADAR_DEV_EVERY = 5  # developer view (simulated frame + CFAR chain) at 2 Hz
+RADAR_TICK_S = 0.1  # fallback tick for a source that declares no scan period
+RADAR_DEV_EVERY_LEGACY = 5  # scripted scenario source: developer view at 2 Hz of a 10 Hz tick
+RADAR_REPLAY_MAX_SLEEP_S = 2.0  # never stall a replay on a gap in the recording
 
 
-def make_radar_source() -> RadarTargetSource:
-    """The adapter seam: swap this one function for a real-radar source later."""
-    from airews.eval.radar_scenario_source import ScenarioRadarSource
+def make_radar_source(kind: str = "live") -> RadarTargetSource:
+    """The adapter seam: swap this one function for a real-radar source later.
 
-    return ScenarioRadarSource()
+    - `"live"` (default): the full Track P chain, targets from the tracker, alarms at the
+      frozen operating point (`airews.eval.radar_live_source`).
+    - `"scenario"`: the five scripted targets whose class the scenario states, no alarms.
+      Kept as the presentation fallback and as the rollback path of the ADR-010 amendment.
+    """
+    if kind == "scenario":
+        from airews.eval.radar_scenario_source import ScenarioRadarSource
+
+        return ScenarioRadarSource()
+    if kind != "live":
+        raise ValueError(f"unknown radar source {kind!r}; use 'live' or 'scenario'")
+    from airews.eval.radar_live_source import LiveRadarSource
+
+    return LiveRadarSource()
+
+
+@app.get("/api/sessions")
+def api_sessions() -> JSONResponse:
+    """Recorded radar sessions available for replay (newest first)."""
+    return JSONResponse({"sessions": list_sessions()})
+
+
+def _session_meta(source: RadarTargetSource, kind: str, period_s: float) -> dict:
+    """What produced this recording. Written once, at the top of the session folder."""
+    cfg = getattr(source, "cfg", None)
+    scenarios = getattr(cfg, "scenarios", None)
+    return {
+        "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "source_kind": kind,
+        "source_name": source.name,
+        "is_simulation": source.is_simulation,
+        "scan_period_s": period_s,
+        "scenario_set_id": getattr(scenarios, "set_id", None),
+        "scenario_set_hash": scenarios.config_hash() if scenarios is not None else None,
+        "live_config": cfg.as_dict() if hasattr(cfg, "as_dict") else None,
+        "operating_point": getattr(source, "operating_point", None),
+        "operating_point_file": "configs/radar/demo_operating_point.json",
+        "git_commit": git_commit(),
+    }
+
+
+async def _stream_replay(
+    websocket: WebSocket, session_id: str, realtime: bool, max_messages: int | None
+) -> None:
+    """Play a recorded session back through the same socket, with `mode` = "replay"."""
+    import asyncio
+
+    prev_t: float | None = None
+    sent = 0
+    for msg in replay_messages(session_id):
+        if max_messages is not None and sent >= max_messages:
+            break
+        t = msg.get("t_s")
+        if realtime and prev_t is not None and isinstance(t, int | float):
+            await asyncio.sleep(max(0.0, min(RADAR_REPLAY_MAX_SLEEP_S, float(t) - prev_t)))
+        if isinstance(t, int | float):
+            prev_t = float(t)
+        await websocket.send_json(msg)
+        sent += 1
 
 
 @app.websocket("/ws/radar")
 async def ws_radar(websocket: WebSocket) -> None:
-    """Radar tab feed: target list + grid. SIMULATION; never carries alarms."""
+    """Radar tab feed. Always a SIMULATION; `mode` says whether it is live or a replay.
+
+    Start message: `{"type": "start", "source": "live"|"scenario", "replay": "<session_id>",
+    "record": true, "realtime": true, "max_ticks": 0}`. `replay` wins over `source`.
+    """
     import asyncio
 
     await websocket.accept()
+    recorder: RadarRecorder | None = None
     try:
         raw = await websocket.receive_json()
+        if raw.get("type") != "start":
+            await websocket.send_json({"type": "error", "message": "first message must be start"})
+            return
         max_ticks = int(raw.get("max_ticks", 0)) or None  # tests only; 0 = run until closed
         realtime = bool(raw.get("realtime", True))
-        source = make_radar_source()
-        g = source.grid
-        await websocket.send_json(
-            {
-                "type": "started",
-                "source_name": source.name,
-                "is_simulation": source.is_simulation,
-                "alarms_enabled": False,
-                "grid": {
-                    "range_max_m": g.range_max_m,
-                    "azimuth_min_deg": g.azimuth_min_deg,
-                    "azimuth_max_deg": g.azimuth_max_deg,
-                },
-            }
-        )
+
+        replay_id = raw.get("replay")
+        if replay_id:
+            try:
+                await _stream_replay(websocket, str(replay_id), realtime, max_ticks)
+            except ReplayError as exc:
+                await websocket.send_json({"type": "error", "message": str(exc)})
+            return
+
+        kind = str(raw.get("source", "live"))
+        try:
+            source = make_radar_source(kind)
+        except Exception as exc:  # noqa: BLE001  (a bad config must reach the page verbatim)
+            logger.warning("radar source %r unavailable: %s", kind, exc)
+            await websocket.send_json({"type": "error", "message": str(exc)})
+            return
+
+        period_s = float(getattr(source, "scan_period_s", 0.0) or RADAR_TICK_S)
+        dev_every = 1 if getattr(source, "scan_period_s", None) else RADAR_DEV_EVERY_LEGACY
+        started = {"type": "started", "mode": "live", **source_descriptor(source)}
+        await websocket.send_json(started)
+
+        if bool(raw.get("record", True)):
+            recorder = RadarRecorder(_session_meta(source, kind, period_s))
+            recorder.write(started)
+            await websocket.send_json(
+                {"type": "recording", "session_id": recorder.session_id}
+            )
+
         loop = asyncio.get_running_loop()
         tick = 0
         while max_ticks is None or tick < max_ticks:
-            t_s = tick * RADAR_TICK_S
-            msg = snapshot_to_wire(source, source.snapshot(t_s))
-            if tick % RADAR_DEV_EVERY == 0:
+            t_s = tick * period_s
+            snap = await loop.run_in_executor(None, source.snapshot, t_s)
+            msg = snapshot_to_wire(source, snap, mode="live")
+            if tick % dev_every == 0:
                 msg["developer"] = await loop.run_in_executor(None, source.developer_view, t_s)
             await websocket.send_json(msg)
+            if recorder is not None:
+                recorder.write(msg)
             tick += 1
             if realtime:
-                await asyncio.sleep(RADAR_TICK_S)
+                await asyncio.sleep(period_s)
     except WebSocketDisconnect:
         logger.info("client disconnected from /ws/radar")
     except Exception as exc:  # noqa: BLE001
@@ -268,6 +360,8 @@ async def ws_radar(websocket: WebSocket) -> None:
         except Exception:
             pass
     finally:
+        if recorder is not None:
+            recorder.close()
         try:
             await websocket.send_json({"type": "ended"})
         except Exception:

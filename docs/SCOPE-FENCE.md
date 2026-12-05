@@ -8,7 +8,7 @@ here means changing its source first.
 
 | Not done | Why | Source |
 |---|---|---|
-| Real radar hardware or live radar data | No hardware; the Radar Simulation tab is scenario-driven, its classes are stated by the scenario, it raises no alarms and is always labelled "SİMÜLASYON" | CLAUDE.md Scope; README honesty table |
+| Real radar hardware or live radar data | No hardware. The Radar Simulation tab runs a synthetic scene through the project's own chain and is always labelled "SİMÜLASYON" | CLAUDE.md Scope; README honesty table |
 | Field-performance claims | Every figure is a simulation- or dataset-validated method | CLAUDE.md Mission |
 | Anything beyond detection and early warning | Civil airspace protection only | CLAUDE.md Mission |
 | Sea, land, SAR, GPR, weather radar domains | Air domain only (drones, birds, manned aircraft) | CLAUDE.md Scope |
@@ -21,8 +21,9 @@ here means changing its source first.
 | CFAR plot extraction on KTH segments | Target-centred, 5 range cells, no scene | CLAUDE.md Do NOT |
 | A range for an object whose class is unreliable | A default size is a guess shown as a range | ADR-008 Section 6 |
 | Motion-first video path (and its old page) | Moving cameras classify every moving thing; removed 2026-12-03, still in git (`pre-ui-cleanup`) | ADR-010 and its amendment |
-| MP4 backup recording of the demo (SC6) | Lived in the removed interface; no UI path now, the owner can ask for a screen recording instead | ADR-010 amendment |
-| Radar-tab alarms or class perception | The tab shows scenario-stated classes only and raises nothing | ADR-010 amendment |
+| MP4 backup recording of the demo (SC6) | Lived in the removed interface; no UI path now, the owner can ask for a screen recording instead. **SC6's replay half is back** (2026-12-05): a live radar session is recorded to `data/sessions/<id>/radar.jsonl` and replays in the same page with a REPLAY badge | ADR-010 amendments 2026-12-03 and 2026-12-05 |
+| Class perception in the radar tab | Track P is class-agnostic until Gate G2: every target is "bilinmeyen", and **the alarm can be raised by a bird**. The micro-Doppler simulator + KTH classifier that would change this is Stage 2 and is not built | ADR-010 amendment 2026-12-05; CLAUDE.md Architecture (Track S) |
+| A radar-tab alarm at a threshold nobody measured | The tab does raise alarms now, but only from `configs/radar/demo_operating_point.json`, frozen from `experiments/E1-radar-centre` by a rule fixed before the run; the server refuses to start the live source if that file is missing or was frozen on another geometry | ADR-010 amendment 2026-12-05; CLAUDE.md rule 10 |
 | IMM forecaster | Not implemented; reported as "not run", SC2 partly met | ADR-006 Section 4c |
 | Tuning on any test set | Thresholds are chosen on validation and frozen | CLAUDE.md rule 11 |
 
@@ -36,8 +37,12 @@ here means changing its source first.
 | Radar-frame morphology at the image border | a target in the first range cell is eroded | F-12-07; strict xfail in `tests/unit/test_radar_chain_near_range.py` |
 | CA-CFAR Pfa, interior of the frame | 1.001e-4 against a nominal 1e-4 over 73.4M cells (SC7 passes) | `experiments/E1/sc7_followup.json` |
 | CA-CFAR Pfa, outermost 10 range cells at each end | 1.101e-4, **10% high**, nominal outside the CI: `edge_mode="nearest"` folds the training window | same file; same border band as F-12-07 |
-| H1 lead time at a controlled false-alert rate (SC2) | **not met**: at 0.44 false alerts/h the recall at lead >= 20 s is 0.000 and the median lead 2.5 s; 20 s of median lead costs 125 false alerts/h. Class-agnostic chain, CV forecaster, no IMM arm | `experiments/E1/RESULTS.md` |
-| In the Radar Simulation developer view the CFAR chain can miss scenario targets | e.g. a drone at 250 m is lost when a bird sits 100 m nearer and 15 deg away; a drone-RCS target beyond ~450 m is lost; the view prints which targets it found | `eval/radar_scenario_source.py` `found_by_chain`; same mechanism as the rows above |
+| H1 lead time at a controlled false-alert rate (SC2), volume 150 m north | **not met**: at 0.44 false alerts/h the recall at lead >= 20 s is 0.000 and the median lead 2.5 s; 20 s of median lead costs 125 false alerts/h. Class-agnostic chain, CV forecaster, no IMM arm | `experiments/E1/RESULTS.md` |
+| Same (SC2), volume **on the radar** - the demo's geometry | **rate leg met, lead leg not met.** At the frozen demo point: 2 false alerts in 2.283 h (**0.88/h**), H1 recall 0.794 [0.683, 0.889], **median lead 11.1 s**, recall at lead >= 20 s **0.000**. 20 s of median lead costs 42 false alerts/h (recall@20s 0.540, ceiling 0.8095). Still class-agnostic, CV only, no IMM | `experiments/E1-radar-centre/RESULTS.md`; `configs/radar/demo_operating_point.json` |
+| The demo's radar alarm rate is a lower bound | The 0.88/h above is measured against families S1-S3 only: straight-line benign passes. S5-S8 (approach-and-abort, flocks, degraded sensing) are not built, so harder traffic is unmeasured | same file, section 6 |
+| In the Radar Simulation developer view the CFAR chain can miss scenario targets | e.g. a drone at 250 m is lost when a bird sits 100 m nearer and 15 deg away; in the scripted fallback source a drone-RCS target beyond ~450 m is lost (that source uses the demo calibration); the view prints which targets it found | `eval/radar_scenario_source.py` `found_by_chain`; same mechanism as the rows above |
+| The 360 deg PPI's azimuth seam at +-180 deg | `edge_mode="nearest"` treats +-180 deg as an image edge and does not wrap it, so the CFAR training window folds there. Measured Pfa in that band 1.072e-4, **7% high but with the nominal still inside its CI** [9.76e-5, 1.17e-4] over 4.32M cells - unlike the range edge, this is not resolved as a bias at that sample size. A target crossing the seam may behave slightly differently from one in the interior; nothing measures that yet. **Not fixed**: wrapping the azimuth axis is an algorithm change and needs the owner's approval | `experiments/E1/sc7_followup.json` (`azimuth_seam` region); `imgproc/cfar.py` |
+| The sweep line on the PPI | Cosmetic only. Data arrives as one complete 360 deg frame every 0.5 s; the rotating line is drawn by the browser and the caption under the canvas says so. Blips never advance between frames | `apps/web/radar.js` `drawSweep`; caption `rsweep-note` |
 | Detector bird recall | 0.61 on the Halmstad test split | `experiments/E-detector-v1/final_test.json` |
 | False alarms per minute on target-free footage | one 59 s cloud clip only: 0 alarms, 0 warnings | `experiments/E-detector-v1/benign_footage.json` |
 
