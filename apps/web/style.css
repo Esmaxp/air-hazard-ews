@@ -453,14 +453,46 @@ h2.spaced { margin-top: 12px; }
 /* ---------------------------------------------------------------- labelling tab */
 
 .lx-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+/* `width: 100%` WITH `height: auto`. The previous rule had `max-width: 100%` and no height,
+   so a canvas whose backing store is 960 wide inside a narrower column was squeezed
+   horizontally while keeping its attribute height: the picture and every box drawn on it came
+   out distorted, which is what "I cannot see where I put what" looked like. */
 #lcv {
   background: var(--night);
   border: 1px solid var(--line);
   border-radius: var(--r);
   cursor: crosshair;
-  max-width: 100%;
+  display: block;
+  width: 100%;
+  height: auto;
   touch-action: none;
 }
+
+/* The box list: the drawn boxes as text, in source pixels, independent of whether the canvas
+   renders at all. Three reports of "the box does not appear" went by without anyone being able
+   to say what the page thought it held; now the page says it. */
+#lbox-list { display: grid; gap: 4px; margin: 6px 0; }
+#lbox-list:empty::after {
+  content: "(bu karede kutu yok)";
+  color: var(--faint);
+  font-size: 0.82rem;
+}
+.lbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--panel-hi);
+  border-left: 3px solid var(--line);
+  border-radius: 0 3px 3px 0;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.lbox-row b { font-family: var(--din); min-width: 1.6em; color: var(--ink); }
+.lbox-row .lbox-cls { font-weight: 600; }
+.lbox-row .lbox-xy { color: var(--dim); margin-left: auto; }
+.lbox-row button { padding: 1px 7px; font-size: 0.8rem; line-height: 1.3; }
+#ldiag { font-size: 0.78rem; color: var(--faint); font-variant-numeric: tabular-nums; }
 /* The drawing instruction is an instruction, not a footnote: a click that is too small to be a
    box used to be dropped in silence, which is indistinguishable from a broken page. */
 .howto {

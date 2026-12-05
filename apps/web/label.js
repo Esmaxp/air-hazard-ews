@@ -34,6 +34,46 @@ function lcount_boxes() {
   lel("lbox-n").textContent = String(lboxes.length);
 }
 
+// The boxes as text, in SOURCE pixels - the coordinates that are actually stored. Written
+// because three reports of "the box does not appear" went by with no way to tell whether the
+// page held a box at all; the canvas can fail, this cannot.
+function renderBoxList() {
+  var host = lel("lbox-list");
+  if (!host) return;
+  var sx = lframe ? lframe.source_wh[0] / lframe.display_wh[0] : 1;
+  var sy = lframe ? lframe.source_wh[1] / lframe.display_wh[1] : 1;
+  host.innerHTML = lboxes.map(function(b, i) {
+    var col = LCLASS_COLOR[b.cls] || "#e6edf5";
+    return '<div class="lbox-row" style="border-left-color:' + col + '">' +
+      "<b>#" + (i + 1) + '</b><span class="lbox-cls" style="color:' + col + '">' +
+      b.cls + '</span><span class="lbox-xy">' +
+      Math.round(b.x * sx) + ", " + Math.round(b.y * sy) + " · " +
+      Math.round(b.w * sx) + "x" + Math.round(b.h * sy) + " px</span>" +
+      '<button type="button" data-i="' + i + '">sil</button></div>';
+  }).join("");
+  Array.prototype.forEach.call(host.querySelectorAll("button"), function(btn) {
+    btn.onclick = function() {
+      lboxes.splice(parseInt(btn.dataset.i, 10), 1);
+      drawLabel();
+      lsay(lboxes.length + " kutu kaldı.", false);
+    };
+  });
+}
+
+// What the page thinks it is showing. If the canvas is blank, this line says why.
+function renderDiag() {
+  var cv = lel("lcv"), el = lel("ldiag");
+  if (!el) return;
+  var r = cv.getBoundingClientRect();
+  el.textContent =
+    "tuval " + cv.width + "x" + cv.height +
+    " · ekranda " + Math.round(r.width) + "x" + Math.round(r.height) +
+    " · kaynak " + (lframe ? lframe.source_wh.join("x") : "-") +
+    " · görüntü " + (limg ? "çözüldü" : "YOK") +
+    " · kutu " + lboxes.length +
+    (lpending ? " · bekleyen köşe var" : "");
+}
+
 const LCLASS_COLOR = {
   drone: "#5ae6aa", airplane: "#6aa9ff", helicopter: "#ffc85a", bird: "#ff8ad8",
 };
@@ -171,6 +211,8 @@ function drawLabel() {
     c.fillText(label, b.x + 4, Math.max(12, b.y - 4));
   });
   lcount_boxes();
+  renderBoxList();
+  renderDiag();
 }
 
 function boxFrom(a, b) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>airews · hava sahası erken uyarı</title>
-<link rel="stylesheet" href="style.css?v=7" />
+<link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
 <div class="wrap">
@@ -262,6 +262,7 @@
     <div>
       <canvas id="lcv" width="960" height="540"></canvas>
       <p id="lstat">–</p>
+      <p class="meta" id="ldiag">–</p>
       <details class="why">
         <summary>bu sekme ne için var?</summary>
         <div>
@@ -288,6 +289,8 @@
           <span><b id="lp-empty">0</b> boş</span>
         </div>
         <p class="cap" id="lp-classes">–</p>
+        <h2 class="spaced">Bu karedeki kutular</h2>
+        <div id="lbox-list"></div>
         <h2 class="spaced">Toplam</h2>
         <p class="cap" id="lp-total">–</p>
         <details class="why">
@@ -319,7 +322,7 @@
   });
 })();
 </script>
-<script src="label.js?v=4"></script>
+<script src="label.js?v=5"></script>
 <script src="fixed.js?v=5"></script>
 <script src="radar.js?v=7"></script>
 </body>

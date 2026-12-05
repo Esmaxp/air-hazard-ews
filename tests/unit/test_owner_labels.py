@@ -257,3 +257,34 @@ def test_the_page_surfaces_an_uncaught_script_error():
     assert 'id="jserr"' in page
     assert 'addEventListener("error"' in page
     assert "unhandledrejection" in page
+
+
+def test_the_page_states_what_it_holds_without_relying_on_the_canvas():
+    """Fourth report: "the box I drew does not appear, I cannot tell where I put what, and
+    delete does not work either".
+
+    Two causes, both real. `#lcv` had `max-width: 100%` and **no** `height: auto`, so a 960-wide
+    backing store in a narrower column was squeezed horizontally while keeping its attribute
+    height - the frame and every box on it came out distorted. And nothing on the page said what
+    it held, so a delete button that worked perfectly looked broken when there had been nothing
+    visible to delete. The canvas is now sized proportionally, and the boxes are listed as text
+    in source pixels beside it.
+    """
+    js = LABEL_JS.read_text(encoding="utf-8")
+    css = (LABEL_JS.parent / "style.css").read_text(encoding="utf-8")
+    page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
+
+    block = css[css.index("#lcv {") : css.index("}", css.index("#lcv {"))]
+    assert "height: auto" in block, "a canvas scaled on one axis only distorts everything on it"
+    assert "width: 100%" in block
+
+    assert 'id="lbox-list"' in page and 'id="ldiag"' in page
+    assert "function renderBoxList(" in js and "function renderDiag(" in js
+    # The list carries SOURCE pixels, which are the coordinates that get stored.
+    assert "source_wh[0] / lframe.display_wh[0]" in js
+    # Every redraw keeps the canvas, the counter, the list and the self-report in step.
+    tail = js[js.index("function drawLabel(") :]
+    for fn in ("lcount_boxes();", "renderBoxList();", "renderDiag();"):
+        assert fn in tail, fn
+    # The self-report must be able to say the one thing that is hardest to see.
+    assert "görüntü " in js and "YOK" in js
