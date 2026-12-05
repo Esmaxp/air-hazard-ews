@@ -14,6 +14,7 @@ Assumptions:
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,6 +99,28 @@ class VideoSource:
                     return
                 idx += 1
 
+    def frame_at(self, frame_idx: int) -> tuple[np.ndarray, int]:
+        """One frame by source index, as (RGB, the index actually decoded).
+
+        Seeking by frame is **approximate** on some codecs: `CAP_PROP_POS_FRAMES` lands on a
+        keyframe-bounded position, so the frame returned may not be the one asked for. The
+        index OpenCV reports after the read is therefore returned alongside the image, because
+        a hand-drawn label must record the frame it was drawn on and not the one requested.
+        """
+        if frame_idx < 0:
+            raise ValueError(f"frame_idx must be >= 0, got {frame_idx}")
+        self._cap.set(cv2.CAP_PROP_POS_FRAMES, float(frame_idx))
+        ok, bgr = self._cap.read()
+        if not ok:
+            raise VideoSourceError(
+                f"could not read frame {frame_idx} of {self._path} "
+                f"(the file reports {self.info.frame_count} frames)"
+            )
+        # POS_FRAMES is the index of the NEXT frame after a successful read.
+        landed = int(self._cap.get(cv2.CAP_PROP_POS_FRAMES)) - 1
+        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        return np.ascontiguousarray(rgb), max(0, landed)
+
     def close(self) -> None:
         self._cap.release()
 
@@ -106,6 +129,14 @@ class VideoSource:
 
     def __exit__(self, *exc: object) -> None:
         self.close()
+
+
+def jpeg_b64(image_rgb: np.ndarray, quality: int = 80) -> str:
+    """RGB array -> base64 JPEG, the wire format every panel in this demo uses."""
+    ok, buf = cv2.imencode(
+        ".jpg", cv2.cvtColor(image_rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, quality]
+    )
+    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
 
 
 def compute_display_size(width_px: int, height_px: int, max_width_px: int) -> tuple[int, int]:

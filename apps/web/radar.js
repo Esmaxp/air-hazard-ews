@@ -353,16 +353,20 @@ function loadSessions() {
   }).catch(function() {});
 }
 
+var TABS = ["camera", "radar", "label"];
+
 function showTab(name) {
-  document.getElementById("tab-camera").hidden = name !== "camera";
-  document.getElementById("tab-radar").hidden = name !== "radar";
-  document.getElementById("nav-camera").classList.toggle("active", name === "camera");
-  document.getElementById("nav-radar").classList.toggle("active", name === "radar");
+  TABS.forEach(function(t) {
+    document.getElementById("tab-" + t).hidden = t !== name;
+    document.getElementById("nav-" + t).classList.toggle("active", t === name);
+  });
   if (name === "radar") { drawPlan(); loadSessions(); startRadar(); } else stopRadar();
+  if (name === "label" && window.labelOnShow) window.labelOnShow();
 }
 
-document.getElementById("nav-camera").onclick = function() { showTab("camera"); };
-document.getElementById("nav-radar").onclick = function() { showTab("radar"); };
+TABS.forEach(function(t) {
+  document.getElementById("nav-" + t).onclick = function() { showTab(t); };
+});
 document.getElementById("rbtn-start").onclick = function() { startRadar(); };
 document.getElementById("rbtn-stop").onclick = function() { stopRadar(); };
 document.getElementById("rbtn-restart").onclick = function() { stopRadar(); startRadar(); };

@@ -52,6 +52,13 @@
   .rx-dev img { height: 260px; image-rendering: pixelated; background: #000; border-radius: 4px; display: block; }
   .rx-legend { height: 12px; width: 280px; border-radius: 3px;
     background: linear-gradient(90deg, #000004, #420a68, #932667, #dd513a, #fca50a, #fcffa4); }
+.lx-main { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
+#lcv { background: #0f1419; border: 1px solid #2a3340; border-radius: 6px; cursor: crosshair;
+       max-width: 100%; touch-action: none; }
+#lrole[data-bad="1"] { color: #ff8a8a; font-weight: 700; }
+#lrole[data-bad="0"] { color: #7fd4a0; }
+.fx-primary { font-weight: 700; }
+@media (max-width: 1100px) { .lx-main { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -61,6 +68,7 @@
     <nav class="fx-nav">
       <button id="nav-camera" type="button" class="active">Kamera Uyarı</button>
       <button id="nav-radar" type="button">Radar Simülasyonu</button>
+      <button id="nav-label" type="button">Etiketleme</button>
     </nav>
   </header>
 
@@ -178,6 +186,61 @@
   </details>
 </div>
 </div>
+
+<div id="tab-label" hidden>
+  <p class="fx-note">Dedektörü kendi kliplerinizdeki kutularla eğitmek için. 2026-12-05'te ölçülen sorun:
+    dedektör drone'u <b>kendinden emin biçimde</b> yanlış adlandırıyor (<code>airplane 0.945</code>'e karşı
+    <code>drone 0.135</code>), yani eşik değiştirmek kurtarmaz — yalnızca eğitim verisi kurtarır.
+    Kutular <b>kaynak piksel</b> olarak kaydedilir; <code>data/labels/owner/</code> altında, her klip bir dosya.</p>
+
+  <section class="fx-row">
+    <select id="lclip" aria-label="Etiketlenecek klip"><option value="">Klip seç…</option></select>
+    <button id="lbtn-reload" type="button">Listeyi yenile</button>
+  </section>
+  <p class="fx-note" id="lrole">Klip rolü: –</p>
+
+  <section class="fx-row">
+    <button id="lbtn-prev" type="button">◀ geri</button>
+    <input id="lstep" type="number" value="10" min="1" max="500" step="1" style="width:5em"
+           aria-label="kare adımı" />
+    <button id="lbtn-next" type="button">ileri ▶</button>
+    <span class="fx-note">kare <b id="lidx">–</b> / <span id="lcount">–</span></span>
+    <select id="lcls" aria-label="Çizilecek sınıf">
+      <option value="drone" selected>drone</option>
+      <option value="airplane">airplane</option>
+      <option value="helicopter">helicopter</option>
+      <option value="bird">bird</option>
+    </select>
+    <button id="lbtn-undo" type="button">Son kutuyu sil</button>
+    <button id="lbtn-clear" type="button">Kutuları temizle</button>
+    <button id="lbtn-save" type="button" class="fx-primary">Kaydet (S)</button>
+    <button id="lbtn-empty" type="button">Boş gökyüzü kaydet</button>
+  </section>
+
+  <div class="lx-main">
+    <div>
+      <canvas id="lcv" width="960" height="540"></canvas>
+      <p class="fx-note">Fare ile sürükleyerek kutu çizin. Çizdiğiniz kutular seçili sınıfı alır.
+        Kaydetmeden kare değiştirirseniz kutular kaybolur. Kısayollar: <b>A/D</b> kare,
+        <b>1-4</b> sınıf, <b>S</b> kaydet, <b>Z</b> son kutuyu sil.</p>
+      <p class="fx-note" id="lstat">–</p>
+    </div>
+    <aside>
+      <h2>Bu klip</h2>
+      <div class="fx-note">
+        <b id="lp-frames">0</b> kare · <b id="lp-boxes">0</b> kutu · <b id="lp-empty">0</b> boş
+      </div>
+      <div class="fx-note" id="lp-classes">–</div>
+      <h2>Toplam</h2>
+      <div class="fx-note" id="lp-total">–</div>
+      <p class="fx-note">Eğitime giren klip, başka hiçbir şey için doğrulama klibi olmaktan
+        <b>çıkar</b>. <code>test</code> rollü klipler hiçbir zaman eğitmez (kural 11); onları
+        etiketlemek yalnızca ayrı tutulmuş kanıt üretir.</p>
+    </aside>
+  </div>
+</div>
+</div>
+<script src="label.js?v=1"></script>
 <script src="fixed.js?v=4"></script>
 <script src="radar.js?v=4"></script>
 </body>

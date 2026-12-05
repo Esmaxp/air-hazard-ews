@@ -14,7 +14,6 @@ Assumptions:
 
 from __future__ import annotations
 
-import base64
 import json
 import time
 from collections.abc import Iterator
@@ -26,7 +25,7 @@ from airews.detect.data import REPO_ROOT
 from airews.detect.runtime import DEFAULT_WEIGHTS, FixedCameraDetector
 from airews.detect.warning import LEVELS, WarningConfig, WarningEngine, merge_boxes
 from airews.stream.marks import Mark, MarkLog, session_header
-from airews.stream.video_source import VideoSource, resize_for_wire
+from airews.stream.video_source import VideoSource, jpeg_b64, resize_for_wire
 from airews.stream.zone import ZonePolygon
 
 
@@ -44,11 +43,7 @@ SNAPSHOT_ROOT = REPO_ROOT / "data" / "snapshots"
 LEVEL_TR = {"BILGI": "BİLGİ", "UYARI": "UYARI", "ALARM": "ALARM"}
 
 
-def _jpeg_b64(rgb, quality: int = 80) -> str:
-    ok, buf = cv2.imencode(
-        ".jpg", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, quality]
-    )
-    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
+_jpeg_b64 = jpeg_b64  # kept: used throughout this module and by its tests
 
 
 class FixedSession:

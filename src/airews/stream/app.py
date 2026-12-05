@@ -35,6 +35,8 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
+from airews.data import owner_labels
+from airews.detect.data import CLASSES as DETECT_CLASSES
 from airews.stream.fixed_session import SNAPSHOT_ROOT, FixedSession
 from airews.stream.marks import (
     TRUE_CLASSES,
@@ -50,7 +52,12 @@ from airews.stream.radar_replay import (
     replay_messages,
 )
 from airews.stream.radar_source import RadarTargetSource, snapshot_to_wire, source_descriptor
-from airews.stream.video_source import VideoSource, VideoSourceError, resize_for_wire
+from airews.stream.video_source import (
+    VideoSource,
+    VideoSourceError,
+    jpeg_b64,
+    resize_for_wire,
+)
 from airews.stream.zone import ZonePolygon
 from experiments.runner import git_commit
 
@@ -161,6 +168,101 @@ def video_preview(path: str) -> JSONResponse:
         )
     finally:
         source.close()
+
+
+# ------------------------------------------------------- hand-labelling the owner's clips
+# Collection end of the 2026-12-05 finding: the detector names drones wrongly and the
+# per-class softmax showed it is confidently wrong, not uncertain (airplane 0.945 against
+# drone 0.135), so only training data moves it. See `airews.data.owner_labels`.
+
+
+@app.get("/api/label/clips")
+def api_label_clips() -> JSONResponse:
+    """Every local clip with its video-set role, whether it may train, and its progress."""
+    out = []
+    for d in (VIDEO_LIBRARY_DIR, UPLOAD_DIR):
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob("*.mp4")):
+            rel = f.relative_to(REPO_ROOT).as_posix()
+            out.append({"path": rel, "name": f.name, **owner_labels.progress(rel)})
+    return JSONResponse({"clips": out, "classes": list(DETECT_CLASSES)})
+
+
+@app.get("/api/label/frame")
+def api_label_frame(path: str, idx: int = 0) -> JSONResponse:
+    """One frame of a clip, by source frame index, plus the index actually decoded.
+
+    Seeking by frame is approximate on some codecs, so the index OpenCV lands on is read back
+    and returned: a label must record the frame it was drawn on, not the one that was asked for.
+    """
+    if idx < 0:
+        return JSONResponse({"error": "idx must be >= 0"}, status_code=400)
+    try:
+        source = VideoSource(path)
+    except VideoSourceError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    try:
+        rgb, real_idx = source.frame_at(idx)
+    except VideoSourceError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    finally:
+        source.close()
+    h, w = rgb.shape[:2]
+    small = resize_for_wire(rgb, DEFAULT_MAX_WIDTH_PX)
+    dh, dw = small.shape[:2]
+    return JSONResponse(
+        {
+            "requested_idx": idx,
+            "frame_idx": real_idx,
+            "source_wh": [w, h],
+            "display_wh": [dw, dh],
+            "source_fps": source.info.fps,
+            "frame_count": source.info.frame_count,
+            "image_b64": jpeg_b64(small, 88),
+        }
+    )
+
+
+class BoxPost(BaseModel):
+    x: float
+    y: float
+    w: float
+    h: float
+    cls: str
+
+
+class FrameLabelPost(BaseModel):
+    clip: str
+    frame_idx: int
+    resolution_wh: tuple[int, int]
+    boxes: tuple[BoxPost, ...] = ()
+    note: str | None = None
+
+
+@app.post("/api/label/boxes")
+def api_label_boxes(body: FrameLabelPost) -> JSONResponse:
+    """Store one frame's boxes. Boxes are in SOURCE pixels; the page converts before posting."""
+    try:
+        record = owner_labels.append_frame_label(
+            owner_labels.FrameLabel(
+                clip=body.clip,
+                frame_idx=body.frame_idx,
+                boxes=tuple(
+                    owner_labels.Box(x=b.x, y=b.y, w=b.w, h=b.h, cls=b.cls) for b in body.boxes
+                ),
+                resolution_wh=(int(body.resolution_wh[0]), int(body.resolution_wh[1])),
+            ),
+            note=body.note,
+        )
+    except owner_labels.LabelError as exc:
+        return JSONResponse({"stored": False, "message": str(exc)}, status_code=400)
+    return JSONResponse({"stored": True, **record, "progress": owner_labels.progress(body.clip)})
+
+
+@app.get("/api/label/progress")
+def api_label_progress(path: str) -> JSONResponse:
+    return JSONResponse(owner_labels.progress(path))
 
 
 class StartControl(BaseModel):
