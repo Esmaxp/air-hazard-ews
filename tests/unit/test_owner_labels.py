@@ -223,21 +223,30 @@ def test_the_page_enforces_rule_11_on_screen_and_the_server_stores_the_role():
     assert "rule 11" in progress(A_TEST_CLIP)["trainable_why"]
 
 
-def test_the_page_never_rejects_a_drag_in_silence():
-    """The 2026-12-05 symptom: a click under the 4 px floor was dropped with no message, which
-    from the operator's side is identical to a dead page (`docs/LESSONS.md`). The floor stays;
-    the silence does not."""
+def test_a_press_too_small_to_be_a_drag_becomes_a_corner_instead_of_an_error():
+    """The 2026-12-05 symptom, third report: the owner was clicking, not dragging.
+
+    The page's other drawing tool - the camera tab's protection zone - is click-per-point, so
+    "click two corners" is the habit this page taught. The first fix dropped a sub-threshold
+    press in silence; the second explained why it was rejected; neither drew a box. A press
+    under the drag floor is now the **first corner** of a two-click box, so the gesture the
+    owner was making works, and a drag still works unchanged.
+    """
     js = LABEL_JS.read_text(encoding="utf-8")
-    # Searched over the whole file: the drag now finishes in `finishDrag`, which is bound to
-    # the canvas AND to the window, because a pointer released outside the canvas used to
-    # leave the drag stuck with no way to complete a box.
-    assert "b.w >= 4 && b.h >= 4" in js, "the 4 px floor is still the floor"
-    assert "else {" in js, "a rejected drag must take a branch, not fall through"
-    assert "tek tık yetmez" in js, "and that branch must say why on screen"
+    assert "b.w >= 4 && b.h >= 4" in js, "the drag floor is still the floor"
+    assert "lpending" in js, "a pending corner must exist"
+    assert "Birinci köşe kondu" in js, "and the press must say what it did"
+    assert "iki tık" in js, "and completing by a second click must say so too"
+    # The pending corner is drawn, because an invisible click is what read as broken.
+    assert "lpending.x - 9" in js, "the pending corner is drawn as a crosshair"
+    # The raw gesture count goes on screen, so a further failure report is diagnosable.
+    assert "hareket olayı: " in js
     assert 'window.addEventListener("pointerup", finishDrag)' in js
     # Drawing must not depend on the picture decoding: that early return is what "I still
     # cannot draw a box" looked like from the outside.
     assert "if (!lframe)" in js and "if (!limg) return" not in js
+    # Both gestures must build the box through one function, so they cannot disagree.
+    assert "function boxFrom(" in js and "boxFrom(lpending, p)" in js
     # Drawing feedback: the count of boxes on the current frame is published to the page.
     assert "lbox-n" in js and "lcount_boxes" in js
 

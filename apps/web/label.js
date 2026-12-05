@@ -19,6 +19,7 @@ let lframe = null;      // {frame_idx, source_wh, display_wh, image_b64, frame_c
 let limg = null;        // the decoded <img>
 let lboxes = [];        // boxes drawn on THIS frame, in DISPLAY pixels: {x,y,w,h,cls}
 let ldrag = null;       // {x0,y0,x1,y1} while the mouse is down
+let lpending = null;    // {x,y} first corner of a two-click box, if one is waiting
 
 function lel(id) { return document.getElementById(id); }
 
@@ -92,6 +93,7 @@ function loadFrame(idx) {
       if (d.error) { lsay(d.error, true); return; }
       lframe = d;
       lboxes = [];
+      lpending = null;
       lel("lidx").textContent = d.frame_idx;
       lel("lcount").textContent = d.frame_count == null ? "?" : d.frame_count;
       limg = null;
@@ -146,6 +148,16 @@ function drawLabel() {
   } else {
     c.drawImage(limg, 0, 0, cv.width, cv.height);
   }
+  if (lpending) {
+    // The first corner of a two-click box: visible, because an invisible click is why the
+    // previous version read as broken.
+    c.strokeStyle = "#f0b400";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(lpending.x - 9, lpending.y); c.lineTo(lpending.x + 9, lpending.y);
+    c.moveTo(lpending.x, lpending.y - 9); c.lineTo(lpending.x, lpending.y + 9);
+    c.stroke();
+  }
   lboxes.concat(ldrag ? [dragBox()] : []).forEach(function(b, i) {
     var col = LCLASS_COLOR[b.cls] || "#e6edf5";
     c.strokeStyle = col; c.lineWidth = 2;
@@ -161,13 +173,16 @@ function drawLabel() {
   lcount_boxes();
 }
 
-function dragBox() {
-  var d = ldrag;
+function boxFrom(a, b) {
   return {
-    x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1),
-    w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0),
+    x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+    w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y),
     cls: lel("lcls").value,
   };
+}
+
+function dragBox() {
+  return boxFrom({ x: ldrag.x0, y: ldrag.y0 }, { x: ldrag.x1, y: ldrag.y1 });
 }
 
 function canvasXY(ev) {
@@ -232,17 +247,32 @@ lel("lbtn-next").onclick = function() { step(+1); };
 lel("lbtn-prev").onclick = function() { step(-1); };
 lel("lbtn-save").onclick = function() { saveFrame(false); };
 lel("lbtn-empty").onclick = function() { saveFrame(true); };
-lel("lbtn-undo").onclick = function() { lboxes.pop(); drawLabel(); };
-lel("lbtn-clear").onclick = function() { lboxes = []; drawLabel(); };
+lel("lbtn-undo").onclick = function() { if (lpending) { lpending = null; } else { lboxes.pop(); } drawLabel(); };
+lel("lbtn-clear").onclick = function() { lboxes = []; lpending = null; drawLabel(); };
 
 (function bindCanvas() {
   var cv = lel("lcv");
   var sawPointerEvent = false;
+  var moves = 0;  // pointermove events in the current gesture, for the diagnostic below
 
   function startDrag(ev) {
     // Gated on the FRAME, not on the decoded picture (see drawLabel).
     if (!lframe) { lsay("önce yukarıdan bir klip seçin", true); return; }
     var p = canvasXY(ev);
+    // Two-click mode: if a corner is already pending, this press is the opposite corner and
+    // the box is finished here. The owner's other drawing tool on this page (the camera tab's
+    // protection zone) is click-per-point, so "click two corners" is the habit the page
+    // taught; requiring a drag made a correct action look like a broken feature.
+    if (lpending) {
+      lboxes.push(boxFrom(lpending, p));
+      lpending = null;
+      ldrag = null;
+      drawLabel();
+      lsay(lboxes.length + " kutu çizildi (iki tık). 'Kaydet (S)' ile yazın.", false);
+      if (ev.preventDefault) ev.preventDefault();
+      return;
+    }
+    moves = 0;
     ldrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
     if (ev.pointerId !== undefined && cv.setPointerCapture) {
       try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
@@ -250,8 +280,16 @@ lel("lbtn-clear").onclick = function() { lboxes = []; drawLabel(); };
     if (ev.preventDefault) ev.preventDefault();
   }
   function moveDrag(ev) {
-    if (!ldrag) return;
     var p = canvasXY(ev);
+    if (lpending) {  // rubber band from the pending corner to the cursor
+      ldrag = { x0: lpending.x, y0: lpending.y, x1: p.x, y1: p.y };
+      drawLabel();
+      var pb = dragBox();
+      lsay("ikinci köşe için tıklayın · şu an " + Math.round(pb.w) + "x" + Math.round(pb.h));
+      return;
+    }
+    if (!ldrag) return;
+    moves += 1;
     ldrag.x1 = p.x; ldrag.y1 = p.y;
     drawLabel();
     // Live feedback, so a drag that is being received is visibly being received.
@@ -278,14 +316,22 @@ lel("lbtn-clear").onclick = function() { lboxes = []; drawLabel(); };
     // identical to a broken page - the owner reported exactly that on 2026-12-05. It is still
     // dropped, but it now says why.
     if (b.w >= 4 && b.h >= 4) {
+      lpending = null;
       lboxes.push(b);
       drawLabel();
       lsay(lboxes.length + " kutu çizildi. 'Kaydet (S)' ile yazın.", false);
-    } else {
-      drawLabel();
-      lsay("Kutu çizilmedi: tek tık yetmez (4 pikselin altı sayılmaz). Fareyi basılı tutup " +
-           "nesnenin etrafında sürükleyin.", true);
+      return;
     }
+    // Too small to be a drag. That is NOT an error any more: it is the first corner of a
+    // two-click box. The previous version rejected it, which is what the owner kept hitting.
+    // The raw gesture numbers go on screen too, so if this ever fails again the next report
+    // says which part did (how many pointermove events arrived, and where the press landed).
+    lpending = { x: b.x, y: b.y };
+    drawLabel();
+    lsay(
+      "Birinci köşe kondu (" + Math.round(b.x) + ", " + Math.round(b.y) + "). Karşı köşeye " +
+      "tıklayın — ya da basılı tutup sürükleyin. [hareket olayı: " + moves + "]"
+    );
   }
   cv.addEventListener("pointerup", finishDrag);
   cv.addEventListener("pointercancel", finishDrag);

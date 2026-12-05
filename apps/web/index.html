@@ -237,7 +237,7 @@
   <div class="role" id="lrole">Klip rolü: –</div>
 
   <div class="howto">
-    <span>Fareyle <b>sürükleyerek</b> nesnenin etrafına kutu çizin.</span>
+    <span><b>İki köşeye tıklayın</b> — ya da basılı tutup sürükleyin. İkisi de kutu çizer.</span>
     <span>Çizilen: <b class="boxcount" id="lbox-n">0</b> kutu</span>
     <span class="meta"><kbd>A</kbd>/<kbd>D</kbd> kare · <kbd>1-4</kbd> sınıf · <kbd>S</kbd> kaydet · <kbd>Z</kbd> geri al</span>
   </div>
@@ -271,6 +271,11 @@
             toplar.</p>
           <p>Kutular <b>kaynak piksel</b> olarak <code>data/labels/owner/</code> altına, her klip
             bir dosya olarak yazılır. Kaydetmeden kare değiştirirseniz kutular kaybolur.</p>
+          <p>Çizim iki şekilde olur ve ikisi de aynı kutuyu üretir: <b>bir köşeye tıkla, karşı
+            köşeye tıkla</b> (ilk tıktan sonra sarı bir artı işareti kalır), ya da <b>basılı
+            tutup sürükle</b>. Bir tık 4 pikselden küçük bir sürükleme sayılıyordu ve
+            reddediliyordu; artık birinci köşe olarak kabul ediliyor. <code>Z</code> bekleyen
+            köşeyi, yoksa son kutuyu geri alır.</p>
         </div>
       </details>
     </div>
@@ -314,7 +319,7 @@
   });
 })();
 </script>
-<script src="label.js?v=3"></script>
+<script src="label.js?v=4"></script>
 <script src="fixed.js?v=5"></script>
 <script src="radar.js?v=7"></script>
 </body>
