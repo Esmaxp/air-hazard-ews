@@ -1,0 +1,55 @@
+{
+  "exp_id": "E1-sc7",
+  "git_commit": "f880f7c838ae8bd7463e9f1b9f20e25b2ce9e5ea",
+  "n_noise_frames": 1200,
+  "radar_config_ref": "sim/radar_e1",
+  "range_max_m": 1000.0,
+  "sc7": {
+    "by_region": {
+      "interior": {
+        "cells": 73440000,
+        "flagged": 7349,
+        "empirical_pfa": 0.00010006808278867102,
+        "ci95": [
+          9.779325697911659e-05,
+          0.00010238246657193527
+        ],
+        "within_ci": true
+      },
+      "range_edge": {
+        "cells": 8640000,
+        "flagged": 951,
+        "empirical_pfa": 0.00011006944444444444,
+        "ci95": [
+          0.00010318446069888713,
+          0.00011729300370984229
+        ],
+        "within_ci": false
+      },
+      "azimuth_seam": {
+        "cells": 4320000,
+        "flagged": 463,
+        "empirical_pfa": 0.00010717592592592593,
+        "ci95": [
+          9.763508338224971e-05,
+          0.00011739707189645031
+        ],
+        "within_ci": true
+      }
+    },
+    "n_frames": 1200,
+    "cells_per_frame": 72000,
+    "nominal_pfa": 0.0001,
+    "empirical_pfa": 0.0001014236111111111,
+    "ci95": [
+      9.931115752055431e-05,
+      0.00010356967778126964
+    ],
+    "within_ci": true,
+    "sc7_pass": true,
+    "cfar_flagged_cells": 8763,
+    "cells_surviving_morphology": 0,
+    "false_plots_total": 0,
+    "false_plots_per_frame": 0.0
+  }
+}

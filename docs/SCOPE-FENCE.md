@@ -30,9 +30,13 @@ here means changing its source first.
 
 | Limit | Measured | Where it is pinned |
 |---|---|---|
-| Simulated-radar detection range for a drone-RCS target | lost beyond about 450 m | `configs/radar/panel_fixtures.json` (`t600_12`) |
+| Simulated-radar detection range for a drone-RCS target, **demo radar config** | Pd 1.00 at 400 m, 0.42 at 450 m, 0.00 at 500 m | `configs/radar/panel_fixtures.json` (`t600_12`); re-measured in `experiments/E1/RESULTS.md` |
+| Same target, **default `RadarRenderConfig`** (what E1 uses) | Pd 1.00 out to 800 m - the 450 m limit is the DEMO calibration (20 dB at 500 m), not the chain; the default puts 20 dB at 1000 m, 12 dB more sensitive | `experiments/E1/RESULTS.md`, `experiments/E1/final.json` |
 | Two targets close together | merge into one plot within about 6 deg; 40 m apart in range both are lost, 80 m apart one is lost (CA-CFAR training-window masking) | same file (`merge_az_4deg`, `masked_r_40m`, `masked_r_80m`) |
 | Radar-frame morphology at the image border | a target in the first range cell is eroded | F-12-07; strict xfail in `tests/unit/test_radar_chain_near_range.py` |
+| CA-CFAR Pfa, interior of the frame | 1.001e-4 against a nominal 1e-4 over 73.4M cells (SC7 passes) | `experiments/E1/sc7_followup.json` |
+| CA-CFAR Pfa, outermost 10 range cells at each end | 1.101e-4, **10% high**, nominal outside the CI: `edge_mode="nearest"` folds the training window | same file; same border band as F-12-07 |
+| H1 lead time at a controlled false-alert rate (SC2) | **not met**: at 0.44 false alerts/h the recall at lead >= 20 s is 0.000 and the median lead 2.5 s; 20 s of median lead costs 125 false alerts/h. Class-agnostic chain, CV forecaster, no IMM arm | `experiments/E1/RESULTS.md` |
 | In the Radar Simulation developer view the CFAR chain can miss scenario targets | e.g. a drone at 250 m is lost when a bird sits 100 m nearer and 15 deg away; a drone-RCS target beyond ~450 m is lost; the view prints which targets it found | `eval/radar_scenario_source.py` `found_by_chain`; same mechanism as the rows above |
 | Detector bird recall | 0.61 on the Halmstad test split | `experiments/E-detector-v1/final_test.json` |
 | False alarms per minute on target-free footage | one 59 s cloud clip only: 0 alarms, 0 warnings | `experiments/E-detector-v1/benign_footage.json` |

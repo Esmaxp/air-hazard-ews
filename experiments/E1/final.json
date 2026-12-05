@@ -1,0 +1,314 @@
+{
+  "exp_id": "E1",
+  "git_commit": "f880f7c838ae8bd7463e9f1b9f20e25b2ce9e5ea",
+  "config": {
+    "exp_id": "E1",
+    "seed": 20261205,
+    "scan_hz": 2.0,
+    "range_max_m": 1000.0,
+    "n_noise_frames": 300,
+    "gate_range_m": 25.0,
+    "gate_azimuth_deg": 3.0,
+    "horizons_s": [
+      10.0,
+      30.0,
+      60.0
+    ],
+    "sigma_a_mps2": 1.0,
+    "mc_samples": 256,
+    "mc_time_step_s": 0.5,
+    "p_raise_grid": [
+      0.01,
+      0.015,
+      0.02,
+      0.03,
+      0.05,
+      0.08,
+      0.15,
+      0.3,
+      0.6
+    ],
+    "scenarios": {
+      "set_id": "P1-v1",
+      "seed": 20261205,
+      "n_scenarios": 200,
+      "duration_s": 60.0,
+      "truth_dt_s": 0.1,
+      "families": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "family_weights": [
+        0.3,
+        0.2,
+        0.2,
+        0.3
+      ],
+      "volume_center_en_m": [
+        0.0,
+        150.0
+      ],
+      "volume_radius_m": 60.0,
+      "volume_z_min_m": 0.0,
+      "volume_z_max_m": 150.0,
+      "volume_margin_m": 25.0,
+      "radar_config_ref": "sim/radar_e1"
+    }
+  },
+  "config_hash": "78484e99dbd8f0f9a3b98cde36da711cc5180c85d25f749a3541889b67350688",
+  "scenario_set_hash": "6f047aa8eadc26df784a60c321d631d2e56e32b3ebc54b1db328194a9494c632",
+  "sc7": {
+    "n_frames": 300,
+    "cells_per_frame": 72000,
+    "nominal_pfa": 0.0001,
+    "empirical_pfa": 0.00010472222222222222,
+    "ci95": [
+      0.00010045085550795079,
+      0.00010912850743350765
+    ],
+    "within_ci": false,
+    "sc7_pass": false,
+    "cfar_flagged_cells": 2262,
+    "cells_surviving_morphology": 0,
+    "false_plots_total": 0,
+    "false_plots_per_frame": 0.0
+  },
+  "detection": {
+    "pd_by_class_and_range": {
+      "bird|0-150m": {
+        "pd": 0.9872110181997049,
+        "truth_scans": 2033
+      },
+      "bird|150-300m": {
+        "pd": 0.9756894790602656,
+        "truth_scans": 4895
+      },
+      "bird|300-450m": {
+        "pd": 0.9757709251101322,
+        "truth_scans": 2270
+      },
+      "bird|450-600m": {
+        "pd": 0.9818181818181818,
+        "truth_scans": 1100
+      },
+      "bird|600-1000m": {
+        "pd": 0.8207934336525308,
+        "truth_scans": 731
+      },
+      "drone|0-150m": {
+        "pd": 0.9959169785641374,
+        "truth_scans": 2939
+      },
+      "drone|150-300m": {
+        "pd": 0.9944104933671188,
+        "truth_scans": 13418
+      },
+      "drone|300-450m": {
+        "pd": 0.9791287063110816,
+        "truth_scans": 6037
+      },
+      "drone|450-600m": {
+        "pd": 1.0,
+        "truth_scans": 783
+      },
+      "drone|600-1000m": {
+        "pd": 0.9912087912087912,
+        "truth_scans": 455
+      },
+      "manned_aircraft|0-150m": {
+        "pd": 1.0,
+        "truth_scans": 1
+      },
+      "manned_aircraft|150-300m": {
+        "pd": 0.9861111111111112,
+        "truth_scans": 72
+      },
+      "manned_aircraft|300-450m": {
+        "pd": 0.9957356076759062,
+        "truth_scans": 469
+      },
+      "manned_aircraft|450-600m": {
+        "pd": 0.9974358974358974,
+        "truth_scans": 390
+      },
+      "manned_aircraft|600-1000m": {
+        "pd": 0.9798165137614679,
+        "truth_scans": 545
+      }
+    },
+    "false_plots_per_frame": 0.0,
+    "frames": 24000
+  },
+  "h1_operating_curve": [
+    {
+      "p_raise": 0.01,
+      "n_event_scenarios": 64,
+      "h1_recall": 1.0,
+      "h1_recall_ci95_over_scenarios": [
+        1.0,
+        1.0
+      ],
+      "lead_time_s_median": 21.55,
+      "lead_time_s_p25_p75": [
+        17.05,
+        25.1
+      ],
+      "recall_at_lead_ge_20s": 0.65625,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 284,
+      "false_alerts_per_hour": 125.29411764705883
+    },
+    {
+      "p_raise": 0.015,
+      "n_event_scenarios": 64,
+      "h1_recall": 1.0,
+      "h1_recall_ci95_over_scenarios": [
+        1.0,
+        1.0
+      ],
+      "lead_time_s_median": 19.700000000000003,
+      "lead_time_s_p25_p75": [
+        15.0,
+        21.55
+      ],
+      "recall_at_lead_ge_20s": 0.46875,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 160,
+      "false_alerts_per_hour": 70.58823529411765
+    },
+    {
+      "p_raise": 0.02,
+      "n_event_scenarios": 64,
+      "h1_recall": 1.0,
+      "h1_recall_ci95_over_scenarios": [
+        1.0,
+        1.0
+      ],
+      "lead_time_s_median": 15.800000000000002,
+      "lead_time_s_p25_p75": [
+        11.375,
+        18.950000000000003
+      ],
+      "recall_at_lead_ge_20s": 0.125,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 40,
+      "false_alerts_per_hour": 17.647058823529413
+    },
+    {
+      "p_raise": 0.03,
+      "n_event_scenarios": 64,
+      "h1_recall": 0.96875,
+      "h1_recall_ci95_over_scenarios": [
+        0.921875,
+        1.0
+      ],
+      "lead_time_s_median": 12.350000000000001,
+      "lead_time_s_p25_p75": [
+        8.625000000000002,
+        13.875000000000002
+      ],
+      "recall_at_lead_ge_20s": 0.0,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 16,
+      "false_alerts_per_hour": 7.0588235294117645
+    },
+    {
+      "p_raise": 0.05,
+      "n_event_scenarios": 64,
+      "h1_recall": 0.921875,
+      "h1_recall_ci95_over_scenarios": [
+        0.859375,
+        0.984375
+      ],
+      "lead_time_s_median": 6.400000000000002,
+      "lead_time_s_p25_p75": [
+        4.200000000000003,
+        8.500000000000002
+      ],
+      "recall_at_lead_ge_20s": 0.0,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 6,
+      "false_alerts_per_hour": 2.6470588235294117
+    },
+    {
+      "p_raise": 0.08,
+      "n_event_scenarios": 64,
+      "h1_recall": 0.578125,
+      "h1_recall_ci95_over_scenarios": [
+        0.453125,
+        0.703125
+      ],
+      "lead_time_s_median": 2.5,
+      "lead_time_s_p25_p75": [
+        1.6999999999999993,
+        4.699999999999999
+      ],
+      "recall_at_lead_ge_20s": 0.0,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 1,
+      "false_alerts_per_hour": 0.4411764705882353
+    },
+    {
+      "p_raise": 0.15,
+      "n_event_scenarios": 64,
+      "h1_recall": 0.0,
+      "h1_recall_ci95_over_scenarios": [
+        0.0,
+        0.0
+      ],
+      "lead_time_s_median": null,
+      "lead_time_s_p25_p75": null,
+      "recall_at_lead_ge_20s": 0.0,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 0,
+      "false_alerts_per_hour": 0.0
+    },
+    {
+      "p_raise": 0.3,
+      "n_event_scenarios": 64,
+      "h1_recall": 0.0,
+      "h1_recall_ci95_over_scenarios": [
+        0.0,
+        0.0
+      ],
+      "lead_time_s_median": null,
+      "lead_time_s_p25_p75": null,
+      "recall_at_lead_ge_20s": 0.0,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 0,
+      "false_alerts_per_hour": 0.0
+    },
+    {
+      "p_raise": 0.6,
+      "n_event_scenarios": 64,
+      "h1_recall": 0.0,
+      "h1_recall_ci95_over_scenarios": [
+        0.0,
+        0.0
+      ],
+      "lead_time_s_median": null,
+      "lead_time_s_p25_p75": null,
+      "recall_at_lead_ge_20s": 0.0,
+      "max_possible_recall_at_lead_ge_20s": 0.8125,
+      "benign_hours": 2.2666666666666666,
+      "false_alerts": 0,
+      "false_alerts_per_hour": 0.0
+    }
+  ],
+  "not_run": [
+    "IMM baseline (ADR-006 Section 4c): SC2's comparison arm does not exist",
+    "plot-level shortcut arm (sensor/ is empty): frame-vs-shortcut agreement unmeasured",
+    "families S5-S8"
+  ],
+  "runtime_s": 1141.0
+}
