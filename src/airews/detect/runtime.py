@@ -1,7 +1,9 @@
 """Run the frozen fine-tuned detector on one RGB frame (torch, loaded lazily).
 
 The score floor is the validation-chosen threshold stored in the checkpoint
-(`score_threshold`, 0.7 for E-detector-v1); nothing here re-tunes it.
+(`score_threshold`, 0.7 for E-detector-v1 and for E-detector-v3); nothing here re-tunes it.
+The input size also comes from the checkpoint, so v3 runs at 960 px and costs about twice v1
+per frame (0.056 s against 0.028 s on a GTX 1650).
 """
 
 from __future__ import annotations
@@ -10,7 +12,11 @@ from pathlib import Path
 
 from airews.detect.data import CLASSES, REPO_ROOT
 
-DEFAULT_WEIGHTS = REPO_ROOT / "models" / "detector_v1.pth"
+# E-detector-v3 (Halmstad + AOD-4 at 960 px). It loses 0.033 of Halmstad test macro-F1 against v1
+# (0.792 against 0.825) and wins everywhere off Halmstad: AOD-4 test 0.668 against 0.102, and on the
+# unlabelled clips it is the first version to call flocks of birds `bird` and quadcopters `drone`.
+# See experiments/E-detector-v3/RESULTS.md. Roll back by naming detector_v1.pth here.
+DEFAULT_WEIGHTS = REPO_ROOT / "models" / "detector_v3.pth"
 
 
 _SHARED: dict[str, FixedCameraDetector] = {}

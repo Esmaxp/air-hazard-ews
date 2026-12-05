@@ -66,12 +66,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stride", type=int, default=3)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--models", nargs="+", default=list(WEIGHTS), choices=list(WEIGHTS))
     a = ap.parse_args()
     paths = clip_paths()
     out: dict = {"stride": a.stride, "clips": [p.name for p in paths], "models": {}}
-    for name, w in WEIGHTS.items():
-        if not w.exists():
-            continue
+    for name in a.models:
+        w = WEIGHTS[name]
         det = FixedCameraDetector(w)
         out["models"][name] = {
             "experiment_id": det.experiment_id,
@@ -81,12 +81,15 @@ def main() -> None:
         del det
         print(name, "done", flush=True)
     a.out.write_text(json.dumps(out, indent=2))
-    v1, v2 = out["models"]["v1"]["clips"], out["models"]["v2"]["clips"]
-    print(f"{'clip':58s} {'v1 dominant':>12s} {'v2 dominant':>12s}  v1 alarms  v2 alarms")
-    for c1, c2 in zip(v1, v2, strict=True):
+    print(
+        f"{'clip':58s} "
+        + " ".join(f"{m + ' dominant':>14s} {m + ' alarms':>10s}" for m in a.models)
+    )
+    for k, clip in enumerate(out["clips"]):
+        row = [out["models"][m]["clips"][k] for m in a.models]
         print(
-            f"{c1['clip'][:58]:58s} {str(c1['dominant_class']):>12s} "
-            f"{str(c2['dominant_class']):>12s}  {c1['alarm_events']:9d}  {c2['alarm_events']:9d}"
+            f"{clip[:58]:58s} "
+            + " ".join(f"{str(c['dominant_class']):>14s} {c['alarm_events']:10d}" for c in row)
         )
 
 

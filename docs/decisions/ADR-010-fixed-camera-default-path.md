@@ -58,3 +58,21 @@ the tab is labelled SIMULATION and carries `alarms_enabled: false`. A real radar
 `make_radar_source()` in `stream/app.py`. The "Developer" section renders the same scenario through
 the simulated radar frame and the CFAR + morphology + CCL chain and says which targets the chain
 found, so the course's image-processing chain stays visible (CLAUDE.md "never drop").
+
+## Amendment, 2026-12-05: the default detector is E-detector-v3 (Halmstad + AOD-4 at 960 px)
+Decision 1 above named `E-detector-v1`. The default weights are now `models/detector_v3.pth`
+(`src/airews/detect/runtime.py: DEFAULT_WEIGHTS`). v1 and v2 stay on disk; rolling back is one line.
+
+**Why.** v1 is Halmstad-only and does not transfer: on the AOD-4 test split it scores macro-F1
+**0.102**, and on the owner's own unlabelled clips it calls a flock of birds and a stork `airplane`
+and white quadcopters `helicopter`. v3 trains on Halmstad plus AOD-4 (every 2nd image per group) at a
+960 px input: Halmstad validation 0.785 -> **0.791**, AOD-4 validation 0.542 -> **0.749** (drone
+recall 0.16 -> 0.67), AOD-4 test 0.643 -> **0.668**. The pre-registered price is the clean Halmstad
+test number, **0.825 -> 0.792** (-0.033, inside the pre-registered ~0.07 bound), and 0.056 s/frame
+against 0.028. Pre-registration and full table: `experiments/E-detector-v3/`.
+
+**Still broken, stated:** the clip that started this work (`4446375`, a close-range quadcopter against
+overcast sky) is still named `airplane`/`helicopter` by v3, although the box is on the drone. No
+labelled close-range quadcopter footage exists in either training set; this is a data gap, not a
+threshold. The 42-clip table is unlabelled, so it reports behaviour, never accuracy, and the rise in
+alarms (v1 0, v2 3, v3 12) was checked by eye to be real drones, not measured as a rate.

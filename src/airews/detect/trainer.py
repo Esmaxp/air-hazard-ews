@@ -105,8 +105,13 @@ class FrameDataset(torch.utils.data.Dataset):
 
 
 @torch.no_grad()
-def predict(model, frames: list[dict], device: str, zero_shot: bool, batch: int = 8):
+def predict(model, frames: list[dict], device: str, zero_shot: bool, batch=None):
+    """Boxes per frame. Default batch: 8, or 2 above 800 px input (4 GB GPU, v3)."""
     model.eval()
+    if batch is None:
+        batch = 2 if model.transform.min_size[0] > 800 else 8
+    if device.startswith("cuda"):
+        torch.cuda.empty_cache()  # training leaves a cache the inference batch needs
     out: list[list] = []
     t0 = time.time()
     for s in range(0, len(frames), batch):

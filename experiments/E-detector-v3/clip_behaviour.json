@@ -1,0 +1,590 @@
+{
+  "stride": 6,
+  "clips": [
+    "118776-715736126_medium.mp4",
+    "11989125-uhd_3840_2160_24fps.mp4",
+    "15322657-hd_1080_1920_30fps.mp4",
+    "178999-861022061.mp4",
+    "21905-322605117.mp4",
+    "228691_medium.mp4",
+    "296334_medium.mp4",
+    "4027866103-preview.mp4",
+    "4057883579-preview.mp4",
+    "4066573767-preview.mp4",
+    "4078248-hd_1920_1080_30fps (1).mp4",
+    "4102938085-preview.mp4",
+    "4446375-uhd_3840_2160_25fps.mp4",
+    "4457089-hd_1920_1080_30fps.mp4",
+    "4562019-hd_1080_1920_30fps.mp4",
+    "49329-459186589.mp4",
+    "6772135-uhd_3840_2160_30fps.mp4",
+    "72573-543900902_medium.mp4",
+    "85715-591865304_medium.mp4",
+    "8995529-hd_1920_1080_30fps.mp4",
+    "9011099-hd_1080_1920_30fps.mp4",
+    "9239761-uhd_3840_2160_25fps.mp4",
+    "95010-644716378.mp4",
+    "9623271-hd_1920_1080_30fps.mp4",
+    "istockphoto-1278599020-640_adpp_is.mp4",
+    "istockphoto-1435406119-640_adpp_is.mp4",
+    "istockphoto-1438913379-640_adpp_is.mp4",
+    "istockphoto-1470461424-640_adpp_is.mp4",
+    "istockphoto-150002861-640_adpp_is.mp4",
+    "istockphoto-1699211151-640_adpp_is.mp4",
+    "istockphoto-1766140984-640_adpp_is.mp4",
+    "istockphoto-186630113-640_adpp_is.mp4",
+    "istockphoto-654437134-640_adpp_is.mp4",
+    "istockphoto-868405368-640_adpp_is.mp4",
+    "istockphoto-905694888-640_adpp_is.mp4",
+    "vecteezy_ai-powered-autonomous-drone-flying-over-mountainous-terrain_77466733.mp4",
+    "vecteezy_drone-flying-over-green-fields_63231588.mp4"
+  ],
+  "models": {
+    "v3": {
+      "experiment_id": "E-detector-v3",
+      "threshold": 0.7,
+      "clips": [
+        {
+          "clip": "118776-715736126_medium.mp4",
+          "frames": 151,
+          "duration_s": 30.0,
+          "frames_with_detection": 151,
+          "raw_detections_by_class": {
+            "helicopter": 151,
+            "airplane": 10
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:helicopter": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "11989125-uhd_3840_2160_24fps.mp4",
+          "frames": 38,
+          "duration_s": 9.2,
+          "frames_with_detection": 30,
+          "raw_detections_by_class": {
+            "bird": 5,
+            "helicopter": 7,
+            "airplane": 22
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "15322657-hd_1080_1920_30fps.mp4",
+          "frames": 295,
+          "duration_s": 58.9,
+          "frames_with_detection": 0,
+          "raw_detections_by_class": {},
+          "dominant_class": null,
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "178999-861022061.mp4",
+          "frames": 97,
+          "duration_s": 9.6,
+          "frames_with_detection": 0,
+          "raw_detections_by_class": {},
+          "dominant_class": null,
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "21905-322605117.mp4",
+          "frames": 230,
+          "duration_s": 55.0,
+          "frames_with_detection": 224,
+          "raw_detections_by_class": {
+            "airplane": 224
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "BILGI:airplane": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "228691_medium.mp4",
+          "frames": 111,
+          "duration_s": 22.0,
+          "frames_with_detection": 110,
+          "raw_detections_by_class": {
+            "airplane": 23,
+            "bird": 360
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 21,
+            "UYARI:bilinmeyen": 6
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "296334_medium.mp4",
+          "frames": 47,
+          "duration_s": 5.8,
+          "frames_with_detection": 2,
+          "raw_detections_by_class": {
+            "bird": 2
+          },
+          "dominant_class": "bird",
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "4027866103-preview.mp4",
+          "frames": 35,
+          "duration_s": 8.2,
+          "frames_with_detection": 0,
+          "raw_detections_by_class": {},
+          "dominant_class": null,
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "4057883579-preview.mp4",
+          "frames": 59,
+          "duration_s": 11.6,
+          "frames_with_detection": 0,
+          "raw_detections_by_class": {},
+          "dominant_class": null,
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "4066573767-preview.mp4",
+          "frames": 119,
+          "duration_s": 23.6,
+          "frames_with_detection": 119,
+          "raw_detections_by_class": {
+            "helicopter": 238
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:helicopter": 2
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "4078248-hd_1920_1080_30fps (1).mp4",
+          "frames": 45,
+          "duration_s": 8.8,
+          "frames_with_detection": 45,
+          "raw_detections_by_class": {
+            "drone": 45
+          },
+          "dominant_class": "drone",
+          "events": {
+            "ALARM:drone": 1,
+            "UYARI:drone": 1
+          },
+          "alarm_events": 1
+        },
+        {
+          "clip": "4102938085-preview.mp4",
+          "frames": 46,
+          "duration_s": 10.8,
+          "frames_with_detection": 45,
+          "raw_detections_by_class": {
+            "helicopter": 45
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:helicopter": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "4446375-uhd_3840_2160_25fps.mp4",
+          "frames": 27,
+          "duration_s": 6.2,
+          "frames_with_detection": 25,
+          "raw_detections_by_class": {
+            "airplane": 17,
+            "helicopter": 8
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "4457089-hd_1920_1080_30fps.mp4",
+          "frames": 103,
+          "duration_s": 20.4,
+          "frames_with_detection": 90,
+          "raw_detections_by_class": {
+            "bird": 1366
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 59,
+            "UYARI:bilinmeyen": 36
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "4562019-hd_1080_1920_30fps.mp4",
+          "frames": 66,
+          "duration_s": 13.0,
+          "frames_with_detection": 2,
+          "raw_detections_by_class": {
+            "airplane": 1,
+            "bird": 1
+          },
+          "dominant_class": "airplane",
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "49329-459186589.mp4",
+          "frames": 200,
+          "duration_s": 39.8,
+          "frames_with_detection": 162,
+          "raw_detections_by_class": {
+            "helicopter": 156,
+            "airplane": 1,
+            "bird": 12
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:helicopter": 3,
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "6772135-uhd_3840_2160_30fps.mp4",
+          "frames": 76,
+          "duration_s": 15.0,
+          "frames_with_detection": 0,
+          "raw_detections_by_class": {},
+          "dominant_class": null,
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "72573-543900902_medium.mp4",
+          "frames": 150,
+          "duration_s": 29.8,
+          "frames_with_detection": 51,
+          "raw_detections_by_class": {
+            "airplane": 43,
+            "helicopter": 11
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "BILGI:airplane": 1,
+            "UYARI:bilinmeyen": 3
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "85715-591865304_medium.mp4",
+          "frames": 107,
+          "duration_s": 21.2,
+          "frames_with_detection": 107,
+          "raw_detections_by_class": {
+            "bird": 107
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "8995529-hd_1920_1080_30fps.mp4",
+          "frames": 39,
+          "duration_s": 7.6,
+          "frames_with_detection": 32,
+          "raw_detections_by_class": {
+            "bird": 22,
+            "airplane": 18,
+            "helicopter": 1
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:airplane": 1,
+            "BILGI:bird": 1,
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "9011099-hd_1080_1920_30fps.mp4",
+          "frames": 76,
+          "duration_s": 15.0,
+          "frames_with_detection": 0,
+          "raw_detections_by_class": {},
+          "dominant_class": null,
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "9239761-uhd_3840_2160_25fps.mp4",
+          "frames": 67,
+          "duration_s": 15.8,
+          "frames_with_detection": 28,
+          "raw_detections_by_class": {
+            "bird": 40,
+            "airplane": 6
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 2,
+            "UYARI:bilinmeyen": 2
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "95010-644716378.mp4",
+          "frames": 248,
+          "duration_s": 29.6,
+          "frames_with_detection": 139,
+          "raw_detections_by_class": {
+            "bird": 128,
+            "helicopter": 11
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 2,
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "9623271-hd_1920_1080_30fps.mp4",
+          "frames": 31,
+          "duration_s": 6.0,
+          "frames_with_detection": 28,
+          "raw_detections_by_class": {
+            "airplane": 24,
+            "helicopter": 1,
+            "bird": 3
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "BILGI:airplane": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-1278599020-640_adpp_is.mp4",
+          "frames": 145,
+          "duration_s": 28.8,
+          "frames_with_detection": 86,
+          "raw_detections_by_class": {
+            "airplane": 85,
+            "bird": 1
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "UYARI:bilinmeyen": 2
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-1435406119-640_adpp_is.mp4",
+          "frames": 81,
+          "duration_s": 20.0,
+          "frames_with_detection": 81,
+          "raw_detections_by_class": {
+            "bird": 450,
+            "helicopter": 7,
+            "airplane": 2
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 23,
+            "UYARI:bilinmeyen": 10
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-1438913379-640_adpp_is.mp4",
+          "frames": 111,
+          "duration_s": 26.4,
+          "frames_with_detection": 90,
+          "raw_detections_by_class": {
+            "airplane": 148,
+            "bird": 280,
+            "helicopter": 4,
+            "drone": 18
+          },
+          "dominant_class": "bird",
+          "events": {
+            "ALARM:drone": 1,
+            "BILGI:airplane": 11,
+            "BILGI:bird": 18,
+            "BILGI:helicopter": 1,
+            "UYARI:bilinmeyen": 13
+          },
+          "alarm_events": 1
+        },
+        {
+          "clip": "istockphoto-1470461424-640_adpp_is.mp4",
+          "frames": 46,
+          "duration_s": 9.0,
+          "frames_with_detection": 39,
+          "raw_detections_by_class": {
+            "helicopter": 41
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:helicopter": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-150002861-640_adpp_is.mp4",
+          "frames": 40,
+          "duration_s": 9.8,
+          "frames_with_detection": 33,
+          "raw_detections_by_class": {
+            "bird": 108
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 11
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-1699211151-640_adpp_is.mp4",
+          "frames": 45,
+          "duration_s": 11.0,
+          "frames_with_detection": 7,
+          "raw_detections_by_class": {
+            "bird": 8
+          },
+          "dominant_class": "bird",
+          "events": {},
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-1766140984-640_adpp_is.mp4",
+          "frames": 74,
+          "duration_s": 18.3,
+          "frames_with_detection": 70,
+          "raw_detections_by_class": {
+            "helicopter": 70
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-186630113-640_adpp_is.mp4",
+          "frames": 85,
+          "duration_s": 21.0,
+          "frames_with_detection": 41,
+          "raw_detections_by_class": {
+            "bird": 14,
+            "airplane": 26,
+            "helicopter": 8
+          },
+          "dominant_class": "airplane",
+          "events": {
+            "BILGI:bird": 1,
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-654437134-640_adpp_is.mp4",
+          "frames": 84,
+          "duration_s": 19.9,
+          "frames_with_detection": 84,
+          "raw_detections_by_class": {
+            "bird": 463,
+            "airplane": 2
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:bird": 28,
+            "UYARI:bilinmeyen": 4
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "istockphoto-868405368-640_adpp_is.mp4",
+          "frames": 76,
+          "duration_s": 18.0,
+          "frames_with_detection": 59,
+          "raw_detections_by_class": {
+            "drone": 110,
+            "bird": 68,
+            "airplane": 16,
+            "helicopter": 5
+          },
+          "dominant_class": "drone",
+          "events": {
+            "ALARM:drone": 10,
+            "BILGI:bird": 7,
+            "UYARI:bilinmeyen": 11,
+            "UYARI:drone": 5
+          },
+          "alarm_events": 10
+        },
+        {
+          "clip": "istockphoto-905694888-640_adpp_is.mp4",
+          "frames": 35,
+          "duration_s": 6.8,
+          "frames_with_detection": 26,
+          "raw_detections_by_class": {
+            "airplane": 6,
+            "helicopter": 34,
+            "bird": 2
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:airplane": 1,
+            "BILGI:helicopter": 3,
+            "UYARI:bilinmeyen": 3
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "vecteezy_ai-powered-autonomous-drone-flying-over-mountainous-terrain_77466733.mp4",
+          "frames": 41,
+          "duration_s": 10.0,
+          "frames_with_detection": 41,
+          "raw_detections_by_class": {
+            "helicopter": 41
+          },
+          "dominant_class": "helicopter",
+          "events": {
+            "BILGI:helicopter": 1
+          },
+          "alarm_events": 0
+        },
+        {
+          "clip": "vecteezy_drone-flying-over-green-fields_63231588.mp4",
+          "frames": 89,
+          "duration_s": 8.8,
+          "frames_with_detection": 60,
+          "raw_detections_by_class": {
+            "airplane": 20,
+            "bird": 43
+          },
+          "dominant_class": "bird",
+          "events": {
+            "BILGI:airplane": 1,
+            "UYARI:bilinmeyen": 1
+          },
+          "alarm_events": 0
+        }
+      ]
+    }
+  }
+}

@@ -12,7 +12,7 @@ Tüm sonuçlar simülasyonla doğrulanmış yöntemdir. Saha performansı iddia 
 | Demodaki "Radar Simülasyonu" sekmesi | **Simülasyon.** Hedefler ve sınıfları bir senaryo dosyasından gelir (`configs/radar/sim_scenario_demo.json`), radar algılamamıştır; sekme alarm üretmez. Gerçek radar verisi gelince yalnızca `stream/radar_source.py` arayüzünün bir uygulaması değişir. Ekranda her zaman "SİMÜLASYON" şeridi vardır. | `src/airews/stream/chain2_radar.py` |
 | Radar karesindeki CFAR + morfoloji + etiketleme | Sentetik radar karesi üzerinde çalışır. Yalnızca gürültü karesinde ampirik Pfa 1,03e-4 (nominal 1e-4), yanlış plot 0/500 kare. | `tests/unit/test_radar_chain_near_range.py` |
 | Videodaki nesne sınıfı | Görsel (RGB) sınıflandırıcı; sonuçlar sürümüne göre `docs/reports/` altında. Sınıf güvenilir değilse menzil tahmin edilmez ("menzil bilinmiyor"). | ADR-005, ADR-008 |
-| Tam kareli dedektör (Halmstad ince ayar) | Çalışma sürüyor; sonuçlar bitince `experiments/E-detector-v1/` altında. | `src/airews/detect/` |
+| Tam kareli dedektör (demo varsayılanı) | **E-detector-v3**: Halmstad + AOD-4, 960 piksel giriş. Halmstad testi macro-F1 0,792 [0,719–0,854], AOD-4 testi 0,668 (bölünmeler arası yakın kopya sızıntısı nedeniyle **üst sınır**). Halmstad'a göre v1 daha iyiydi (0,825), ama v1 Halmstad dışında çöküyor (AOD-4 testi 0,102). Etiketsiz kliplerdeki davranış tablosu doğruluk iddiası değildir. | `experiments/E-detector-v3/RESULTS.md` |
 
 Gerçek bir radar donanımı **yoktur**. Hiçbir sonuç saha performansı değildir.
 
