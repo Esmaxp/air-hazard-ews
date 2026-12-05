@@ -98,6 +98,13 @@ _REQUIRED_OP_KEYS = frozenset(
         "k_raise",
         "tier_horizons_s",
         "measured",
+        # Required since ADR-011 (2026-12-05), when a fourth entity class was added to the
+        # generator. `scenario_set_hash` covers the config dataclass and NOT the kinematics
+        # table, so a threshold measured before that change would have gone on being accepted
+        # over different scenarios - the exact hole `generator_physics_hash` closes. It is
+        # required rather than optional-if-present on purpose: a file without it was frozen
+        # before the field existed, which means it was frozen on another generator.
+        "generator_physics_hash",
     }
 )
 
@@ -131,6 +138,14 @@ def load_operating_point(path: Path = OPERATING_POINT_PATH) -> dict[str, Any]:
             "radar tab with source='scenario' (no alarms)."
         )
     data = json.loads(path.read_text(encoding="utf-8"))
+    if "generator_physics_hash" not in data:
+        raise OperatingPointError(
+            f"{path}: no `generator_physics_hash`. This file was frozen before that field "
+            "existed (before ADR-011 added a fourth entity class), which means it was frozen "
+            "on a different generator: the benign traffic its false-alert rate was measured on "
+            "is not the traffic this source produces. Re-run E1 and re-freeze. Until then the "
+            "radar tab runs with source='scenario' (no alarms) or in replay."
+        )
     missing = _REQUIRED_OP_KEYS - set(data)
     if missing:
         raise OperatingPointError(f"{path}: missing keys {sorted(missing)}")
@@ -319,6 +334,17 @@ class LiveRadarSource:
                 "and the tracker's n_hits_to_confirm), so the measured false-alert rate does "
                 "not transfer - re-run E1 at this rate and re-freeze."
             )
+        frozen_physics = self.operating_point["generator_physics_hash"]
+        if frozen_physics != generator_physics_hash():
+            raise OperatingPointError(
+                "the frozen operating point was measured against a different generator "
+                f"kinematics table: file says {frozen_physics[:16]}, this build is "
+                f"{generator_physics_hash()[:16]}. An entity class was added or a "
+                "speed/altitude range changed, so the benign traffic the false-alert rate was "
+                "measured on is not the traffic this source generates - re-run E1 and re-freeze "
+                "(experiments/E1-radar-heli/PREREGISTRATION.md is the current example). Until "
+                "then the radar tab runs with source='scenario' (no alarms) or in replay."
+            )
         self.operating_point_scan_hz = frozen_hz
         self.scan_period_s = self.cfg.scan_period_s
         self.grid = RadarGrid(
@@ -369,12 +395,18 @@ class LiveRadarSource:
                 )
             self._classifier = _build_classifier(self.class_model)
             m = self.class_model["measured"]
+            classes = ", ".join(
+                {"manned_aircraft": "uçak", "helicopter": "helikopter", "drone": "drone",
+                 "bird": "kuş"}.get(c, c)
+                for c in self.class_model.get("classes", ())
+            )
             self.class_note = (
                 f"Sınıf, izleyici çıktısından beslenen ölçülmüş bir sınıflandırıcıdan geliyor "
                 f"({self.class_model['arm']}, {self.class_model['experiment_id']}, "
-                f"doğrulama macro-F1 {m['val_macro_f1']:.3f}). Üç sınıf: drone, kuş, insanlı "
-                "uçak — radarda rotor mikro-Doppler'i olmadığı için helikopter ile uçak "
-                "ayrılmaz. Alarm sınıftan bağımsızdır: bir kuş da alarmı yükseltebilir."
+                f"doğrulama macro-F1 {m['val_macro_f1']:.3f}). Sınıflar: {classes}. "
+                "Helikopter ile uçak ayrımı yalnızca hıza ve 5 dB'lik RCS farkına dayanır — "
+                "radarda rotor mikro-Doppler'i yok (ADR-011). Alarm sınıftan bağımsızdır: "
+                "bir kuş da alarmı yükseltebilir."
             )
         self._last_t_s: float | None = None
         self._scene: tuple[int, Scenario] | None = None

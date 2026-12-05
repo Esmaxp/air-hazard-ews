@@ -52,9 +52,13 @@ def _feed(clf: OnlineRadarClassifier, n: int, *, snr: float | None = 12.0, track
 
 def test_every_generator_class_has_a_wire_name():
     assert set(WIRE_CLASS) == set(RADAR_CLASSES)
-    # The manned class is deliberately NOT split into airplane/helicopter: the radar chain has
-    # no rotor micro-Doppler, so naming one of the two would be a coin flip.
-    assert WIRE_CLASS["manned_aircraft"] == "manned"
+    # ADR-011 split helicopter out of the manned class on the owner's instruction, so all four
+    # names reach the page. The collapsed name "manned" is gone from the wire; what makes the
+    # split honest is the per-class measurement, not the mapping - the radar chain still has no
+    # rotor micro-Doppler and separates the two by speed and 5 dB of RCS alone.
+    assert WIRE_CLASS["manned_aircraft"] == "airplane"
+    assert WIRE_CLASS["helicopter"] == "helicopter"
+    assert "manned" not in set(WIRE_CLASS.values())
 
 
 def test_no_name_before_min_observations_and_a_name_after():

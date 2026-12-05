@@ -39,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
+from airews.eval.radar_live_source import generator_physics_hash  # noqa: E402
 from airews.eval.scan_rate import rescale_scans  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -166,6 +167,10 @@ def main() -> None:
             "(see the full curve in final.json / RESULTS.md)."
         ),
         "class_aware": False,
+        # Required by the loader since ADR-011: the scenario-set hash covers the config
+        # dataclass and not `scenario.generate._CLASS_KINEMATICS`, so without this a threshold
+        # measured before an entity class was added would keep being accepted.
+        "generator_physics_hash": generator_physics_hash(),
         "measured": {
             "false_alerts_per_hour": row["false_alerts_per_hour"],
             "false_alerts": row["false_alerts"],

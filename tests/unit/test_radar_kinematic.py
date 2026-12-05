@@ -255,3 +255,87 @@ def test_features_are_order_independent_in_time():
     assert extract_features(obs, hits=20, age_scans=20) == extract_features(
         list(shuffled), hits=20, age_scans=20
     )
+
+
+# ---------------------------------------------------- four classes (ADR-011, 2026-12-05)
+
+
+def _f(speed: float, rcs: float | None) -> dict[str, float]:
+    """A feature dict with only the two features the baseline reads."""
+    return {
+        "speed_mean_mps": speed,
+        "rcs_hat_mean_dbsm": float("nan") if rcs is None else rcs,
+    }
+
+
+def test_every_generator_class_is_named_from_its_own_table_row():
+    """Each class, fed the midpoint of its own speed range and its own RCS, gets its own name.
+
+    The numbers come from `scenario.generate._CLASS_KINEMATICS` and
+    `frames.config.rcs_dbsm_by_class`, not from any run: drone 4-16 m/s at -15 dBsm, bird 5-15
+    at -20, helicopter 25-75 at +5, fixed-wing 60-120 at +10.
+    """
+    b = KinematicBaseline()
+    assert b.predict(_f(10.0, -15.0)) == "drone"
+    assert b.predict(_f(10.0, -20.0)) == "bird"
+    assert b.predict(_f(50.0, 5.0)) == "helicopter"
+    assert b.predict(_f(90.0, 10.0)) == "manned_aircraft"
+
+
+def test_the_four_scores_are_a_distribution():
+    b = KinematicBaseline()
+    for speed in (5.0, 16.0, 20.0, 25.0, 60.0, 75.0, 120.0):
+        for rcs in (-20.0, -15.0, 0.0, 5.0, 10.0, None):
+            p = b.predict_proba(_f(speed, rcs))
+            assert set(p) == set(RADAR_CLASSES)
+            assert abs(sum(p.values()) - 1.0) < 1e-9, (speed, rcs)
+            assert all(0.0 <= v <= 1.0 for v in p.values())
+
+
+def test_the_powered_split_is_decisive_across_the_band_the_generator_leaves_empty():
+    """16-25 m/s is empty in the generator, and the slope is derived from that width.
+
+    This is why `powered_speed_slope_mps` is 2.5 and not the 10 it was when the empty band ran
+    16-60: at 10 m/s of slope a 10 m/s drone came out 27% powered.
+    """
+    b = KinematicBaseline()
+    slow = b.predict_proba(_f(16.0, -15.0))
+    powered = b.predict_proba(_f(25.0, 5.0))
+    assert slow["drone"] + slow["bird"] > 0.8, slow
+    assert powered["helicopter"] + powered["manned_aircraft"] > 0.8, powered
+    # And a plainly slow drone is not 27% powered any more.
+    clear = b.predict_proba(_f(10.0, -15.0))
+    assert clear["helicopter"] + clear["manned_aircraft"] < 0.05, clear
+
+
+def test_within_the_powered_pair_rcs_decides_and_so_does_being_too_fast_for_a_helicopter():
+    b = KinematicBaseline()
+    # Same speed, 5 dB apart: RCS alone must pick the side.
+    assert b.predict(_f(65.0, 5.0)) == "helicopter"
+    assert b.predict(_f(65.0, 10.0)) == "manned_aircraft"
+    # Above 75 m/s only fixed-wing exists in the generator, so speed is a second, independent
+    # cue - a helicopter-sized RCS at 110 m/s is still named fixed-wing.
+    assert b.predict(_f(110.0, 5.0)) == "manned_aircraft"
+    # Exactly between the two RCS values the call is nearly a coin flip, and says so.
+    mid = b.predict_proba(_f(65.0, 7.5))
+    assert abs(mid["helicopter"] - mid["manned_aircraft"]) < 0.15, mid
+
+
+def test_a_big_rcs_alone_cannot_make_a_slow_target_a_helicopter_either():
+    """The companion of the existing fixed-wing test: evidence of size is not evidence of
+    being powered."""
+    b = KinematicBaseline()
+    p = b.predict_proba(_f(8.0, 10.0))
+    assert p["helicopter"] < 0.5 and p["manned_aircraft"] < 0.5, p
+
+
+def test_the_tracker_speed_artefact_now_lands_on_helicopter_and_that_is_documented():
+    """A known, measured consequence of ADR-011, pinned so nobody "fixes" it silently.
+
+    41.7% of drone tracks were measured carrying a mean speed outside the generator's whole
+    4-16 m/s drone range (`experiments/E-radar-class-abstain-v1`). That band used to be empty
+    and is helicopter territory now, so an inflated-speed drone reads as a helicopter. The
+    repair belongs in the tracker; the classifier is behaving exactly as its table says.
+    """
+    b = KinematicBaseline()
+    assert b.predict(_f(50.0, -14.0)) == "helicopter"

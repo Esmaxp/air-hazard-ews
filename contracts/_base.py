@@ -19,7 +19,7 @@ from typing import Annotated, Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict, PlainValidator
 
-CONTRACTS_VERSION = "0.3.0"
+CONTRACTS_VERSION = "0.4.0"
 
 STATE_DIM = 6
 
@@ -29,7 +29,15 @@ AlertLevel = Literal["advisory", "caution", "warning"]
 # This is the KTH micro-Doppler classifier's class set; it is never applied to video (ADR-003).
 ProjectClass = Literal["drone", "bird"]
 # Entity classes in synthetic scenarios.
-EntityClass = Literal["drone", "bird", "manned_aircraft"]
+#
+# `helicopter` was added in 0.4.0 (ADR-011, owner decision 2026-12-05) so the radar tab can
+# report the four classes the owner asked for. It is a separate class from `manned_aircraft`,
+# which now means a fixed-wing aircraft. Two consequences are stated where they bite rather
+# than here: the radar chain has no rotor micro-Doppler, so the two are told apart only by
+# speed and RCS and the separation is weak by construction (ADR-011); and
+# `scenario.video_adapter.VISUAL_TO_ENTITY_CLASS` no longer has to collapse the visual
+# `helicopter` class onto `manned_aircraft`, which was a recorded information loss.
+EntityClass = Literal["drone", "bird", "manned_aircraft", "helicopter"]
 # Visual (RGB) classes for the video front end's own classifier (ADR-005). This is a
 # different classifier and a different class set from ProjectClass: it never sees
 # micro-Doppler data, and ProjectClass's classifier never sees video (ADR-003 Section 4

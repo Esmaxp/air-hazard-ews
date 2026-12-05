@@ -1,5 +1,13 @@
 # E-radar-class-abstain-v1 — results: the abstention does NOT ship
 
+> **Superseded 2026-12-05 by ADR-011.** This arm withheld a name when a track's mean speed fell
+> in **16–60 m/s**, and its whole justification was that *the generator produces no class
+> there*. The owner then asked for a helicopter class, and the generator now puts one at
+> **25–75 m/s**, so the band is no longer empty and the rule's premise is false. The arm did not
+> ship, so nothing downstream rests on it; it is **not re-run**. What survives is the
+> measurement it produced, which ADR-011 and the four-class pre-registration both cite: 41.7%
+> of drone tracks carry a mean speed outside the whole range the generator gives a drone.
+
 Pre-registration: `PREREGISTRATION.md` in this folder, written before the arm was scored on
 anything. Raw: `final.json`. The dataset rows are saved as `dataset_rows.json.gz` so the next
 question about this split costs no 10-minute rebuild. **The test split was not scored here at

@@ -76,16 +76,16 @@ DEFAULT_TARGET_SIZE_M: dict[VisualClass, float] = {
 # i.e. safer, than it may be).
 DEFAULT_FALLBACK_TARGET_SIZE_M: float = DEFAULT_TARGET_SIZE_M["drone"]
 
-# [A] `contracts.truth.EntityClass` is only {"drone", "bird", "manned_aircraft"}
-# -- no "airplane"/"helicopter" split and no "unknown" -- so both powered
-# visual classes collapse onto `manned_aircraft` for the truth entity. This is
-# a genuine information loss (airplane vs. helicopter is visible to the
-# classifier but not representable in `EntityTruth.entity_class`); the visual
-# class itself is preserved in full in `EntityTruth.parameters["visual_class"]`
-# for anything downstream that wants it (e.g. a future EntityClass extension).
+# Since contracts 0.4.0 (ADR-011) `EntityClass` carries "helicopter", so the collapse this
+# table used to perform -- both powered visual classes onto `manned_aircraft`, recorded here as
+# "a genuine information loss ... for anything downstream that wants it (e.g. a future
+# EntityClass extension)" -- is no longer needed and is gone. `manned_aircraft` now means
+# fixed-wing. There is still no "unknown" entity class; a detection whose visual class is None
+# falls back to DEFAULT_FALLBACK_ENTITY_CLASS, unchanged. The visual class also still travels
+# in full in `EntityTruth.parameters["visual_class"]`.
 VISUAL_TO_ENTITY_CLASS: dict[VisualClass, EntityClass] = {
     "airplane": "manned_aircraft",
-    "helicopter": "manned_aircraft",
+    "helicopter": "helicopter",
     "drone": "drone",
     "bird": "bird",
 }

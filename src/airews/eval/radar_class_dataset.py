@@ -21,8 +21,10 @@ the association is the step that needs it.
 
 **Circularity, up front (rule 12).** Generator and model share every assumption here. Anything
 measured on this dataset is a method demonstration, not a statement about real drones or birds.
-The generator's own ranges already say how far it can go: `manned_aircraft` does not overlap
-the others in speed or altitude, and drone/bird overlap almost completely.
+The generator's own ranges already say how far it can go: the slow pair (drone, bird) and the
+powered pair (helicopter, fixed-wing) do not overlap in speed, while **within** each pair the
+overlap is almost complete and 5 dB of RCS is the whole separator (ADR-011 added the helicopter
+class on 2026-12-05 and deliberately kept its speed range overlapping fixed-wing's).
 
 Assumptions:
 - [A] The association gate is `60 m + 1.5 s * speed`, in the HORIZONTAL plane. Horizontal

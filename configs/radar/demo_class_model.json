@@ -1,25 +1,26 @@
 {
-  "_comment": "FROZEN by experiments/E-radar-class-v1/freeze_class_model.py from experiments/E-radar-class-v1-demoset/final.json, by the rule pre-registered before that run. Do not hand-edit; re-run the experiment and this script. The class is a DISPLAY: it never reaches the forecaster, the risk engine or the alarm.",
-  "experiment_id": "E-radar-class-v1-demoset",
-  "git_commit": "93f9d00106f88bdc2c12f984964d83175845c573",
-  "frozen_by_commit": "93f9d00106f88bdc2c12f984964d83175845c573",
+  "_comment": "FROZEN by experiments/E-radar-class-v1/freeze_class_model.py from experiments/E-radar-class-heli/final.json, by the rule pre-registered before that run. Do not hand-edit; re-run the experiment and this script. The class is a DISPLAY: it never reaches the forecaster, the risk engine or the alarm.",
+  "experiment_id": "E-radar-class-heli",
+  "git_commit": "08c764af6aaec2d7ab66bf60295f13aca56f83c4",
+  "frozen_by_commit": "08c764af6aaec2d7ab66bf60295f13aca56f83c4",
   "config_hash": "c64f00289dfc258ffb9d163b3d62a95ab14058f6fcd67fd183ce829027613d68",
   "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
   "scenario_set_id": "P2-radar-centre-v1",
-  "generator_physics_hash": "2b5655915af539a50a6ad9789b695622bc6bf9410edf19728c37c1d8fe414032",
+  "generator_physics_hash": "59eaa893bbbb1d25a5fdce7cc9d1c7f06826579864d8b6f6081eb02e46c97a18",
   "generator_physics_hash_scope": "scenario.generate._CLASS_KINEMATICS only; the per-family class pools are inline in generate_scenario and are NOT covered, and demo_operating_point.json carries no such field at all",
   "arm": "baseline",
   "arm_why": "the learned arm ships only if it beats the baseline on VALIDATION by >= 0.03 macro-F1 AND its bootstrap CI lower bound exceeds the baseline's point estimate (CLAUDE.md rule 9)",
   "decision": {
-    "baseline_val_macro_f1": 0.788826516974071,
-    "learned_val_macro_f1": 1.0,
-    "margin": 0.21117348302592898,
+    "baseline_val_macro_f1": 0.7148131517237938,
+    "learned_val_macro_f1": 0.9323062558356676,
+    "margin": 0.21749310411187384,
     "learned_ships": false
   },
   "classes": [
     "drone",
     "bird",
-    "manned_aircraft"
+    "manned_aircraft",
+    "helicopter"
   ],
   "feature_names": [
     "speed_mean_mps",
@@ -37,9 +38,12 @@
     "hit_ratio"
   ],
   "baseline_config": {
-    "manned_speed_mps": 40.0,
+    "manned_speed_mps": 20.0,
+    "powered_speed_slope_mps": 2.5,
     "manned_rcs_dbsm": -2.5,
     "drone_bird_rcs_dbsm": -17.8,
+    "heli_manned_rcs_dbsm": 7.5,
+    "manned_only_speed_mps": 75.0,
     "rcs_slope_db": 2.46,
     "speed_slope_mps": 10.0
   },
@@ -47,32 +51,38 @@
   "min_observations_why": "a training row needed this many observations, so a live track is not named before it has them - detection gates classification, and so does evidence",
   "measured": {
     "data_role": "validation (the test split is scored once, in final.json)",
-    "val_macro_f1": 0.788826516974071,
+    "val_macro_f1": 0.7148131517237938,
     "val_macro_f1_ci95": [
-      0.6204362665585293,
-      1.0
+      0.4615377565982404,
+      0.805764840552605
     ],
     "val_per_class": {
       "drone": {
         "precision": 1.0,
-        "recall": 0.7916666666666666,
-        "f1": 0.8837209302325582,
-        "support": 72
+        "recall": 0.6582278481012658,
+        "f1": 0.7938931297709924,
+        "support": 79
       },
       "bird": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "support": 14
+        "support": 8
       },
       "manned_aircraft": {
-        "precision": 0.3181818181818182,
+        "precision": 0.8,
         "recall": 1.0,
-        "f1": 0.4827586206896552,
-        "support": 7
+        "f1": 0.888888888888889,
+        "support": 4
+      },
+      "helicopter": {
+        "precision": 0.1,
+        "recall": 0.75,
+        "f1": 0.17647058823529416,
+        "support": 4
       }
     },
-    "val_n_tracks": 93,
+    "val_n_tracks": 95,
     "test_macro_f1": null,
     "test_macro_f1_ci95": null
   },

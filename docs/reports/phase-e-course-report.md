@@ -124,16 +124,27 @@ separate file. 300 frames cannot resolve a 5 % bias, and "nominal inside the 95 
 ### 4.2 SC2 — lead time at a controlled false-alert rate (the headline)
 
 Measured over 200 deterministic scenarios, 2.283 hours of benign traffic, 63 scenarios containing
-an H1 event. Operating point frozen by a rule written **before** the run
-(`experiments/E1-radar-5hz-fine/`).
+an H1 event. Operating point frozen by a rule written **before** each run.
 
-| | 2 Hz (superseded) | 5 Hz, coarse grid | **5 Hz, shipped** |
+| | 2 Hz (superseded) | 5 Hz, 3 classes, fine grid | **5 Hz, 4 classes, shipped** |
 |---|---:|---:|---:|
-| `p_raise` | 0.030 | 0.030 | **0.025** |
+| `p_raise` | 0.030 | 0.025 | **0.030** |
 | False alerts / h | 0.88 | 0.00 | **0.00 (0 events in 2.283 h)** |
-| H1 recall | 0.794 [0.683, 0.889] | 0.619 | **0.714 [0.603, 0.825]** |
-| Median lead | 11.1 s | 8.6 s | **10.7 s** |
+| H1 recall | 0.794 [0.683, 0.889] | 0.714 [0.603, 0.825] | **0.619** |
+| Median lead | 11.1 s | 10.7 s | **8.6 s** |
 | Recall at lead ≥ 20 s | 0.000 | 0.016 | **0.016** |
+| evidence | `E1-radar-centre` | `E1-radar-5hz-fine` | `E1-radar-heli` |
+
+**The shipped column is worse than the one before it, and the generator is not why.** ADR-011
+added a fourth entity class on 2026-12-05, which invalidated the frozen threshold (a false-alert
+rate measured on helicopter-free traffic cannot describe traffic with helicopters, and the
+scenario-set hash cannot see the difference — `generator_physics_hash` now does). The re-run
+used the **coarse** threshold grid while the incumbent had been frozen from a fine one, so the
+rule picked 0.030 instead of 0.025. At comparable thresholds the four-class and three-class
+curves are **identical to every printed digit** (0.020 vs 0.021: recall 0.841, lead 12.5 s,
+1.75 fa/h in both), so the fourth class changed the alarm by nothing measurable; the lost 2.1 s
+of lead is the grid. `E1-radar-heli-fine` re-measures on the fine grid, with its prediction
+(0.025 / 0.00 / 0.714 / 10.7 s) fixed in advance.
 
 **SC2 is half met and the frozen config file says so in two separate booleans.** The rate leg
 passes (0.00/h ≤ 1.0). The lead leg **fails**: recall at lead ≥ 20 s is 0.016 — one event
@@ -294,21 +305,35 @@ different reasons.**
 
 | scenario set | baseline (rule-based) | logistic regression | shipped | why |
 |---|---:|---:|---|---|
-| `P1-v1` (default, volume 150 m north) | **0.9649** [0.883, 1.000] | 0.9466 | baseline | margin −0.018 < +0.03 |
-| `P2-radar-centre-v1` (**the demo's**) | **0.7888** [0.620, 1.000] | 1.0000 | baseline | margin +0.211, but the learned CI's lower bound (0.667) does not exceed the baseline's point estimate — the rule's second leg |
+| `P1-v1` (default, volume 150 m north), 3 classes | **0.9649** [0.883, 1.000] | 0.9466 | baseline | margin −0.018 < +0.03 |
+| `P2-radar-centre-v1` (the demo's), 3 classes | **0.7888** [0.620, 1.000] | 1.0000 | baseline | margin +0.211, but the learned CI's lower bound (0.667) does not exceed the baseline's point estimate — the rule's second leg |
+| the demo's, **4 classes** (ADR-011, what ships) | **0.7148** [0.462, 0.806] | 0.9323 | baseline | margin +0.218, same second leg (CI lower bound 0.646) |
 
-**That second leg fired on an artefact, and the artefact was measured.** `manned_aircraft` lives
-in only **3 of the 30 validation scenarios**, and the bootstrap resamples scenarios: over 2,000
-resamples, **4.1% contain no manned track at all**, and `macro_f1` scores a class with no true
-positives as 0.0, so even a perfect classifier scores exactly 2/3 there — which is the 0.6667
-the CI reports. The decision is **not** revisited (changing a pre-registered rule after seeing
+**That second leg fired on an artefact, and the artefact was measured — twice.**
+`manned_aircraft` lived in only **3 of the 30 validation scenarios** of the three-class run, and
+the bootstrap resamples scenarios: over 2,000 resamples, **4.1% contain no manned track at
+all**, and `macro_f1` scores a class with no true positives as 0.0, so even a perfect classifier
+scores exactly 2/3 there — which is the 0.6667 the CI reports. The four-class run has 8 bird, 4
+fixed-wing and 4 helicopter validation tracks, so the same mechanism produces a 0.6464 lower
+bound under a 0.9323 point estimate. The decision is **not** revisited (changing a pre-registered rule after seeing
 how it fired is what pre-registration prevents), and the learned arm has still never cleanly
 won: on the default set it lost on the *margin*, which is no artefact. But the rule is defective
 for a three-class metric with a rare class, and a v2 must fix the measurement — score only the
 classes a resample contains, and stratify the split — before it can decide.
 
-Validation macro-F1, bootstrapped over scenarios. One frozen test run on the demo geometry:
-**0.8219** [0.679, 0.982], and 0.8948 excluding the scenarios a diagnostic had seen.
+Validation macro-F1, bootstrapped over scenarios. One frozen test run of what ships:
+**0.7079** [0.600, 0.825], and 0.7066 excluding the scenarios a diagnostic had seen. (The
+three-class arm's test run was 0.8219.)
+
+**The fourth class is the one the owner asked for and the one that does not work.** Per class on
+validation: drone P 1.000 / R 0.658, bird P/R 1.000, fixed-wing P 0.800 / R 1.000, and
+**helicopter P 0.100 / R 0.750 / F1 0.176** — its column holds 4 real helicopters and about 30
+impostors, nearly all drones whose speed the tracker over-estimates. Drone recall fell
+0.792 → 0.658 when the class was added, and the tracks it lost are the ones helicopter gained.
+This was **predicted before the run**: 41.7% of drone tracks were already measured carrying a
+speed outside the generator's whole drone range, and 16–60 m/s stopped being an empty band the
+moment a helicopter occupied it. The classifier follows its table exactly; the broken quantity is
+the tracker's velocity, which has now cost a visible class instead of a hidden one.
 
 **Four findings worth more than the numbers:**
 
@@ -354,7 +379,7 @@ the generator assigns per class.
 | | Criterion | Status | Evidence |
 |---|---|---|---|
 | SC1 | Deterministic rerun from seed | **met** | §4.6 |
-| SC2 | H1 recall at lead ≥ 20 s at ≤ 1 false alert/h, with CIs, vs CV and IMM | **partially met** — rate leg yes, lead leg no, **and the IMM arm does not exist** | `E1-radar-5hz-fine` |
+| SC2 | H1 recall at lead ≥ 20 s at ≤ 1 false alert/h, with CIs, vs CV and IMM | **partially met** — rate leg yes, lead leg no, **and the IMM arm does not exist** | `E1-radar-heli` |
 | SC3 | KTH classifier, recording-level split, real / synthetic-only / mixed arms side by side | **partially met** — real-trained arm only; the other two arms were never built | `E4-kth-baseline-v1` |
 | SC4 | ECE ≤ 0.05; conformal coverage within 2 pp | **partially met** — ECE **0.0206** on KTH; **no conformal calibration was built** | `E4-kth-baseline-v1` |
 | SC5 | Every number traces to an experiment ID + config hash | **met by convention** | §4.6 |
@@ -563,7 +588,8 @@ and no claim of field performance is made anywhere.**
 
 | Topic | Directory / file |
 |---|---|
-| H1 lead time, frozen operating point | `experiments/E1-radar-5hz-fine/` (`PREREGISTRATION.md`, `RESULTS.md`, `final.json`) |
+| H1 lead time, frozen operating point | `experiments/E1-radar-heli/` (4 classes, shipped); `experiments/E1-radar-5hz-fine/` (3 classes, superseded) |
+| The fourth entity class and its cost | `docs/decisions/ADR-011-helicopter-entity-class.md`, `experiments/E1-radar-heli/`, `experiments/E-radar-class-heli/` |
 | 2 Hz → 5 Hz rate change | `experiments/E1-radar-5hz/RESULTS.md` |
 | SC7, 1,200-frame follow-up | `experiments/E1/sc7_followup.json` |
 | First end-to-end E1 run | `experiments/E1/` |

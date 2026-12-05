@@ -86,6 +86,11 @@ class RadarRenderConfig:
             "drone": -15.0,
             "bird": -20.0,
             "manned_aircraft": 10.0,
+            # [A] helicopter (ADR-011): 5 dB below a fixed-wing airliner, i.e. a few tens of
+            # square metres. The gap to `manned_aircraft` is deliberately the same 5 dB that
+            # separates drone from bird, so the difficulty of the new split is the difficulty
+            # of a split this project has already measured (d' = 1.73 per look there).
+            "helicopter": 5.0,
         }
     )
 

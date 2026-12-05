@@ -20,10 +20,36 @@ from airews.eval.radar_live_source import (
     ClassModelError,
     LiveRadarConfig,
     LiveRadarSource,
+    generator_physics_hash,
     load_class_model,
 )
 
 TICKS = 24  # enough scans for tracks to confirm, be named, and in some scenes to alarm
+
+
+def _op_path(tmp_path: Path) -> Path:
+    """A valid operating point in a temp dir.
+
+    These tests must not read `configs/radar/demo_operating_point.json`: that file is a frozen
+    artefact, and between a generator change and its re-freeze it is deliberately invalid (the
+    source refuses it, ADR-011). A test of the classifier should fail for classifier reasons.
+    """
+    cfg = LiveRadarConfig()
+    payload = {
+        "experiment_id": "E1-class-wiring-test",
+        "scan_hz": cfg.scan_hz,
+        "scenario_set_id": cfg.scenarios.set_id,
+        "scenario_set_hash": cfg.scenarios.config_hash(),
+        "generator_physics_hash": generator_physics_hash(),
+        "p_raise": 0.02,
+        "p_clear": 0.012,
+        "k_raise": {"advisory": 2, "caution": 2, "warning": 1},
+        "tier_horizons_s": {"advisory": 60.0, "caution": 30.0, "warning": 10.0},
+        "measured": {"false_alerts_per_hour": 0.0},
+    }
+    path = tmp_path / "demo_operating_point.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
 
 
 def _write_model(path: Path, *, set_hash: str, min_observations: int = 2) -> Path:
@@ -48,7 +74,10 @@ def _demo_set_hash() -> str:
 
 
 def test_no_file_means_no_class_and_the_tab_still_runs(tmp_path):
-    src = LiveRadarSource(class_model_path=tmp_path / "absent.json")
+    src = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=tmp_path / "absent.json",
+    )
     assert src.class_model is None
     assert "sınıf-bağımsız" in src.class_note.lower() or "algılanmıyor" in src.class_note
     snap = src.snapshot(0.0)
@@ -62,7 +91,10 @@ def test_a_model_measured_on_another_geometry_is_refused(tmp_path):
     """Two features are geometric, so a classifier does not travel between scenario sets."""
     path = _write_model(tmp_path / "m.json", set_hash="0" * 64)
     with pytest.raises(ClassModelError, match="different scenario set"):
-        LiveRadarSource(class_model_path=path)
+        LiveRadarSource(
+            operating_point_path=_op_path(tmp_path),
+            class_model_path=path,
+        )
 
 
 def test_an_incomplete_model_file_raises_instead_of_being_half_used(tmp_path):
@@ -92,7 +124,10 @@ def test_an_unknown_arm_raises(tmp_path):
 
 def test_named_targets_carry_their_provenance_and_their_evidence(tmp_path):
     path = _write_model(tmp_path / "m.json", set_hash=_demo_set_hash())
-    src = LiveRadarSource(class_model_path=path)
+    src = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=path,
+    )
     named = []
     for tick in range(TICKS):
         for t in src.snapshot(tick * src.scan_period_s).targets:
@@ -101,7 +136,9 @@ def test_named_targets_carry_their_provenance_and_their_evidence(tmp_path):
     assert named, "no target was ever named in 24 scans - the wiring is not reaching the table"
     for t in named:
         assert t.class_source == "kinematic"  # never "classifier" (reserved for micro-Doppler)
-        assert t.cls in {"drone", "bird", "manned"}
+        # Four wire names since ADR-011; "manned" is gone and only appears in older
+        # recordings, which the page still translates.
+        assert t.cls in {"drone", "bird", "helicopter", "airplane"}
         assert t.class_confidence is not None and 0.0 <= t.class_confidence <= 1.0
         # A name with no stated evidence is exactly what this project does not display.
         assert t.class_n_obs is not None and t.class_n_obs >= 2
@@ -110,7 +147,10 @@ def test_named_targets_carry_their_provenance_and_their_evidence(tmp_path):
 def test_a_target_is_not_named_before_the_gate_opens(tmp_path):
     """min_observations is honoured live, not only in the experiment."""
     path = _write_model(tmp_path / "m.json", set_hash=_demo_set_hash(), min_observations=99)
-    src = LiveRadarSource(class_model_path=path)
+    src = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=path,
+    )
     for tick in range(TICKS):
         for t in src.snapshot(tick * src.scan_period_s).targets:
             assert t.cls == "unknown" and t.class_source == "none"
@@ -120,8 +160,14 @@ def test_a_target_is_not_named_before_the_gate_opens(tmp_path):
 def test_naming_targets_changes_no_alarm(tmp_path):
     """The class is a display. Same seeds, same scans: the alarm stream must be identical."""
     path = _write_model(tmp_path / "m.json", set_hash=_demo_set_hash())
-    with_class = LiveRadarSource(class_model_path=path)
-    without = LiveRadarSource(class_model_path=tmp_path / "absent.json")
+    with_class = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=path,
+    )
+    without = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=tmp_path / "absent.json",
+    )
 
     def alarm_rows(src):
         rows = []
@@ -174,17 +220,26 @@ def test_a_model_frozen_against_another_generator_physics_table_is_refused(tmp_p
     data["generator_physics_hash"] = "f" * 64
     path.write_text(_json.dumps(data), encoding="utf-8")
     with pytest.raises(ClassModelError, match="different generator"):
-        LiveRadarSource(class_model_path=path)
+        LiveRadarSource(
+            operating_point_path=_op_path(tmp_path),
+            class_model_path=path,
+        )
 
     # ... and the real table's hash is accepted.
     data["generator_physics_hash"] = generator_physics_hash()
     path.write_text(_json.dumps(data), encoding="utf-8")
-    assert LiveRadarSource(class_model_path=path).class_model is not None
+    assert LiveRadarSource(
+     operating_point_path=_op_path(tmp_path),
+     class_model_path=path,
+ ).class_model is not None
 
 
 def test_a_model_frozen_before_the_physics_field_existed_still_loads(tmp_path):
     """Backward compatible on purpose: absent means unchecked, not invalid."""
     path = _write_model(tmp_path / "m.json", set_hash=_demo_set_hash())
-    src = LiveRadarSource(class_model_path=path)
+    src = LiveRadarSource(
+        operating_point_path=_op_path(tmp_path),
+        class_model_path=path,
+    )
     assert src.class_model is not None
     assert src.class_model.get("generator_physics_hash") is None

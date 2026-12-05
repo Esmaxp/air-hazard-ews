@@ -24,13 +24,27 @@ assumed.** This is the honest ceiling on anything trained here:
 |---|---|---|---:|---:|
 | drone | 4-16 | 20-120 | 40 | -15 |
 | bird | 5-15 | 10-90 | 90 | -20 |
-| manned_aircraft | 60-120 | 200-420 | 6 | +10 |
+| helicopter | 25-75 | 80-300 | 25 | +5 |
+| manned_aircraft (fixed-wing) | 60-120 | 200-420 | 6 | +10 |
 
-So `manned_aircraft` is **trivially** separable - its speed and altitude ranges do not overlap
-the other two at all - while **drone and bird overlap almost completely** in both. Their only
-separators are turn rate (40 vs 90 deg/s, and only at the extreme), start range and 5 dB of
-RCS. Expect near-perfect manned and a weak drone/bird split, which is not a disappointment: it
-is ADR-008's H3 nuisance problem showing up again, this time in the kinematics.
+The table has **two** overlapping pairs, and they overlap for different reasons:
+
+- **drone and bird overlap almost completely** in speed and altitude. Their only separators are
+  turn rate (40 vs 90 deg/s, and only at the extreme), start range and 5 dB of RCS.
+- **helicopter and fixed-wing overlap in speed** (25-75 against 60-120) by design: ADR-011 added
+  the helicopter class on the owner's instruction and deliberately did not invent a clean gap,
+  because the overlap is the real-world difficulty. They are separated by the same 5 dB of RCS
+  that separates drone from bird, plus "faster than any helicopter" above 75 m/s.
+
+So the two *pairs* are easy to tell apart from each other - 16-25 m/s is empty, so speed splits
+the slow pair from the powered pair cleanly - and the hard part is *inside* each pair, where 5 dB
+of RCS is the whole story. Expect a clean slow/powered split and two weak within-pair splits.
+That is not a disappointment: it is ADR-008's H3 nuisance problem showing up in the kinematics,
+now twice.
+
+**What this docstring said before 2026-12-05, corrected:** "`manned_aircraft` is *trivially*
+separable - its speed and altitude ranges do not overlap the other two at all". That was true of
+a three-class generator and is false now, which is why the paragraph above replaced it.
 
 **Circularity, stated up front (CLAUDE.md rule 12).** A model trained and tested on the same
 generator learns that generator's flat sampling ranges. That is a **method demonstration**, not
@@ -57,7 +71,7 @@ import numpy as np
 # The three classes the scenario generator makes. Note this is NOT `contracts.ProjectClass`,
 # which is the two-class (drone|bird) micro-Doppler output - a different classifier on a
 # different input. Keeping them separate is deliberate.
-RADAR_CLASSES: tuple[str, ...] = ("drone", "bird", "manned_aircraft")
+RADAR_CLASSES: tuple[str, ...] = ("drone", "bird", "manned_aircraft", "helicopter")
 
 MIN_SPEED_FOR_HEADING_MPS = 0.5
 
@@ -199,23 +213,44 @@ class BaselineConfig:
     beating it means beating the structure of the problem rather than a badly chosen constant.
 
     What the chain actually leaves usable, measured rather than assumed:
-      * **speed** separates `manned_aircraft` (60-120 m/s) from the other two (4-16) perfectly
-        and does nothing for drone vs bird (4-16 against 5-15);
+      * **speed** separates the powered pair (helicopter 25-75, fixed-wing 60-120) from the
+        slow pair (drone 4-16, bird 5-15) perfectly, because 16-25 m/s is empty; it does
+        nothing for drone vs bird (4-16 against 5-15) and only partly separates helicopter
+        from fixed-wing, whose ranges overlap between 60 and 75 m/s (ADR-011);
       * **altitude is not observable at all** - no elevation measurement reaches a plot;
       * **turn rate is near zero for every class** on families S1-S4, which are straight-line
         passes, so the generator's 40-vs-90 deg/s separator never appears;
       * **range-corrected SNR** recovers the per-class RCS: drone -15.79 +- 3.00,
         bird -20.05 +- 1.77, manned +9.60 +- 0.33 dBsm, i.e. **d' = 1.73** for drone vs bird.
 
-    So this baseline is speed for manned and RCS for drone/bird, and nothing else, because
-    nothing else survived.
+    So this baseline is **speed for the pair and RCS within the pair**, and nothing else,
+    because nothing else survived: slow-vs-powered by speed, then drone-vs-bird and
+    helicopter-vs-fixed-wing each by 5 dB of RCS, with "faster than any helicopter" as a second
+    cue for the latter.
     """
 
-    manned_speed_mps: float = 40.0  # between bird's 15 max and manned's 60 min
-    manned_rcs_dbsm: float = -2.5  # midway between drone's -15 and manned's +10
+    # The split between the slow pair (drone 4-16, bird 5-15) and the powered pair
+    # (helicopter 25-75, manned 60-120). 20 m/s sits in the generator's gap between 16 and 25.
+    # Before ADR-011 added the helicopter class this constant was 40 m/s, in the middle of a
+    # band no class occupied; the new class occupies it, so the threshold moves down to the
+    # edge of the band that is still empty.
+    manned_speed_mps: float = 20.0
+    # The slope of that split, derived from the width of the band it sits in rather than
+    # inherited: the generator leaves 16-25 m/s empty, which is 9 m/s wide, so a 10 m/s slope
+    # (the old value, chosen when the empty band ran 16-60) made the decision nearly flat
+    # across it - a 10 m/s drone came out 27% "powered". At 2.5 m/s the sigmoid reads 0.12 at
+    # 16 m/s and 0.86 at 25, i.e. decisive exactly where the generator is silent.
+    powered_speed_slope_mps: float = 2.5
+    manned_rcs_dbsm: float = -2.5  # midway between drone's -15 and helicopter's +5
     # Decision point between drone (-15) and bird (-20), placed where the two measured
     # distributions cross rather than at the midpoint, because drone's spread is larger.
     drone_bird_rcs_dbsm: float = -17.8
+    # Decision point between helicopter (+5) and fixed-wing (+10), at the midpoint: both are
+    # the generator's own constants and neither distribution has been measured as wider.
+    heli_manned_rcs_dbsm: float = 7.5
+    # Only `manned_aircraft` exists above 75 m/s in the generator, so speed is a second,
+    # independent cue for that split - the only one, since turn rate is flat on S1-S4.
+    manned_only_speed_mps: float = 75.0
     rcs_slope_db: float = 2.46  # the measured pooled std; sets how fast the score saturates
     speed_slope_mps: float = 10.0
 
@@ -235,9 +270,10 @@ class KinematicBaseline:
         speed = features["speed_mean_mps"]
         rcs = features.get("rcs_hat_mean_dbsm", float("nan"))
 
-        # 1. manned_aircraft: speed alone is decisive on this generator; a large RCS only
-        #    reinforces it, and cannot create a manned call on its own at 10 m/s.
-        evidence = (speed - c.manned_speed_mps) / c.speed_slope_mps
+        # 1. Powered (fixed-wing OR helicopter) against the slow pair: speed is decisive on
+        #    this generator, and a large RCS only reinforces it - it cannot create a powered
+        #    call on its own at 10 m/s.
+        evidence = (speed - c.manned_speed_mps) / c.powered_speed_slope_mps
         if math.isfinite(rcs):
             rcs_evidence = (rcs - c.manned_rcs_dbsm) / c.rcs_slope_db
             evidence = max(evidence, min(rcs_evidence, evidence + 2.0))
@@ -252,9 +288,22 @@ class KinematicBaseline:
         else:
             drone_given_small = 0.5
 
+        # 3. Within the powered pair, fixed-wing vs helicopter (ADR-011). RCS is the primary
+        #    cue (+10 against +5, the same 5 dB that separates drone from bird) and "faster
+        #    than any helicopter in the generator" is an independent second one. They are
+        #    combined with max() rather than summed: either cue alone is enough to say
+        #    fixed-wing, and neither is calibrated against the other.
+        if math.isfinite(rcs):
+            fixed_rcs_evidence = (rcs - c.heli_manned_rcs_dbsm) / c.rcs_slope_db
+        else:
+            fixed_rcs_evidence = 0.0  # no evidence either way, not a preference
+        fixed_speed_evidence = (speed - c.manned_only_speed_mps) / c.speed_slope_mps
+        fixed_given_powered = _sigmoid(max(fixed_rcs_evidence, fixed_speed_evidence))
+
         rest = 1.0 - manned
         return {
-            "manned_aircraft": manned,
+            "manned_aircraft": manned * fixed_given_powered,
+            "helicopter": manned * (1.0 - fixed_given_powered),
             "drone": rest * drone_given_small,
             "bird": rest * (1.0 - drone_given_small),
         }

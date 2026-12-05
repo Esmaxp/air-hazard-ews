@@ -1,17 +1,17 @@
 {
-  "_comment": "FROZEN by experiments/E1-radar-5hz/freeze_operating_point.py from experiments/E1-radar-5hz-fine/final.json, by the rule pre-registered before that run. Validation data only: Track P has no test set. Do not hand-edit; re-run the experiment and the script.",
-  "experiment_id": "E1-radar-5hz-fine",
-  "e1_exp_id_field": "E1-radar-5hz-fine",
-  "git_commit": "20aa2a72d713ac7083ffd0c7cee4ec1010389d38",
-  "e1_config_hash": "f0548697db7b169eeaf395c9a02b57905ff71b49a90b4a1b71dc0b9319c95096",
+  "_comment": "FROZEN by experiments/E1-radar-5hz/freeze_operating_point.py from experiments/E1-radar-heli/final.json, by the rule pre-registered before that run. Validation data only: Track P has no test set. Do not hand-edit; re-run the experiment and the script.",
+  "experiment_id": "E1-radar-heli",
+  "e1_exp_id_field": "E1-radar-heli",
+  "git_commit": "08c764af6aaec2d7ab66bf60295f13aca56f83c4",
+  "e1_config_hash": "f09811cb004a8fc1873f78977dbb5a8481706973bbd88b61cb28830b72ffa79e",
   "scenario_set_id": "P2-radar-centre-v1",
   "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
   "scan_hz": 5.0,
   "scan_counted_params_note": "k_raise/m_clean/min_hold_scans are in SCANS. They are rescaled from the 2 Hz baseline to the same wall-clock window by airews.eval.scan_rate (ceil, identity at 2 Hz), as pre-registered before this run.",
-  "selection_rule": "largest median lead among the 3 points at <= 1.0 false alerts/h",
+  "selection_rule": "largest median lead among the 6 points at <= 1.0 false alerts/h",
   "data_role": "validation (no Track P test set exists)",
-  "p_raise": 0.025,
-  "p_clear": 0.015,
+  "p_raise": 0.03,
+  "p_clear": 0.018,
   "k_raise": {
     "advisory": 5,
     "caution": 5,
@@ -29,21 +29,22 @@
   "sc2_recall_at_lead_ge_20s": 0.015873015873015872,
   "sc2_recall_at_lead_ge_20s_met": false,
   "sc2_met": false,
-  "sc2_note": "at this point the rate is 0.00/h (<= 1.0 ok) but recall at lead >= 20 s is 0.016 against a floor of 0.4, so the recall leg is NOT met; the median lead here is 10.700000000000003 s. Buying 20 s of lead costs far more false alerts (see the full curve in final.json / RESULTS.md).",
+  "sc2_note": "at this point the rate is 0.00/h (<= 1.0 ok) but recall at lead >= 20 s is 0.016 against a floor of 0.4, so the recall leg is NOT met; the median lead here is 8.599999999999998 s. Buying 20 s of lead costs far more false alerts (see the full curve in final.json / RESULTS.md).",
   "class_aware": false,
+  "generator_physics_hash": "59eaa893bbbb1d25a5fdce7cc9d1c7f06826579864d8b6f6081eb02e46c97a18",
   "measured": {
     "false_alerts_per_hour": 0.0,
     "false_alerts": 0,
     "benign_hours": 2.283333333333333,
-    "h1_recall": 0.7142857142857143,
+    "h1_recall": 0.6190476190476191,
     "h1_recall_ci95_over_scenarios": [
-      0.6031746031746031,
-      0.8253968253968254
+      0.49206349206349204,
+      0.7301587301587301
     ],
-    "lead_time_s_median": 10.700000000000003,
+    "lead_time_s_median": 8.599999999999998,
     "lead_time_s_p25_p75": [
-      7.0000000000000036,
-      14.300000000000002
+      4.500000000000002,
+      11.95
     ],
     "recall_at_lead_ge_20s": 0.015873015873015872,
     "max_possible_recall_at_lead_ge_20s": 0.8095238095238095,

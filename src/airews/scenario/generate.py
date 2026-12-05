@@ -65,6 +65,13 @@ _CLASS_KINEMATICS: dict[str, ClassKinematics] = {
     "drone": ClassKinematics((4.0, 16.0), (20.0, 120.0), (300.0, 430.0), 3.0, 40.0),
     "bird": ClassKinematics((5.0, 15.0), (10.0, 90.0), (120.0, 330.0), 4.0, 90.0),
     "manned_aircraft": ClassKinematics((60.0, 120.0), (200.0, 420.0), (400.0, 580.0), 2.0, 6.0),
+    # [A] helicopter, added 2026-12-05 (ADR-011). Every number is an assumption from published
+    # civil rotorcraft figures, not a measurement: cruise 25-75 m/s (90-270 km/h, which spans a
+    # light helicopter to a fast medium one), 80-300 m AGL, turn rate well above a fixed wing's
+    # and below a drone's. The speed range **deliberately overlaps** manned_aircraft's lower end,
+    # because that overlap is the real problem and hiding it in the generator would manufacture a
+    # separation the radar cannot make.
+    "helicopter": ClassKinematics((25.0, 75.0), (80.0, 300.0), (350.0, 560.0), 3.0, 25.0),
 }
 
 
@@ -330,7 +337,7 @@ def generate_scenario(index: int, cfg: ScenarioSetConfig) -> Scenario:
     entities: list[EntityTruth] = []
 
     if family == "S1":
-        pool = ["manned_aircraft", "bird", "drone"]
+        pool = ["manned_aircraft", "helicopter", "bird", "drone"]
         classes = list(rng.choice(pool, size=int(rng.integers(2, 5))))
         for j, cls in enumerate(classes):
             entities.append(_transit_entity(rng, cfg, cls, n, t_s, f"e{j}", must_clear=True))

@@ -1,0 +1,29 @@
+building the dataset over 200 scenarios at 2.0 Hz...
+  25/200 scenarios
+  50/200 scenarios
+  75/200 scenarios
+  100/200 scenarios
+  125/200 scenarios
+  150/200 scenarios
+  175/200 scenarios
+  200/200 scenarios
+711 tracks, 602 trainable: {'n_tracks': 711, 'n_impure_tracks': 25, 'n_ambiguous_tracks': 108, 'n_trainable_tracks': 602, 'trainable_labels': {'bird': 56, 'manned_aircraft': 54, 'drone': 464, 'helicopter': 28}, 'n_unmatched_track_scans': 2014, 'labels': {'bird': 86, 'drone': 484, 'manned_aircraft': 82, 'helicopter': 59}}
+
+split sizes: {'train': 419, 'val': 95, 'test': 88, 'ood': 0}
+baseline  val macro-F1 0.7148 CI [0.4615377565982404, 0.805764840552605]
+    drone            P 1.000 R 0.658 F1 0.794 n 79
+    bird             P 1.000 R 1.000 F1 1.000 n 8
+    manned_aircraft  P 0.800 R 1.000 F1 0.889 n 4
+    helicopter       P 0.100 R 0.750 F1 0.176 n 4
+learned   val macro-F1 0.9323 CI [0.6464480010121457, 0.9759638303769401]
+    drone            P 1.000 R 0.937 F1 0.967 n 79
+    bird             P 0.615 R 1.000 F1 0.762 n 8
+    manned_aircraft  P 1.000 R 1.000 F1 1.000 n 4
+    helicopter       P 1.000 R 1.000 F1 1.000 n 4
+
+decision: margin +0.2175 -> ships the BASELINE arm
+TEST (once) macro-F1 0.7079 CI [0.5998318981742895, 0.8250291991101223]
+TEST excluding diagnostic scenarios: 0.7066 (2 tracks removed)
+
+wrote experiments\E-radar-class-heli\final.json in 406.4 s
+EXIT=0

@@ -11,7 +11,8 @@ docs/SCOPE-FENCE.md). The class -> RCS mapping is an [A] simplification.
 
 Assumptions:
 - [A] Targets ping-pong between two waypoints at constant speed (ENU, z = 0).
-- [A] airplane/helicopter -> manned_aircraft RCS, bird -> bird, drone/unknown -> drone.
+- [A] airplane -> manned_aircraft RCS, helicopter -> helicopter RCS (ADR-011),
+  bird -> bird, drone/unknown -> drone.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ DEFAULT_SCENARIO = (
 DB_LO, DB_HI = -5.0, 35.0
 _RCS_CLASS = {
     "airplane": "manned_aircraft",
-    "helicopter": "manned_aircraft",
+    "helicopter": "helicopter",  # its own RCS since ADR-011 (+5 dBsm against fixed-wing's +10)
     "bird": "bird",
     "drone": "drone",
     "unknown": "drone",

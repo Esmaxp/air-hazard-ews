@@ -38,14 +38,19 @@ from airews.classify.radar_kinematic import (
     extract_features,
 )
 
-# The generator's three classes, mapped to the names the wire and the page use. The radar chain
-# measures range, azimuth, speed and SNR; it has no rotor micro-Doppler, so a helicopter and an
-# aeroplane are one class to it. Reporting `manned` keeps that fact on screen instead of picking
-# one of the two names and being wrong about half the time.
+# The generator's four classes, mapped to the names the wire and the page use.
+#
+# ADR-011 (owner decision 2026-12-05) split `helicopter` out of `manned_aircraft`, so the page
+# now shows all four names the owner asked for. The honest part is in the measurement, not in
+# the mapping: the radar chain has **no rotor micro-Doppler**, so helicopter and fixed-wing are
+# told apart only by speed (overlapping ranges) and a 5 dB RCS difference, and the experiment's
+# per-class numbers are what say how well that works. The old collapsed name `manned` is gone;
+# a reader of an older recording will still see it, which is why the page keeps translating it.
 WIRE_CLASS: dict[str, str] = {
     "drone": "drone",
     "bird": "bird",
-    "manned_aircraft": "manned",
+    "manned_aircraft": "airplane",
+    "helicopter": "helicopter",
 }
 
 ClassArm = Literal["baseline", "logreg"]

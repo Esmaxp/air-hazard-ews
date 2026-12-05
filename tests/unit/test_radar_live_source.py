@@ -18,6 +18,7 @@ from airews.eval.radar_live_source import (
     LiveRadarConfig,
     LiveRadarSource,
     OperatingPointError,
+    generator_physics_hash,
     load_operating_point,
 )
 from airews.stream.radar_source import snapshot_to_wire
@@ -30,7 +31,11 @@ TIERS = {"advisory": 60.0, "caution": 30.0, "warning": 10.0}
 # re-freeze. 2026-12-05: E1-radar-centre (2 Hz) -> E1-radar-5hz (rate change) ->
 # E1-radar-5hz-fine (the finer grid, which recovered recall 0.619 -> 0.714 and median lead
 # 8.6 -> 10.7 s at the same measured 0.00 false alerts/h).
-EXPECTED_OP_EXPERIMENT = "E1-radar-5hz-fine"
+# The run the committed operating point must come from. Updated deliberately, as a checkpoint:
+# re-freezing from a different run is exactly the kind of change that should not pass unnoticed.
+# 2026-12-05: E1-radar-5hz-fine -> E1-radar-heli (ADR-011 added a fourth entity class, so the
+# three-class measurement no longer describes the generator).
+EXPECTED_OP_EXPERIMENT = "E1-radar-heli"
 # The data rate the demo runs at. Changing it is never a one-line edit: the hysteresis is
 # counted in SCANS, so a new rate needs its own E1 run and a re-freeze, which the source's
 # guard enforces. Pinned here so a casual change to the default fails a test rather than
@@ -51,6 +56,10 @@ def _op(cfg: LiveRadarConfig, p_raise: float = 0.02, **over) -> dict:
         "k_raise": {"advisory": 2, "caution": 2, "warning": 1},
         "tier_horizons_s": TIERS,
         "measured": {"false_alerts_per_hour": 0.0},
+        # Required since ADR-011. The fixture records the hash of the generator it is running
+        # against, so these tests pass on any generator; a test that wants the mismatch case
+        # overrides it explicitly.
+        "generator_physics_hash": generator_physics_hash(),
     }
     op.update(over)
     return op
@@ -89,15 +98,18 @@ def test_a_missing_operating_point_is_a_loud_error_not_a_default(tmp_path):
 
 
 def test_an_incomplete_operating_point_is_rejected(tmp_path):
+    # The physics hash is checked first and has its own message (see the test below), so a
+    # file missing other keys has to carry it to reach the "missing keys" branch.
+    op = {"p_raise": 0.02, "generator_physics_hash": generator_physics_hash()}
     with pytest.raises(OperatingPointError, match="missing keys"):
-        load_operating_point(_write(tmp_path, {"p_raise": 0.02}))
+        load_operating_point(_write(tmp_path, op))
 
 
 def test_a_threshold_frozen_on_another_geometry_is_refused(tmp_path):
     cfg = LiveRadarConfig()
     bad = _op(cfg, scenario_set_hash="0" * 64, scenario_set_id="some-other-set")
     with pytest.raises(OperatingPointError, match="different scenario set"):
-        LiveRadarSource(cfg, _write(tmp_path, bad))
+        LiveRadarSource(cfg, _write(tmp_path, bad), class_model_path=tmp_path / "none.json")
 
 
 # ------------------------------------- the scan rate, which the geometry hash cannot cover
@@ -111,7 +123,9 @@ def test_a_threshold_frozen_at_another_scan_rate_is_refused(tmp_path):
     cfg = LiveRadarConfig(scan_hz=5.0)
     frozen_at_2hz = _op(cfg, scan_hz=2.0)  # geometry matches, rate does not
     with pytest.raises(OperatingPointError, match="different scan rate") as exc:
-        LiveRadarSource(cfg, _write(tmp_path, frozen_at_2hz))
+        LiveRadarSource(
+            cfg, _write(tmp_path, frozen_at_2hz), class_model_path=tmp_path / "none.json"
+        )
     assert "file says 2.0 Hz" in str(exc.value) and "5.0 Hz" in str(exc.value)
     assert "counted in SCANS" in str(exc.value)
 
@@ -122,19 +136,21 @@ def test_a_file_without_a_scan_rate_is_assumed_to_be_the_2hz_run(tmp_path):
     at_2hz = LiveRadarConfig(scan_hz=2.0)
     legacy = _op(at_2hz)
     del legacy["scan_hz"]  # as every file frozen before 2026-12-05 looks
-    src = LiveRadarSource(at_2hz, _write(tmp_path, legacy))
+    src = LiveRadarSource(at_2hz, _write(tmp_path, legacy), class_model_path=tmp_path / "none.json")
     assert src.operating_point_scan_hz == 2.0
 
     at_5hz = LiveRadarConfig(scan_hz=5.0)
     legacy5 = _op(at_5hz)
     del legacy5["scan_hz"]
     with pytest.raises(OperatingPointError, match="records no scan_hz, so assumed 2.0 Hz"):
-        LiveRadarSource(at_5hz, _write(tmp_path, legacy5))
+        LiveRadarSource(at_5hz, _write(tmp_path, legacy5), class_model_path=tmp_path / "none.json")
 
 
 def test_a_matching_scan_rate_is_accepted_and_recorded(tmp_path):
     cfg = LiveRadarConfig(scan_hz=5.0)
-    src = LiveRadarSource(cfg, _write(tmp_path, _op(cfg, scan_hz=5.0)))
+    src = LiveRadarSource(
+        cfg, _write(tmp_path, _op(cfg, scan_hz=5.0)), class_model_path=tmp_path / "none.json"
+    )
     assert src.operating_point_scan_hz == 5.0
     assert src.scan_period_s == pytest.approx(0.2)
 
@@ -357,3 +373,22 @@ def test_an_alarm_is_class_agnostic_and_says_so(tmp_path):
     assert a.level in ("advisory", "caution", "warning")
     assert a.p_event >= 0.001
     assert a.range_m >= 0.0
+
+
+def test_a_threshold_frozen_on_another_generator_is_refused(tmp_path):
+    """ADR-011 added a fourth entity class, which changes every scenario while leaving
+    `scenario_set_hash` equal: that hash covers the config dataclass, not the kinematics table.
+    A false-alert rate measured on traffic without helicopters must not be printed beside an
+    alarm raised over traffic with them."""
+    path = _write(tmp_path, _op(LiveRadarConfig(), generator_physics_hash="0" * 64))
+    with pytest.raises(OperatingPointError, match="different generator"):
+        LiveRadarSource(LiveRadarConfig(), path, class_model_path=tmp_path / "none.json")
+
+
+def test_a_threshold_frozen_before_the_field_existed_is_refused_with_its_reason(tmp_path):
+    """Absent is not "unchecked" here, unlike the class model: a file with no such field was
+    frozen before the field existed, i.e. on another generator."""
+    op = _op(LiveRadarConfig())
+    del op["generator_physics_hash"]
+    with pytest.raises(OperatingPointError, match="frozen on a different generator"):
+        load_operating_point(_write(tmp_path, op))
