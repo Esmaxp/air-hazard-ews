@@ -103,9 +103,18 @@ function drawZone(c, g) {
   c.fillText("korunan hacim " + rzone.radius_m.toFixed(0) + " m", x, y - Math.max(rr, 3) - 5);
 }
 
+// The cosmetic sweep is DECOUPLED from the data rate (owner decision 2026-12-05). It used to
+// complete one revolution per `rscan_s`, which made the owner's two complaints a single number:
+// at 2 Hz the line spun 2 rev/s ("too fast") and the blips updated at that same 2 Hz ("frozen
+// jumps"). Lowering the rate would have fixed the line and worsened the blips. So the line now
+// runs at a fixed, readable rate and claims nothing about when a scan happened, while the data
+// rate is free to rise. Blips are still NOT interpolated between scans - that would draw
+// positions nothing measured.
+var SWEEP_PERIOD_S = 1.0;
+
 function drawSweep(c, g) {
-  if (!g.full || rscan_s <= 0) return;
-  var phase = (ranim / 1000) % rscan_s / rscan_s, a = phase * 2 * Math.PI;
+  if (!g.full) return;
+  var phase = (ranim / 1000) % SWEEP_PERIOD_S / SWEEP_PERIOD_S, a = phase * 2 * Math.PI;
   var R = g.rMax * g.scale;
   var grad = c.createLinearGradient(g.cx, g.cy, g.cx + Math.sin(a) * R, g.cy - Math.cos(a) * R);
   grad.addColorStop(0, "rgba(90,230,170,0.45)"); grad.addColorStop(1, "rgba(90,230,170,0)");
@@ -283,8 +292,11 @@ function onRadarMessage(m) {
     document.getElementById("rsource").textContent = m.source_name;
     renderOperatingPoint(m.operating_point, m.alarms_enabled, m.class_note);
     document.getElementById("rsweep-note").textContent =
-      "Veri her " + rscan_s.toFixed(1) + " s'de bir tam 360° kare olarak gelir; süpürme çizgisi yalnızca gösterim amaçlıdır. " +
-      "Blipler ölçülen son konumda durur, ara karede ileri sayılmaz.";
+      "Veri her " + rscan_s.toFixed(1) + " s'de bir tam 360° kare olarak gelir. Süpürme çizgisi " +
+      "buna bağlı değildir: sabit " + SWEEP_PERIOD_S.toFixed(1) + " s'de bir tur döner ve bir " +
+      "taramanın ne zaman olduğu hakkında hiçbir şey söylemez. Blipler ölçülen son konumda " +
+      "durur; ara karede ileri sayılmaz, çünkü bu hiçbir ölçümün karşılığı olmayan bir konum " +
+      "çizmek olurdu.";
   } else if (m.type === "recording") {
     rsession = m.session_id;
     document.getElementById("rrec").textContent = "kaydediliyor → " + m.session_id;

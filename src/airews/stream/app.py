@@ -356,6 +356,17 @@ async def ws_fixed(websocket: WebSocket) -> None:
 
 RADAR_TICK_S = 0.1  # fallback tick for a source that declares no scan period
 RADAR_DEV_EVERY_LEGACY = 5  # scripted scenario source: developer view at 2 Hz of a 10 Hz tick
+# The developer payload (four stage heatmaps) is ~35 kB. It is a teaching panel, not data: at
+# 2 Hz it is already faster than anyone reads it, so it is throttled to about this rate however
+# fast the chain runs. At the historical 2 Hz scan rate this is every tick, exactly as before.
+RADAR_DEV_TARGET_S = 0.5
+
+
+def radar_dev_every(period_s: float) -> int:
+    """Ticks between developer payloads, so they go out at about RADAR_DEV_TARGET_S."""
+    if period_s <= 0.0:
+        return 1
+    return max(1, round(RADAR_DEV_TARGET_S / period_s))
 RADAR_REPLAY_MAX_SLEEP_S = 2.0  # never stall a replay on a gap in the recording
 
 
@@ -530,7 +541,11 @@ async def ws_radar(websocket: WebSocket) -> None:
             return
 
         period_s = float(getattr(source, "scan_period_s", 0.0) or RADAR_TICK_S)
-        dev_every = 1 if getattr(source, "scan_period_s", None) else RADAR_DEV_EVERY_LEGACY
+        dev_every = (
+            radar_dev_every(period_s)
+            if getattr(source, "scan_period_s", None)
+            else RADAR_DEV_EVERY_LEGACY
+        )
         started = {"type": "started", "mode": "live", **source_descriptor(source)}
         await websocket.send_json(started)
 

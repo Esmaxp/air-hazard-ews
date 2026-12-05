@@ -142,3 +142,39 @@ def test_an_absent_or_oversized_zoom_falls_back_to_the_chain_range():
     assert "view_range_m: Math.min(rview_m, base.range_max_m)" in RADAR_JS.read_text(
         encoding="utf-8"
     )
+
+
+# ------------------------------------------- the cosmetic sweep, decoupled (2026-12-05)
+
+
+def test_the_sweep_line_no_longer_follows_the_data_rate():
+    """It used to complete one revolution per `rscan_s`, which made the owner's two complaints
+    one number: at 2 Hz the line spun 2 rev/s ("too fast") and the blips updated at that same
+    2 Hz ("frozen jumps"), so lowering the rate would fix one and worsen the other."""
+    src = RADAR_JS.read_text(encoding="utf-8")
+    sweep = re.search(r"function drawSweep\(c, g\) \{.*?\n\}\n", src, re.S)
+    assert sweep, "drawSweep not found"
+    body = sweep.group(0)
+    assert "SWEEP_PERIOD_S" in body
+    assert "rscan_s" not in body, "the sweep must not read the data rate any more"
+    assert re.search(r"var SWEEP_PERIOD_S = 1\.0;", src)
+
+
+def test_blips_are_still_not_interpolated_between_scans():
+    """Drawing a position between two measured scans would draw something nothing measured.
+    `rtargets` stays a hard replacement, and the caption says so in Turkish."""
+    src = RADAR_JS.read_text(encoding="utf-8")
+    assert "ara karede ileri sayılmaz" in src
+    assert "hiçbir ölçümün karşılığı olmayan bir konum" in src
+
+
+def test_the_developer_panel_is_throttled_by_rate_not_by_tick():
+    """~35 kB of stage heatmaps per payload. At the historical 2 Hz this is every tick, so the
+    existing behaviour is unchanged; a faster chain does not multiply the bandwidth."""
+    from airews.stream.app import radar_dev_every
+
+    assert radar_dev_every(0.5) == 1, "2 Hz: unchanged, every tick"
+    assert radar_dev_every(0.2) == 2, "5 Hz: 2.5 Hz of developer payloads"
+    assert radar_dev_every(0.1) == 5
+    assert radar_dev_every(2.0) == 1, "slower than the target: never skip"
+    assert radar_dev_every(0.0) == 1, "a zero period must not divide by zero"
