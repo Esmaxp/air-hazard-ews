@@ -344,3 +344,87 @@ clips is far too little, they are event-level judgements rather than frame-level
 evidence points at training data (no close-range quadcopter footage) rather than at a threshold.
 The honest next step is more marks on `dev`/`val` clips, then a pre-registered re-run - not a
 quiet edit to a number.
+
+---
+
+## Amendment 2026-12-05 (later still): the radar tab runs at 5 Hz, the sweep line is decoupled, and the display zooms to 200 m
+
+**Owner request.** "Radar sayfasında 360 dereceyi çok hızlı tarıyor, hedefler donarak hareket
+ediyor, bir akışta gitmiyor" and "korunan alan 60 metre olsun iyi ama çok küçük gösterilmiş,
+yani FOV 200 metre olsun".
+
+**What was measured before anything changed.** The complaint was two symptoms of **one number**.
+`drawSweep` completed exactly one revolution per `scan_period_s`, so at 2 Hz the line spun twice
+a second (the "too fast") *and* the blips updated at that same 2 Hz (the "frozen jumps"). No
+interpolation existed anywhere, and still does not.
+
+**Owner decision:** separate them — data at 5 Hz, the sweep line at a fixed ~1 rev/s — knowing it
+forces the frozen alarm threshold to be re-measured.
+
+### 1. A guard hole closed first
+
+`scan_hz` was **not** in `ScenarioSetConfig.config_hash()`, and the live source compared only
+`scenario_set_hash`. So a scan-rate change would have passed the operating-point check silently
+— while the hysteresis is counted in **scans, not seconds** (`k_raise`, `RiskConfig.m_clean`,
+`min_hold_scans`, `n_hits_to_confirm`). The frozen file now records `scan_hz` and every
+scan-counted parameter, the source **refuses to start** on a mismatch, and
+`airews.eval.scan_rate` rescales the counts to the same wall-clock window (`ceil`, identity at
+2 Hz). A file frozen before this exists records no `scan_hz` and is assumed to be the 2 Hz run.
+
+### 2. The re-measurement, and a prediction that was wrong
+
+`E1-radar-5hz` (200 scenarios, 60,000 frames, 3,519 s; same `scenario_set_hash` as
+E1-radar-centre, so only the rate moved). The pre-registration predicted the false-alert rate
+would **rise**; it **fell at every operating point, by 2× to 6×**.
+
+The explanation, demanded by the pre-registration rather than quietly accepted: rescaling
+preserved each window's *duration*, not its sample count, so the advisory tier went from **2
+consecutive samples in 1.0 s to 5 consecutive in 1.0 s**. Five consecutive noise excursions are
+far rarer than two over the same second. The same mechanism costs recall at conservative
+thresholds, where a genuine but marginal event must also sustain five in a row.
+
+### 3. A second, finer grid — because the first one's answer was a gridding artefact
+
+The coarse grid had nothing between `p_raise` 0.020 (1.75 fa/h) and 0.030 (0.00 fa/h), so the
+rule had to take 0.030 and the demo shipped at **0.00 fa/h against a bar of 1.0**, leaving recall
+and lead on the table. That point was **not** read off the existing curve: `E1-radar-5hz-fine` is
+a separate experiment whose pre-registration was written first, fixed the grid (0.021–0.029) in
+advance, forbade mixing the two grids, and committed to keeping the incumbent if nothing beat it.
+
+**Shipped point, by the same rule and the same code** (`--final` on the 5 Hz freeze script, not a
+copy):
+
+| | 2 Hz | 5 Hz coarse | **5 Hz fine (shipped)** |
+|---|---:|---:|---:|
+| `p_raise` | 0.030 | 0.030 | **0.025** |
+| false alerts/h | 0.88 | 0.00 | **0.00** |
+| H1 recall | 0.794 | 0.619 | **0.714** |
+| median lead | 11.1 s | 8.6 s | **10.7 s** |
+
+**Prediction 2 of that run failed:** no point reached recall ≥ 0.75 at ≤ 1 fa/h. The grid *was*
+costing recall, but the rest of the gap to 2 Hz's 0.794 is the consecutiveness cost, not a grid
+artefact. And the grid is now **finer than the data can resolve** — 0.025 and 0.027 give
+identical numbers, as do 0.021 and 0.023 — so the frozen value is a point on a plateau, not an
+optimum, and **no third grid will be run.**
+
+### 4. Display zoom: drawing only
+
+The PPI defaults to a **200 m** display zoom (selectable 200 / 500 / 1000 m). The chain still
+renders and detects to 1000 m on E1's grid — the frozen threshold belongs to that geometry and
+must not move. Targets outside the zoom stay in the target table and are counted on the canvas
+("görüş dışı: N"), never silently clipped, and the caption says the zoom is display-only.
+
+### 5. What did not change
+
+- **SC2 is still not met**, and the frozen file says so in two separate booleans plus the raw
+  number. An SC2 bug was found while freezing: both freeze scripts tested the recall leg as
+  `> 0.0`, which passed silently only because the 2 Hz run measured exactly 0.000; the 5 Hz run's
+  0.016 — **one event scenario of 63** — flipped `sc2_met` to `True`. Both now compare against an
+  explicit `[A]` floor of 0.40, half the geometric ceiling. The 2 Hz verdict is unchanged.
+- **Track P stays class-agnostic**, so a bird can still raise the alarm, and the UI says so in
+  Turkish. No class reaches the risk engine (rule 7), which is also what protects the
+  freshly-measured rate.
+- No interpolation of blips between frames.
+- Live cost measured, not assumed: **27.9 ms median per scan** (p95 33.7) against a 200 ms
+  budget, and the ~35 kB developer heatmap payload is throttled to every second tick, so the
+  higher rate does not multiply wire traffic. Replay verified at 5 Hz (12 recorded → 12 played).

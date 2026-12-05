@@ -71,4 +71,6 @@ rule select, and what are its measured false-alert rate, H1 recall and lead dist
 
 ## Status
 
-**Not run.** Nothing in this file may be cited as a result.
+**Run 2026-12-05.** Results in `RESULTS.md` and `final.json`; the frozen point is
+`configs/radar/demo_operating_point.json`. Nothing in *this* file may be cited as a result — it
+records only what was decided in advance, including **prediction 2, which failed.**

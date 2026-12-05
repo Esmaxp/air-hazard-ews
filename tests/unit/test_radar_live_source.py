@@ -27,8 +27,10 @@ TIERS = {"advisory": 60.0, "caution": 30.0, "warning": 10.0}
 
 # The experiment whose frozen point the demo ships with. This is pinned on PURPOSE, so that a
 # file swapped in by accident fails loudly; changing it is a deliberate edit alongside a
-# re-freeze. 2026-12-05: E1-radar-centre (2 Hz) -> E1-radar-5hz, after the rate change.
-EXPECTED_OP_EXPERIMENT = "E1-radar-5hz"
+# re-freeze. 2026-12-05: E1-radar-centre (2 Hz) -> E1-radar-5hz (rate change) ->
+# E1-radar-5hz-fine (the finer grid, which recovered recall 0.619 -> 0.714 and median lead
+# 8.6 -> 10.7 s at the same measured 0.00 false alerts/h).
+EXPECTED_OP_EXPERIMENT = "E1-radar-5hz-fine"
 # The data rate the demo runs at. Changing it is never a one-line edit: the hysteresis is
 # counted in SCANS, so a new rate needs its own E1 run and a re-freeze, which the source's
 # guard enforces. Pinned here so a casual change to the default fails a test rather than

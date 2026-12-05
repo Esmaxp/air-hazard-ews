@@ -80,6 +80,15 @@ def select(rows: list[dict]) -> tuple[dict, bool, str]:
     )
 
 
+def _source_label(final: Path) -> str:
+    """The run this file was frozen from, repo-relative, whatever the argument looked like."""
+    resolved = final.resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--final", type=Path, default=FINAL)
@@ -96,11 +105,14 @@ def main() -> None:
         (row["recall_at_lead_ge_20s"] or 0.0) >= SC2_RECALL_AT_20S_FLOOR
     )
     payload = {
+        # The source path is read from the argument, never typed in: this script is reused
+        # with `--final` for E1-radar-5hz-fine, and a hard-coded path would have put a false
+        # provenance claim into a frozen file. It did, once, and that is why this is derived.
         "_comment": (
             "FROZEN by experiments/E1-radar-5hz/freeze_operating_point.py from "
-            "experiments/E1-radar-5hz/final.json, by the rule pre-registered before the "
-            "run. Validation data only: Track P has no test set. Do not hand-edit; re-run "
-            "the experiment and the script."
+            f"{_source_label(a.final)}, by the rule pre-registered "
+            "before that run. Validation data only: Track P has no test set. Do not "
+            "hand-edit; re-run the experiment and the script."
         ),
         # The experiment is the DIRECTORY it was run into; `--exp-id` exists now, so this
         # run's own `exp_id` field should agree. Both are recorded anyway.

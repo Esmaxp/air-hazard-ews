@@ -97,7 +97,14 @@ against an explicit, stated floor. The 2 Hz verdict is unchanged (0.000 < 0.40).
 ## The other predictions
 
 1. **Detection unchanged — correct.** Drone Pd 0.984–1.000 in every bin to 1000 m, manned
-   0.978–0.992, **0.000 false plots/frame** over 60,000 frames.
+   0.978–0.992.
+
+   **Corrected 2026-12-05:** this line first said "0.000 false plots/frame", which is a rounded
+   `1.667e-5` and therefore reports a real event as none. The true figure is **exactly 1 false
+   plot in 60,000 scenario frames**, against **0 in 24,000** for both E1 and E1-radar-centre.
+   One against zero over 2.5× the frames is not a difference the run can resolve — the extra
+   frames are fresh noise realisations — but "0.000" was wrong and the project forbids rounded
+   results.
 2. **SC7 is a re-run — correct, and reported as one.** 1.047e-4, CI [1.005e-4, 1.091e-4],
    nominal outside the CI — bit-for-bit E1's and E1-radar-centre's 300-frame figure, same seed
    and same noise-only arm. **SC7's verdict still rests on E1's 1,200-frame follow-up**, which
