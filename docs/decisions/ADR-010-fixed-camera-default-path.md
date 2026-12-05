@@ -276,3 +276,26 @@ Measured end to end after both changes, through the running server: the 4K clip 
 one, and the detector resizes it internally to 960 px. Pre-resizing on the CPU would be faster
 again but changes the detector's input materially, so it needs its own measurement against the
 frozen test splits, not a quiet edit.
+
+### Second correction: the fix was on disk and not in the browser
+
+The owner reported the buttons still did nothing. They were half working, and the marks on disk
+said why: `data/snapshots/20261205-125200/marks.jsonl` holds three marks written at 12:52:05-11
+through the **WebSocket** path, while the server log records no `POST /api/marks` from the
+browser at all. So the page was still running the previous `fixed.js` - which means it had
+cached `index.html` and never saw the new `?v=4` on the script tag. **Cache-busting by query
+string cannot work when the document that carries the query is itself cached**, and bumping the
+number again would have been the same bet.
+
+The demo page is now served with `Cache-Control: no-store, must-revalidate`
+(`NoStoreStaticFiles`), so a reload always runs the code that is on disk. This is a local
+single-user demo: the bytes are free and a stale page is not. `/snapshots` keeps normal
+caching, since those JPEGs never change once written. A test asserts the header on `/`,
+`/index.html` and `/fixed.js`.
+
+Also from that report: "it does not tell you" was fair - nothing was reported back from disk.
+A stored mark now returns `marks_in_file`, counted by re-reading the file, and the panel shows
+"N işaret diskte". The run on everything marked so far: **9 marks over 6 clips** (3 correct,
+3 false_alarm, 3 noticed misses), 8 usable with precision 0.600 over 5 clips and 1 quarantined -
+the quarantined one being the owner's uploaded `vecteezy_ai-powered-autonomous-drone...` clip,
+which `video_set.md` records as **test**.

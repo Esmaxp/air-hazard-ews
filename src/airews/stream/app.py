@@ -474,5 +474,23 @@ SNAPSHOT_ROOT.mkdir(parents=True, exist_ok=True)
 app.mount("/snapshots", StaticFiles(directory=str(SNAPSHOT_ROOT)), name="snapshots")
 
 
+class NoStoreStaticFiles(StaticFiles):
+    """Serve the demo page with `Cache-Control: no-store`.
+
+    Why, measured: on 2026-12-05 the calibration panel's marks were fixed and the owner still
+    saw the old behaviour. The marks on disk showed the browser was running the previous
+    `fixed.js` - it had cached `index.html`, so it never saw the `?v=4` on the script tag, and
+    cache-busting by query string cannot work when the document carrying the query is itself
+    cached. This is a local single-user demo, so the bytes are free and a stale page is not:
+    a reload must always show the code that is on disk. `/snapshots` keeps normal caching -
+    those JPEGs never change once written.
+    """
+
+    def file_response(self, *args: object, **kwargs: object):  # type: ignore[override]
+        resp = super().file_response(*args, **kwargs)  # type: ignore[arg-type]
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
+        return resp
+
+
 if APPS_WEB_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=str(APPS_WEB_DIR), html=True), name="web")
+    app.mount("/", NoStoreStaticFiles(directory=str(APPS_WEB_DIR), html=True), name="web")

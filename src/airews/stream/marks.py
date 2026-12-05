@@ -203,7 +203,13 @@ def append_mark_for_session(
         warning_config=info.get("warning_config"),
         git_commit=info.get("git_commit"),
     )
-    return MarkLog(sdir, header).write(mark)
+    record = MarkLog(sdir, header).write(mark)
+    # How many marks are now in the file. The owner's question was "did it even register?",
+    # and a count read back from disk answers it on screen instead of in a log.
+    record["marks_in_file"] = sum(
+        1 for r in read_marks(sdir / MARKS_NAME) if r.get("record") == "mark"
+    )
+    return record
 
 
 def read_marks(path: Path) -> Iterator[dict[str, Any]]:

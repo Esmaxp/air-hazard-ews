@@ -298,3 +298,29 @@ def test_the_http_endpoint_stores_a_mark_for_a_finished_session(tmp_path, monkey
     bad = c.post("/api/marks", json={"session_id": "20261205-121212", "verdict": "maybe"})
     assert bad.status_code == 400 and bad.json()["stored"] is False
     assert "unknown verdict" in bad.json()["message"]
+
+
+def test_the_stored_mark_reports_how_many_are_now_in_the_file(tmp_path):
+    """The owner's actual question was "did it even register?". The answer is a count read
+    back from disk, which the page shows."""
+    from airews.stream.marks import append_mark_for_session
+
+    sdir = tmp_path / "20261205-140000"
+    sdir.mkdir(parents=True)
+    (sdir / "events.jsonl").write_text(
+        json.dumps({"record": "session", "video": "V_AIRPLANE_001.mp4"}) + "\n", encoding="utf-8"
+    )
+    first = append_mark_for_session("20261205-140000", Mark("correct", event_id=1), tmp_path)
+    second = append_mark_for_session("20261205-140000", Mark("missed", t_s=3.0), tmp_path)
+    assert first["marks_in_file"] == 1 and second["marks_in_file"] == 2
+
+
+def test_the_demo_page_is_never_served_from_the_browser_cache():
+    """A fix that does not reach the browser is not a fix: on 2026-12-05 the marks were
+    repaired and the owner still saw the old behaviour, because `index.html` was cached and
+    so the browser never saw the new `?v=` on the script tag."""
+    c = TestClient(app_mod.app)
+    for path in ("/", "/fixed.js", "/index.html"):
+        r = c.get(path)
+        assert r.status_code == 200, path
+        assert "no-store" in r.headers.get("cache-control", ""), path

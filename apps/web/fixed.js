@@ -101,8 +101,10 @@ function sendMark(m, done) {
     .then((r) => r.json().then((b) => ({ ok: r.ok, b: b })))
     .then(({ ok, b }) => {
       if (!ok || !b.stored) { status("İşaret reddedildi: " + (b.message || "bilinmeyen hata"), true); return; }
-      status("İşaret kaydedildi (" + b.verdict + (b.true_class ? " / " + b.true_class : "") +
-        ") · rol " + b.clip_role + (b.usable_for_tuning ? "" : " · eşik seçimine kapalı"));
+      status("İşaret diske yazıldı (" + b.verdict + (b.true_class ? " / " + b.true_class : "") +
+        ") · bu oturumda " + b.marks_in_file + " işaret · rol " + b.clip_role +
+        (b.usable_for_tuning ? "" : " · eşik seçimine kapalı"));
+      $("stored-count").textContent = b.marks_in_file;
       if (done) done(b);
     })
     .catch((e) => status("İşaret gönderilemedi: " + e, true));
