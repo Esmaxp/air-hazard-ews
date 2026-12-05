@@ -294,14 +294,18 @@ given another name** at median confidence 0.86.
   of the 15 KTH features depend on it, and the KTH frozen hash pins `spectrogram_config` but
   neither `max_iter`, the t-Doppler config, nor the calibration splitter.
 
-### 4.7 Naming a radar target from tracker output (E-radar-class-v1)
+### 4.7 Naming a radar target from tracker output (E-radar-class-v1 … v2)
 
 Not a success criterion — the owner asked for it on 2026-12-05, because every target in the
-radar tab read `bilinmeyen`. It is included here because it produced the sharpest
-sim-to-sim lesson in the project.
+radar tab read `bilinmeyen`. It is included here because it produced the sharpest sim-to-sim
+lesson in the project, and because the route from "no name" to "a name worth reading" took four
+pre-registered runs and two failures of the project's own decision rule.
 
-**The rule-based arm ships; the learned arm lost its pre-registered comparison twice, for two
-different reasons.**
+**What ships: a logistic regression on 13 features of tracker output, at validation
+`macro_f1_present` 0.9323 and one frozen test run 0.9117.** It got there last: the rule-based
+baseline shipped first and the learned arm lost the pre-registered comparison **twice**, once on
+the margin leg (no artefact) and once on a CI leg that two measurements showed to be an artefact
+of scoring an absent class as zero.
 
 | scenario set | baseline (rule-based) | logistic regression | shipped | why |
 |---|---:|---:|---|---|
@@ -337,19 +341,26 @@ won: on the default set it lost on the *margin*, which is no artefact. But the r
 for a three-class metric with a rare class, and a v2 must fix the measurement — score only the
 classes a resample contains, and stratify the split — before it can decide.
 
-Validation macro-F1, bootstrapped over scenarios. One frozen test run of what ships:
-**0.7079** [0.600, 0.825], and 0.7066 excluding the scenarios a diagnostic had seen. (The
-three-class arm's test run was 0.8219.)
+Validation macro-F1, bootstrapped over scenarios. **What ships** is the last row: one frozen
+test run **0.9117** [0.820, 1.000], 0.9265 excluding the scenarios a diagnostic had seen, with
+test per class drone P 1.000 / R 0.971, bird P 0.750 / R 1.000, fixed-wing P 0.900 / R 1.000 and
+**helicopter P 1.000 / R 0.750**. Earlier arms' test runs, each scored once: 0.8219 (3 classes,
+rule-based) and 0.7079 (4 classes, rule-based).
 
-**The fourth class is the one the owner asked for and the one that does not work.** Per class on
-validation: drone P 1.000 / R 0.658, bird P/R 1.000, fixed-wing P 0.800 / R 1.000, and
-**helicopter P 0.100 / R 0.750 / F1 0.176** — its column holds 4 real helicopters and about 30
-impostors, nearly all drones whose speed the tracker over-estimates. Drone recall fell
-0.792 → 0.658 when the class was added, and the tracks it lost are the ones helicopter gained.
-This was **predicted before the run**: 41.7% of drone tracks were already measured carrying a
-speed outside the generator's whole drone range, and 16–60 m/s stopped being an empty band the
-moment a helicopter occupied it. The classifier follows its table exactly; the broken quantity is
-the tracker's velocity, which has now cost a visible class instead of a hidden one.
+**For about an hour the fourth class was the one the owner asked for and the one that did not
+work, and that hour is the most instructive part of this section.** The rule-based arm then on
+screen read, on validation: drone P 1.000 / **R 0.658**, bird P/R 1.000, fixed-wing P 0.800 /
+R 1.000, and **helicopter P 0.100 / R 0.750 / F1 0.176** — its column held 4 real helicopters and
+about 30 impostors, nearly all drones whose speed the tracker over-estimates, and drone recall
+had fallen 0.792 → 0.658 losing exactly those tracks. This was **predicted before that run**:
+41.7% of drone tracks were already measured carrying a speed outside the generator's whole drone
+range, and 16–60 m/s stopped being an empty band the moment a helicopter occupied it.
+
+**The repair was not to the classifier.** The learned arm had been scoring 0.9323 with helicopter
+1.000/1.000 the whole time and was being refused by a broken statistic; fixing the statistic
+(next paragraph) is what put a usable fourth class on screen. **The tracker's velocity is still
+wrong** — the shipped model reads the other twelve features around it — so the defect was
+*worked around*, not repaired, and the CV forecaster still consumes the same velocity.
 
 **Four findings worth more than the numbers:**
 
@@ -359,8 +370,9 @@ the tracker's velocity, which has now cost a visible class instead of a hidden o
    the volume changes the trajectories, and `range_mean_m` is one of the 13 features. The live
    source refuses a model frozen on another geometry, and that guard is what caught this: the
    first run was measured on a set the demo does not run.
-2. **The loss is one confusion, and its cause is the tracker, not the classifier.** Bird is
-   clean (P 1.000 / R 1.000); drone recall is 0.792 and `manned` precision 0.318. Measured over
+2. **Every confusion these arms made traced to the tracker, not to the classifier.** In the
+   three-class run bird was clean (P 1.000 / R 1.000) while drone recall was 0.792 and `manned`
+   precision 0.318; adding a fourth class moved the same confusion onto `helicopter`. Measured over
    12 demo-geometry scenarios: **7 of 18 drone tracks report a mean speed above 34.1 m/s** — the
    line where the baseline starts saying `manned` — with speeds to 64.6 m/s against a generator
    range of 4–16 m/s, every one of them on a short track (`n_obs` 5–6, `hit_ratio` 0.71–0.75).
@@ -372,12 +384,14 @@ the tracker's velocity, which has now cost a visible class instead of a hidden o
    feeds the CV forecaster**, so this plausibly contributes to SC2's lead-time failure — a
    hypothesis, not a finding; the clean test is forecast error inside versus outside the band,
    and it was not run.
-4. **A second pre-registered arm was measured and dropped.** Withholding the name when the speed
-   lands in the generator's empty 16–60 m/s band raises macro-F1 over the named tracks to 0.8316
-   (+0.043) but drops coverage to **0.667**, against a floor of 0.70 fixed in advance — so it
-   does not ship, and three of its four recorded predictions were wrong. The demo keeps naming
-   every track that has four observations.
-3. **The class is a display.** It reaches no forecaster, risk engine or alarm, and
+3. **A second pre-registered arm was measured and dropped, and then its premise expired.**
+   Withholding the name when the speed lands in the generator's then-empty 16–60 m/s band raised
+   macro-F1 over the named tracks to 0.8316 (+0.043) but dropped coverage to **0.667** against a
+   floor of 0.70 fixed in advance, so it did not ship — and three of its four recorded
+   predictions were wrong. ADR-011 then put a helicopter class at 25–75 m/s, so the band is no
+   longer empty and the rule's justification is void; the experiment is marked superseded rather
+   than re-run, and the measurement it produced (41.7%) is what the later runs cite.
+4. **The class is a display.** It reaches no forecaster, risk engine or alarm, and
    `test_naming_targets_changes_no_alarm` runs the live chain twice over 24 scans, with and
    without the classifier, asserting the alarm stream is identical. The frozen "0.00 false
    alerts/h" printed beside the alarm was measured on a class-agnostic chain; this is what keeps
@@ -521,10 +535,20 @@ project's own rules require.
 Things this project did that are worth more than any single number, and the mistakes that forced
 each one:
 
-1. **Pre-registration before every experiment.** Three predictions were recorded and then
-   **failed**: the 5 Hz false-alert rate was predicted to rise and fell 2–6×; the finer grid was
-   predicted to reach recall ≥ 0.75 at ≤ 1 fa/h and reached 0.714; the CNN was expected not to
-   matter and won on clean data only.
+1. **Pre-registration before every experiment, and the predictions are scored whether they
+   hold or not.** Early examples that **failed**: the 5 Hz false-alert rate was predicted to rise
+   and fell 2–6×; the finer grid was predicted to reach recall ≥ 0.75 at ≤ 1 fa/h and reached
+   0.714; the CNN was expected not to matter and won on clean data only.
+
+   The radar-classifier and generator work of 2026-12-05 recorded **24 numbered predictions
+   across five pre-registrations**: **14 held, 7 failed, 2 were never run** (a shuffle control
+   that the shipped arm made meaningless, and one that needs a measurement nobody has taken) and
+   1 was still running when this was written. The seven failures are each scored in their own
+   results file, and the pattern in them is worth more than the count: **every prediction about
+   a statistic's behaviour held, and the ones about physics and about analogy failed** — "the
+   false-alert rate will rise when fast strong targets enter the traffic" (it did not move at
+   all), and "a helicopter will separate like a bird does, on the same 5 dB of RCS" (F1 0.176,
+   because the helicopter's speed band is where a broken tracker puts drones).
 2. **A frozen result file is never hand-edited.** When a 300-frame SC7 run failed its binary
    test, it stayed in `final.json` and the larger sample went to a separate file.
 3. **Quarantine, never delete.** A test recording (KTH #3) was read before the split existed; its
