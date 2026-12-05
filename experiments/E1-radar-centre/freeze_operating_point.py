@@ -28,6 +28,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FINAL = REPO_ROOT / "experiments" / "E1-radar-centre" / "final.json"
 OUT = REPO_ROOT / "configs" / "radar" / "demo_operating_point.json"
 RATE_TARGET_PER_HOUR = 1.0
+# [A] Half the geometric ceiling of 0.8095. See the long comment at its use site.
+SC2_RECALL_AT_20S_FLOOR = 0.40
 # Tier k_raise and horizons are E1's, which is what the curve was measured with
 # (`eval.e1._risk_config`); they are recorded here so the demo cannot drift from them.
 K_RAISE = {"advisory": 2, "caution": 2, "warning": 1}
@@ -70,6 +72,9 @@ def main() -> None:
     rows = data["h1_operating_curve"]
     row, met, rule = select(rows)
     p_raise = float(row["p_raise"])
+    recall_leg_met = bool(
+        (row["recall_at_lead_ge_20s"] or 0.0) >= SC2_RECALL_AT_20S_FLOOR
+    )
     payload = {
         "_comment": (
             "FROZEN by experiments/E1-radar-centre/freeze_operating_point.py from "
@@ -96,13 +101,26 @@ def main() -> None:
         # SC2 is a JOINT claim: recall at lead >= 20 s AND <= 1 false alert/h. Recording one
         # boolean called "sc2_..._met" invites a reader to quote it as "SC2 met", so both legs
         # are written out separately and the joint verdict is written too.
+        #
+        # The recall leg needs a FLOOR, and CLAUDE.md states none. Until 2026-12-05 this code
+        # used `> 0.0`, which is not a success test: it was silently correct only because the
+        # 2 Hz run measured exactly 0.000, and the 5 Hz run's 0.016 - ONE event scenario out of
+        # 63 - flipped it to True and claimed SC2's hardest leg was met. The floor below is an
+        # [A] assumption, recorded here rather than left implicit, and it is set at half the
+        # geometric ceiling (0.8095, the share of event scenarios whose event happens at least
+        # 20 s into the run): below that the system misses most intrusions at that lead, which
+        # no reading of SC2 calls "met". It does not change the 2 Hz verdict (0.000 < floor).
+        "sc2_recall_floor_assumption": SC2_RECALL_AT_20S_FLOOR,
         "sc2_rate_target_met": met,
-        "sc2_recall_at_lead_ge_20s_met": bool((row["recall_at_lead_ge_20s"] or 0.0) > 0.0),
-        "sc2_met": bool(met and (row["recall_at_lead_ge_20s"] or 0.0) > 0.0),
+        "sc2_recall_at_lead_ge_20s": row["recall_at_lead_ge_20s"],
+        "sc2_recall_at_lead_ge_20s_met": recall_leg_met,
+        "sc2_met": bool(met and recall_leg_met),
         "sc2_note": (
             f"at this point the rate is {row['false_alerts_per_hour']:.2f}/h (<= "
             f"{RATE_TARGET_PER_HOUR} ok) but recall at lead >= 20 s is "
-            f"{row['recall_at_lead_ge_20s']:.3f}, so SC2 is NOT met; the median lead here is "
+            f"{row['recall_at_lead_ge_20s']:.3f} against a floor of "
+            f"{SC2_RECALL_AT_20S_FLOOR}, so the recall leg is "
+            f"{'met' if recall_leg_met else 'NOT met'}; the median lead here is "
             f"{row['lead_time_s_median']} s. Buying 20 s of lead costs far more false alerts "
             "(see the full curve in final.json / RESULTS.md)."
         ),

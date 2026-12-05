@@ -138,7 +138,7 @@ class LiveRadarConfig:
     """Everything that decides what the live tab shows. Hashed into the session record."""
 
     seed: int = 20261205
-    scan_hz: float = 2.0
+    scan_hz: float = 5.0
     range_max_m: float = 1000.0
     horizons_s: tuple[float, ...] = (10.0, 30.0, 60.0)
     # [A] Same unmodelled acceleration E1 measured the curve with. The demo's old 5.0

@@ -25,9 +25,23 @@ from airews.stream.radar_source import snapshot_to_wire
 TIERS = {"advisory": 60.0, "caution": 30.0, "warning": 10.0}
 
 
+# The experiment whose frozen point the demo ships with. This is pinned on PURPOSE, so that a
+# file swapped in by accident fails loudly; changing it is a deliberate edit alongside a
+# re-freeze. 2026-12-05: E1-radar-centre (2 Hz) -> E1-radar-5hz, after the rate change.
+EXPECTED_OP_EXPERIMENT = "E1-radar-5hz"
+# The data rate the demo runs at. Changing it is never a one-line edit: the hysteresis is
+# counted in SCANS, so a new rate needs its own E1 run and a re-freeze, which the source's
+# guard enforces. Pinned here so a casual change to the default fails a test rather than
+# silently shipping an alarm nobody measured.
+EXPECTED_SCAN_PERIOD_S = 0.2
+
+
 def _op(cfg: LiveRadarConfig, p_raise: float = 0.02, **over) -> dict:
     op = {
         "experiment_id": "E1-radar-centre-test",
+        # Recorded by default, so a fixture matches whatever rate the source runs at. A test
+        # that wants the legacy "no scan_hz key" case removes it explicitly.
+        "scan_hz": cfg.scan_hz,
         "scenario_set_id": cfg.scenarios.set_id,
         "scenario_set_hash": cfg.scenarios.config_hash(),
         "p_raise": p_raise,
@@ -93,12 +107,16 @@ def test_a_file_without_a_scan_rate_is_assumed_to_be_the_2hz_run(tmp_path):
     """Files frozen before 2026-12-05 record no `scan_hz`. That is not "unknown, carry on":
     it is E1-radar-centre, whose final.json records config.scan_hz = 2.0."""
     at_2hz = LiveRadarConfig(scan_hz=2.0)
-    src = LiveRadarSource(at_2hz, _write(tmp_path, _op(at_2hz)))  # no scan_hz key
+    legacy = _op(at_2hz)
+    del legacy["scan_hz"]  # as every file frozen before 2026-12-05 looks
+    src = LiveRadarSource(at_2hz, _write(tmp_path, legacy))
     assert src.operating_point_scan_hz == 2.0
 
     at_5hz = LiveRadarConfig(scan_hz=5.0)
+    legacy5 = _op(at_5hz)
+    del legacy5["scan_hz"]
     with pytest.raises(OperatingPointError, match="records no scan_hz, so assumed 2.0 Hz"):
-        LiveRadarSource(at_5hz, _write(tmp_path, _op(at_5hz)))
+        LiveRadarSource(at_5hz, _write(tmp_path, legacy5))
 
 
 def test_a_matching_scan_rate_is_accepted_and_recorded(tmp_path):
@@ -119,7 +137,7 @@ def test_the_committed_operating_point_matches_the_default_geometry():
     """The file the demo actually ships with must belong to the set the demo runs."""
     op = load_operating_point(OPERATING_POINT_PATH)
     assert op["scenario_set_hash"] == LiveRadarConfig().scenarios.config_hash()
-    assert op["experiment_id"] == "E1-radar-centre"
+    assert op["experiment_id"] == EXPECTED_OP_EXPERIMENT
     assert op["measured"]["false_alerts_per_hour"] is not None
     assert op["class_aware"] is False, "Track P has no classifier; the alarm must say so"
     assert op["data_role"].startswith("validation")
@@ -138,14 +156,24 @@ def test_ws_radar_live_default_sends_the_zone_and_the_frozen_operating_point():
         assert started["alarms_enabled"] is True and started["is_simulation"] is True
         assert started["grid"]["azimuth_min_deg"] == -180.0
         assert started["zone"] == {"center_e_m": 0.0, "center_n_m": 0.0, "radius_m": 60.0}
-        assert started["operating_point"]["experiment_id"] == "E1-radar-centre"
-        assert started["scan_period_s"] == 0.5
+        assert started["operating_point"]["experiment_id"] == EXPECTED_OP_EXPERIMENT
+        assert started["scan_period_s"] == EXPECTED_SCAN_PERIOD_S
         assert "sınıf-bağımsız" in started["class_note"]
         snaps = [ws.receive_json() for _ in range(2)]
         assert all(s["type"] == "snapshot" and s["mode"] == "live" for s in snaps)
-        assert [s["t_s"] for s in snaps] == [0.0, 0.5]
+        assert [s["t_s"] for s in snaps] == [0.0, EXPECTED_SCAN_PERIOD_S]
         assert all(isinstance(s["alarms"], list) for s in snaps)
-        assert all(s["developer"]["image_size"] == [360, 200] for s in snaps), "dev view per scan"
+        # The developer payload (~35 kB of stage heatmaps) is throttled to ~2 Hz by
+        # `app.radar_dev_every`, so at 5 Hz it rides every second tick, not every one.
+        from airews.stream.app import radar_dev_every
+
+        every = radar_dev_every(EXPECTED_SCAN_PERIOD_S)
+        for i, snap in enumerate(snaps):
+            if i % every == 0:
+                assert snap["developer"]["image_size"] == [360, 200], f"tick {i}"
+            else:
+                assert "developer" not in snap, f"tick {i} must be throttled"
+        assert snaps[0]["developer"], "the first tick always carries it"
         assert ws.receive_json()["type"] == "ended"
 
 
@@ -167,7 +195,7 @@ def test_the_grid_is_the_full_360_degrees_and_the_zone_sits_on_the_radar(tmp_pat
     assert src.grid.range_max_m == 1000.0, "E1's grid, not the demo 450 m calibration"
     assert (src.zone.center_e_m, src.zone.center_n_m) == (0.0, 0.0)
     assert src.zone.radius_m == 60.0
-    assert src.scan_period_s == 0.5
+    assert src.scan_period_s == EXPECTED_SCAN_PERIOD_S
 
 
 # ------------------------------------------------------------------------- determinism
@@ -177,8 +205,12 @@ def test_the_same_seed_and_scene_give_the_same_blips_twice(tmp_path):
     cfg = LiveRadarConfig()
     a = _source(tmp_path / "a", cfg)
     b = _source(tmp_path / "b", cfg)
-    for k in range(6):
-        t = k * 0.5
+    # Step by the source's OWN period, and measure 3 seconds of chain rather than 6 scans:
+    # confirmation is scan-counted, so a fixed scan count means a different wall-clock test
+    # at a different rate.
+    period = a.scan_period_s
+    for k in range(round(3.0 / period) + 1):
+        t = k * period
         sa, sb = a.snapshot(t), b.snapshot(t)
         assert sa == sb, f"scan {k} differs between two identical sources"
     assert a.snapshot(3.0).targets, "the chain must actually produce targets to compare"
@@ -218,11 +250,11 @@ def test_the_scene_rotates_so_targets_do_not_ping_pong_forever(tmp_path):
 
 def test_the_target_list_comes_from_tracks_and_carries_no_truth(tmp_path):
     src = _source(tmp_path)
-    for k in range(6):
-        snap = src.snapshot(k * 0.5)
+    for k in range(round(3.0 / src.scan_period_s) + 1):
+        snap = src.snapshot(k * src.scan_period_s)
     wire = snapshot_to_wire(src, snap)
     blob = json.dumps(wire)
-    assert snap.targets, "expected the tracker to report something by scan 6"
+    assert snap.targets, "expected the tracker to report something within 3 s of chain"
     assert "entity_id" not in blob and '"e0"' not in blob and '"e1"' not in blob
     # Class-agnostic chain: nothing may claim to know what a target is.
     assert {t.cls for t in snap.targets} == {"unknown"}

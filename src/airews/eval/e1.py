@@ -371,6 +371,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "experiments" / "E1" / "final.json")
     ap.add_argument("--n-scenarios", type=int, default=None)
+    ap.add_argument(
+        "--p-raise-grid",
+        type=str,
+        default=None,
+        help=(
+            "comma-separated operating points, replacing the default grid. Refining a grid is "
+            "a NEW experiment with its own pre-registration, never a re-read of an old curve."
+        ),
+    )
     ap.add_argument("--noise-frames", type=int, default=None)
     ap.add_argument(
         "--set-id", default=None, help="scenario set id (changes the set hash and the ids)"
@@ -416,6 +425,11 @@ def main() -> None:
     if a.volume_center is not None:
         set_kwargs["volume_center_en_m"] = (float(a.volume_center[0]), float(a.volume_center[1]))
     cfg_kwargs: dict = {"scenarios": ScenarioSetConfig(**set_kwargs)}
+    if a.p_raise_grid:
+        grid = tuple(float(x) for x in a.p_raise_grid.split(","))
+        if sorted(grid) != list(grid) or len(set(grid)) != len(grid):
+            raise SystemExit("--p-raise-grid must be strictly increasing and unique")
+        cfg_kwargs["p_raise_grid"] = grid
     if a.exp_id is not None:
         cfg_kwargs["exp_id"] = a.exp_id
     if a.noise_frames is not None:
