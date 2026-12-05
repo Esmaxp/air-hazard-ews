@@ -39,6 +39,7 @@ from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from airews.detect import metrics as M
 from airews.detect.data import CLASS_TO_ID, CLASSES, cache_dir, load_index
 from airews.detect.data_aod4 import load_aod4_index
+from airews.detect.data_owner import load_owner_index
 from experiments.runner import config_hash, git_commit
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -153,6 +154,14 @@ def sweep(frames, preds):
     return rows, best
 
 
+def _sources(a) -> tuple[str, ...]:
+    """Which data sources to report separately. Reporting the owner clips apart from the rest
+    is not cosmetic: they are a droppable arm, so their contribution must stay measurable."""
+    if not (a.aod4_stride or a.owner):
+        return ()
+    return ("halmstad",) + (("aod4",) if a.aod4_stride else ()) + (("owner",) if a.owner else ())
+
+
 def by_source(frames, preds, source: str):
     """(frames, preds) restricted to one data source (`source` key; Halmstad frames have none)."""
     idx = [i for i, f in enumerate(frames) if f.get("source", "halmstad") == source]
@@ -212,6 +221,11 @@ def main() -> None:  # pragma: no cover - CLI
         "--aod4-val-stride", type=int, default=3, help="kept at 3 so val sets compare across runs"
     )
     ap.add_argument("--ckpt-name", default="detector_v1.pth")
+    # The owner's hand-labelled clips (`airews.detect.data_owner`). Off by default, so every
+    # existing frozen run reproduces unchanged. Their cache carries a duplicate-audit record;
+    # a run that trains on them must say so in its pre-registration, because three of them are
+    # almost certainly AI-generated (docs/data_cards/video_set.md, addition 2026-12-05).
+    ap.add_argument("--owner", action="store_true", help="add the owner's hand-labelled clips")
     a = ap.parse_args()
     out_dir = REPO_ROOT / "experiments" / a.exp_id
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -220,6 +234,8 @@ def main() -> None:  # pragma: no cover - CLI
     val = load_index("val")
     if a.aod4_stride:
         val = val + load_aod4_index("val", a.aod4_val_stride)
+    if a.owner:
+        val = val + load_owner_index("val")
     cfg = {k: v for k, v in vars(a).items()}
     cfg["classes"] = list(CLASSES)
     log: dict = {
@@ -239,6 +255,8 @@ def main() -> None:  # pragma: no cover - CLI
         train = load_index("train")
         if a.aod4_stride:
             train = train + load_aod4_index("train", a.aod4_stride)
+        if a.owner:
+            train = train + load_owner_index("train")
         if a.max_train_frames:
             train = [train[i] for i in rng.permutation(len(train))[: a.max_train_frames]]
         dl = torch.utils.data.DataLoader(
@@ -273,7 +291,7 @@ def main() -> None:  # pragma: no cover - CLI
             rows, best = sweep(val, preds)
             f1 = rows[best]["macro_f1"]
             per_src = {}
-            for src in ("halmstad", "aod4") if a.aod4_stride else ():
+            for src in _sources(a):
                 sf, sp = by_source(val, preds, src)
                 conf, _, _ = M.evaluate(sf, sp, float(best))
                 per_src[src] = M.macro_f1(conf)
@@ -316,9 +334,9 @@ def main() -> None:  # pragma: no cover - CLI
     log["val_chosen_threshold"] = float(best)
     log["val_report"] = report(val, preds, float(best), a.seed)
     log["val_seconds_per_frame_incl_decode"] = sec
-    if a.aod4_stride:
+    if _sources(a):
         log["val_report_by_source"] = {}
-        for src in ("halmstad", "aod4"):
+        for src in _sources(a):
             sf, sp = by_source(val, preds, src)
             log["val_report_by_source"][src] = report(sf, sp, float(best), a.seed)
     (out_dir / ("zero_shot_val.json" if a.zero_shot else "final_val.json")).write_text(

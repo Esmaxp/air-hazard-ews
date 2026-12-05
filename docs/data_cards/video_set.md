@@ -73,3 +73,53 @@ them until clips are hand-labelled (SC8).
 | 43 | unknown | istockphoto-905694888-640_adpp_is.mp4 | not given | ? | stock-site preview (watermarked); licence NOT cleared; local-only | 2026-12-04 | 5fd0c1e464bbacee49883b5b2fc0632bab98396d0a65e46665f2281e4fef7833 | 0:07 (768 x 432, 30 fps, measured) | landscape | unknown | dev |
 | 44 | unknown | vecteezy_ai-powered-autonomous-drone-flying-over-mountainous-terrain_77466733.mp4 | not given | ? | Vecteezy (free licence requires attribution); unverified | 2026-12-04 | 2d08f40a1e77b92beb2dc2e5b8b37f048a163745bfdd3cef3d254e10828f35ca | 0:10 (2560 x 1440, 24 fps, measured) | landscape | unknown | test |
 | 45 | unknown | vecteezy_drone-flying-over-green-fields_63231588.mp4 | not given | ? | Vecteezy (free licence requires attribution); unverified | 2026-12-04 | 0ba6e88cc4cd52b5445b3a953bc3598cf9bafdc375437b9c885f42d485acaa8e | 0:09 (2560 x 1440, 60 fps, measured) | landscape | unknown | dev |
+
+## Addition 2026-12-05: three mixed-scene clips, and these uploads become a training source
+
+Recorded by the lead (not `data-curator`; the deviation is the one already listed as an open
+decision in CLAUDE.md). Measured locally, nothing taken from a filename.
+
+| No | Topic | File | Source URL | Creator | Licence | Download date | SHA256 | Duration | Orientation | Scene type | Split [A] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 46 | drone + helicopter | kar_s_k1.mp4 | not given | ? | **not cleared; provenance unknown**; local course use only | 2026-12-05 | 332cfecce2c1c063601f25233fa4e8e995d9bb90c94aba275fd19ca3b2052a3b | 0:05.2 (1024 x 576, 30.00 fps, 155 frames, measured) | landscape | cliff + sea, sunset | train (detector) |
+| 47 | drone + helicopter | kar_s_k2.mp4 | not given | ? | **not cleared; provenance unknown**; local course use only | 2026-12-05 | e404ade28711a37edefaa0b1a160e3a22604b301974a6e6f622e59c817accf38 | 0:05.2 (1024 x 576, 30.00 fps, 155 frames, measured) | landscape | clear blue sky | train (detector) |
+| 48 | helicopter + bird flock | kar_s_k4.mp4 | not given | ? | **not cleared; provenance unknown**; local course use only | 2026-12-05 | 1ecf2d9dd884d025c090dbf6ea011fd2f32bef8e7f5a657097224ccbcefdeef3 | 0:05.2 (1024 x 576, 30.00 fps, 155 frames, measured) | landscape | clear blue sky, ~30 birds | train (detector) |
+
+**Why they are worth recording rather than ignoring.** They are the only footage in this project
+that puts two of the four detector classes **in the same frame**, which is exactly the confusion
+the owner reported: k1 and k2 show a quadcopter and a helicopter together, k4 a helicopter inside
+a flock of roughly 30 birds. The project's two standing data gaps — no close-range quadcopter
+footage (the `4446375` gap) and weak bird recall — both appear here.
+
+**Three facts that must travel with any number derived from them.**
+
+1. **Same generator, almost certainly AI-generated.** All three are byte-distinct but share an
+   identical 1024 x 576, 30.00 fps, 155-frame envelope, which no stock library produces by
+   coincidence. Inspection of k1 frame 70 shows a helicopter with an anatomically impossible
+   tail boom and no tail rotor. Treat them as **rendered**, not as field footage: a model that
+   improves only on these has learned a renderer, not an aircraft. The retrain must therefore
+   report them as a **separate, droppable arm**.
+2. **Licence not cleared, provenance not given.** Under the 2026-12-02 owner decision this is
+   local course use only. `data/` and `models/` are git-ignored and must stay untracked; nothing
+   derived from these clips may be published, and the model card must repeat the line.
+3. **No duplicate audit yet.** "karışık" means *mixed*, and a mixed clip could be a concatenation
+   of material that also appears in a test clip. The KTH 104/105 and AOD-4 capture-session
+   incidents are this project's two recorded instances of exactly that failure, so a perceptual
+   duplicate audit against every video-set `test` clip is a **precondition of training on them**
+   and has not been run.
+
+**Status change for rows 21-48.** The 2026-12-04 addition says these uploads are "**not** part of
+any training, validation or test split of the detector". From 2026-12-05 that is no longer true
+for every row: clips whose video-set role is `dev`, `train`, `val` or unrecorded may be
+hand-labelled and used to train `E-detector-v4` (`src/airews/data/owner_labels.py`, the
+Etiketleme tab). Two constraints hold without exception:
+
+- A clip whose role is **`test` can never train anything** (CLAUDE.md rule 11). It may be
+  labelled; those labels are held-out evidence only.
+- A clip moved into detector training **stops being a validation clip** for anything else,
+  including `4446375`. After the retrain, the honest held-out evidence for "did the drone
+  confusion improve" is the 7 video-set `test` clips, scored exactly once.
+
+The watermarked stock previews (rows 25-28, 33-43) remain usable only locally, and a watermark
+baked into a training crop is a data-quality problem as well as a licence one; the build script
+is where a decision to exclude them is recorded, not here.
