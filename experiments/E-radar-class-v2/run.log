@@ -1,3 +1,30 @@
 building the dataset over 200 demo-geometry scenarios...
   25/200 scenarios
   50/200 scenarios
+  75/200 scenarios
+  100/200 scenarios
+  125/200 scenarios
+  150/200 scenarios
+  175/200 scenarios
+  200/200 scenarios
+602 trainable; split {'train': 419, 'val': 95, 'test': 88, 'ood': 0}
+rows -> dataset_rows.json.gz
+
+statistic: macro_f1_present (classes with non-zero true support in the sample)
+baseline  present 0.7148 CI [0.602783855198992, 0.9167229729729727] | plain 0.7148 CI [0.4601854722170427, 0.8158887230567652]
+    drone            P 1.000 R 0.658 F1 0.794 n 79 pred 52
+    bird             P 1.000 R 1.000 F1 1.000 n 8 pred 8
+    manned_aircraft  P 0.800 R 1.000 F1 0.889 n 4 pred 5
+    helicopter       P 0.100 R 0.750 F1 0.176 n 4 pred 30
+learned   present 0.9323 CI [0.855756725211205, 0.9789391902423819] | plain 0.9323 CI [0.6507738095238096, 0.9760887121592671]
+    drone            P 1.000 R 0.937 F1 0.967 n 79 pred 74
+    bird             P 0.615 R 1.000 F1 0.762 n 8 pred 13
+    manned_aircraft  P 1.000 R 1.000 F1 1.000 n 4 pred 4
+    helicopter       P 1.000 R 1.000 F1 1.000 n 4 pred 4
+
+point estimates unchanged: True
+decision: margin +0.2175, learned CI low 0.8558 vs baseline 0.7148 -> ships the LEARNED arm
+TEST (once, learned) 0.9117 CI [0.8203677094651199, 1.0]
+TEST excluding diagnostic scenarios: 0.9265
+wrote experiments\E-radar-class-v2\final.json in 294.6 s
+EXIT=0

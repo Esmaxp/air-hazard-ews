@@ -71,3 +71,39 @@ Reverting is: delete the `helicopter` entry from `_CLASS_KINEMATICS` and from th
 delete its RCS, re-run E1 and the class experiment, re-freeze both files. The contract value can
 stay — an unused literal costs nothing and `video_adapter` now uses it for video-derived
 entities regardless.
+
+---
+
+## Amendment, 2026-12-05 (same evening): the owner chose to repair the measurement
+
+Measured outcome of the decision above, before this amendment: the shipped rule-based arm reads
+four-class macro-F1 **0.7148** with **helicopter precision 0.100** — its column holds 4 real
+helicopters and about 30 drones whose speed the tracker over-estimates
+(`experiments/E-radar-class-heli/RESULTS.md`). The learned arm reads **0.9323** with helicopter
+**1.000/1.000**, and the pre-registered rule refused it on its CI leg, which two separate
+measurements show to be a **metric artefact** on rare classes rather than evidence.
+
+The owner was given three options and chose the third:
+
+1. keep it, with the measured 1-in-10 precision on screen;
+2. revert to one honest `manned` class (this ADR's "Reverse if");
+3. **repair the statistic the rule reads, and ship the learned arm if it then earns it.**
+
+**Why 3 is not rule-shopping, and the record that shows it:** the repair — "score only the
+classes present in a resample, or require a minimum per-class support, and stratify the split" —
+was written in `experiments/E-radar-class-v1/RESULTS.md` §1c and committed in **`ace7625`**,
+before the four-class numbers existed. `experiments/E-radar-class-v2/` implements the first
+option, with its pre-registration and runner committed in **`6846835`**, before the corrected
+statistic had been computed on anything. Both legs of the decision rule, the +0.03 bar, the
+split, the features and the hyperparameters are unchanged, and the runner **asserts** that the
+point estimates do not move (on the full split every class is present, so they cannot).
+
+**Test discipline for the switch:** the baseline's single test score (0.7079) stands and is not
+recomputed; the learned arm, never test-scored, gets exactly one evaluation and only if it
+ships.
+
+**What shipping a learned arm does not change:** the alarm stays class-agnostic and the test
+that asserts it keeps passing; the tracker's speed defect is still there (41.7% of drone tracks),
+so a model that classifies those tracks correctly is reading the other features around a broken
+one; and there is still no rotor micro-Doppler in this chain, so the helicopter/fixed-wing split
+remains a method demonstration on simulator constants.

@@ -296,9 +296,14 @@ function renderClassModel(cm, classNote) {
     (m.val_macro_f1 === undefined ? "?" : m.val_macro_f1.toFixed(3));
   if (!why) return;
   var ci = m.val_macro_f1_ci95 || [];
+  // Which statistic, named: `macro_f1_present` averages over the classes a sample actually
+  // contains, and an older frozen file may carry the uncorrected one. Two different numbers
+  // under one label is how a reader stops trusting the label.
+  var stat = m.val_macro_f1_statistic ? " (" + m.val_macro_f1_statistic + ")" : "";
   why.innerHTML = (classNote || "") +
     "<br>Deney <code>" + cm.experiment_id + "</code> · kol <b>" + cm.arm + "</b>" +
-    " · doğrulama macro-F1 <b>" + (m.val_macro_f1 === undefined ? "?" : m.val_macro_f1.toFixed(3)) + "</b>" +
+    " · doğrulama macro-F1" + stat + " <b>" +
+    (m.val_macro_f1 === undefined ? "?" : m.val_macro_f1.toFixed(3)) + "</b>" +
     (ci.length === 2 ? " [" + ci[0].toFixed(3) + ", " + ci[1].toFixed(3) + "]" : "") +
     (m.test_macro_f1 === undefined || m.test_macro_f1 === null ? "" :
       " · test macro-F1 <b>" + m.test_macro_f1.toFixed(3) + "</b> (bir kez puanlandı)") +

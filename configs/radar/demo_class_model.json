@@ -1,20 +1,22 @@
 {
-  "_comment": "FROZEN by experiments/E-radar-class-v1/freeze_class_model.py from experiments/E-radar-class-heli/final.json, by the rule pre-registered before that run. Do not hand-edit; re-run the experiment and this script. The class is a DISPLAY: it never reaches the forecaster, the risk engine or the alarm.",
-  "experiment_id": "E-radar-class-heli",
-  "git_commit": "08c764af6aaec2d7ab66bf60295f13aca56f83c4",
-  "frozen_by_commit": "08c764af6aaec2d7ab66bf60295f13aca56f83c4",
-  "config_hash": "c64f00289dfc258ffb9d163b3d62a95ab14058f6fcd67fd183ce829027613d68",
+  "_comment": "FROZEN by experiments/E-radar-class-v2/freeze_class_model.py from experiments/E-radar-class-v2/final.json, by the rule pre-registered before that run. Do not hand-edit; re-run the experiment and this script. The class is a DISPLAY: it never reaches the forecaster, the risk engine or the alarm.",
+  "experiment_id": "E-radar-class-v2",
+  "git_commit": "68468359cda03372502760ce0b45507e5f198f2c",
+  "frozen_by_commit": "68468359cda03372502760ce0b45507e5f198f2c",
+  "config_hash": "c97588167133b73cd025550d6a68d3d1361d0c5b2f90454b31e2dd1894a2984c",
   "scenario_set_hash": "2169d3820c06e1fa96d8094301ac3dc5dcdd824014c6365539eb18a4dcbe3365",
   "scenario_set_id": "P2-radar-centre-v1",
   "generator_physics_hash": "59eaa893bbbb1d25a5fdce7cc9d1c7f06826579864d8b6f6081eb02e46c97a18",
-  "generator_physics_hash_scope": "scenario.generate._CLASS_KINEMATICS only; the per-family class pools are inline in generate_scenario and are NOT covered, and demo_operating_point.json carries no such field at all",
-  "arm": "baseline",
-  "arm_why": "the learned arm ships only if it beats the baseline on VALIDATION by >= 0.03 macro-F1 AND its bootstrap CI lower bound exceeds the baseline's point estimate (CLAUDE.md rule 9)",
+  "generator_physics_hash_scope": "scenario.generate._CLASS_KINEMATICS only; the per-family class pools are inline in generate_scenario and are NOT covered",
+  "arm": "logreg",
+  "arm_why": "the learned arm ships only if it beats the baseline on VALIDATION by >= 0.03 macro_f1_present AND its bootstrap CI lower bound (same statistic) exceeds the baseline's point estimate",
+  "statistic": "macro_f1_present (classes with non-zero true support in the sample)",
   "decision": {
-    "baseline_val_macro_f1": 0.7148131517237938,
-    "learned_val_macro_f1": 0.9323062558356676,
+    "baseline_val": 0.7148131517237938,
+    "learned_val": 0.9323062558356676,
     "margin": 0.21749310411187384,
-    "learned_ships": false
+    "learned_ci_low": 0.855756725211205,
+    "learned_ships": true
   },
   "classes": [
     "drone",
@@ -37,60 +39,245 @@
     "age_scans",
     "hit_ratio"
   ],
-  "baseline_config": {
-    "manned_speed_mps": 20.0,
-    "powered_speed_slope_mps": 2.5,
-    "manned_rcs_dbsm": -2.5,
-    "drone_bird_rcs_dbsm": -17.8,
-    "heli_manned_rcs_dbsm": 7.5,
-    "manned_only_speed_mps": 75.0,
-    "rcs_slope_db": 2.46,
-    "speed_slope_mps": 10.0
-  },
   "min_observations": 4,
   "min_observations_why": "a training row needed this many observations, so a live track is not named before it has them - detection gates classification, and so does evidence",
   "measured": {
-    "data_role": "validation (the test split is scored once, in final.json)",
-    "val_macro_f1": 0.7148131517237938,
+    "data_role": "validation (the shipped arm's single test score is below, if any)",
+    "val_macro_f1": 0.9323062558356676,
     "val_macro_f1_ci95": [
-      0.4615377565982404,
-      0.805764840552605
+      0.855756725211205,
+      0.9789391902423819
+    ],
+    "val_macro_f1_statistic": "macro_f1_present",
+    "val_macro_f1_uncorrected": 0.9323062558356676,
+    "val_macro_f1_uncorrected_ci95": [
+      0.6507738095238096,
+      0.9760887121592671
     ],
     "val_per_class": {
       "drone": {
         "precision": 1.0,
-        "recall": 0.6582278481012658,
-        "f1": 0.7938931297709924,
-        "support": 79
+        "recall": 0.9367088607594937,
+        "f1": 0.9673202614379084,
+        "support": 79,
+        "predicted": 74
       },
       "bird": {
+        "precision": 0.6153846153846154,
+        "recall": 1.0,
+        "f1": 0.761904761904762,
+        "support": 8,
+        "predicted": 13
+      },
+      "manned_aircraft": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "support": 8
-      },
-      "manned_aircraft": {
-        "precision": 0.8,
-        "recall": 1.0,
-        "f1": 0.888888888888889,
-        "support": 4
+        "support": 4,
+        "predicted": 4
       },
       "helicopter": {
-        "precision": 0.1,
-        "recall": 0.75,
-        "f1": 0.17647058823529416,
-        "support": 4
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 4,
+        "predicted": 4
       }
     },
     "val_n_tracks": 95,
-    "test_macro_f1": null,
-    "test_macro_f1_ci95": null
+    "resamples_missing_class": {
+      "drone": 0,
+      "bird": 0,
+      "manned_aircraft": 243,
+      "helicopter": 81
+    },
+    "test_macro_f1": 0.9117370632463512,
+    "test_macro_f1_ci95": [
+      0.8203677094651199,
+      1.0
+    ],
+    "test_per_class": {
+      "drone": {
+        "precision": 1.0,
+        "recall": 0.9710144927536232,
+        "f1": 0.9852941176470589,
+        "support": 69,
+        "predicted": 67
+      },
+      "bird": {
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571428571428571,
+        "support": 6,
+        "predicted": 8
+      },
+      "manned_aircraft": {
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9473684210526316,
+        "support": 9,
+        "predicted": 10
+      },
+      "helicopter": {
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571428571428571,
+        "support": 4,
+        "predicted": 3
+      }
+    },
+    "test_note": "scored exactly once, the learned arm's first and last test evaluation (pre-registered). The baseline's single test score was spent in experiments/E-radar-class-heli (0.7079)."
   },
   "caveats": [
-    "Method demonstration: the classifier and the scene come from the same simulator, and the 5 dB drone/bird RCS gap is a constant the generator assigns per class. Real RCS fluctuates and overlaps. This says nothing about real drones and birds.",
-    "Three classes only. The radar frame has no elevation and no rotor micro-Doppler, so a helicopter and an aeroplane are one class ('manned') and altitude - the generator's cleanest separator - is unavailable.",
-    "Families S1-S4 are straight-line passes, so turn rate carries no class information here; S5-S8 do not exist yet.",
-    "A live track is named from a PREFIX of its observations, while the measured macro-F1 is over whole tracks. The page shows how many scans each name rests on.",
-    "The class is never consulted by the alarm: the frozen operating point was measured on a class-agnostic chain and a class-aware alarm would void it."
-  ]
+    "Method demonstration: the classifier and the scene come from the same simulator, and the per-class RCS values are constants it assigns. Real RCS fluctuates and overlaps. This says nothing about real drones, birds or rotorcraft.",
+    "No rotor micro-Doppler exists in this chain, so helicopter against fixed-wing rests on speed (overlapping ranges) and 5 dB of RCS alone (ADR-011).",
+    "Families S1-S4 are straight-line passes, so turn rate carries no class information here; S5-S8 do not exist.",
+    "A live track is named from a PREFIX of its observations, while every figure here is over whole tracks. The page shows how many scans each name rests on.",
+    "The class is never consulted by the alarm: the frozen operating point was measured on a class-agnostic chain and a class-aware alarm would void it.",
+    "41.7% of drone tracks carry a mean speed outside the generator's whole drone range (a tracker defect, measured in E-radar-class-abstain-v1). A model that classifies them correctly is reading the other features around a broken one."
+  ],
+  "linear_model": {
+    "classes": [
+      "bird",
+      "drone",
+      "helicopter",
+      "manned_aircraft"
+    ],
+    "feature_names": [
+      "speed_mean_mps",
+      "speed_std_mps",
+      "speed_max_mps",
+      "turn_rate_abs_mean_deg_s",
+      "turn_rate_abs_p90_deg_s",
+      "accel_abs_mean_mps2",
+      "range_mean_m",
+      "snr_mean_db",
+      "snr_std_db",
+      "rcs_hat_mean_dbsm",
+      "rcs_hat_std_dbsm",
+      "age_scans",
+      "hit_ratio"
+    ],
+    "medians": [
+      15.19616513169616,
+      1.5155180525216043,
+      18.534421674386493,
+      4.181257464418555,
+      9.197631391366434,
+      2.6691786881095854,
+      142.43012923233272,
+      56.10502449945858,
+      1.547463961583268,
+      -14.98459975836678,
+      0.7083407841672025,
+      15.0,
+      0.8823529411764706,
+      0.0
+    ],
+    "mean": [
+      28.910940284644695,
+      2.1004325090065143,
+      32.15687117042843,
+      5.3124707230597314,
+      10.370787476795174,
+      3.2163099414585505,
+      216.18800540551965,
+      55.94768692909633,
+      2.9795236690127305,
+      -11.966184334351986,
+      1.5218127017257144,
+      45.727923627684966,
+      0.8625617640613368,
+      0.0
+    ],
+    "scale": [
+      30.153866784690745,
+      2.435942488085914,
+      32.57990422054314,
+      4.816093088739362,
+      9.319336716787891,
+      3.249601182028566,
+      186.3636187835119,
+      12.436718312992495,
+      3.196003372331416,
+      8.496836839284043,
+      1.9846192366481525,
+      47.33869693423052,
+      0.1375476775139432,
+      1.0
+    ],
+    "coef": [
+      [
+        -0.3274483400512491,
+        -0.7624964939062915,
+        -0.39312072467230896,
+        -0.4850731856189523,
+        -0.7577321411202383,
+        -0.3364792979394538,
+        -1.2387499972281035,
+        -1.6689588358332121,
+        -0.135357534548352,
+        -4.597052653322983,
+        0.1922568573640821,
+        0.20892850824618112,
+        -0.1397784481572784,
+        0.0
+      ],
+      [
+        -0.6090083599968629,
+        -0.7643066832997313,
+        -0.6328466212524547,
+        0.378186537141114,
+        0.7982297304005825,
+        -0.022793404997453203,
+        -1.0033788791537839,
+        0.2725275114484537,
+        -0.045516483329675915,
+        -0.39726645644928094,
+        -0.13155857681479158,
+        0.41322046035828924,
+        0.05045123959157206,
+        0.0
+      ],
+      [
+        0.16407130653830213,
+        0.5477648674732726,
+        0.49933382898990897,
+        -0.4571003524675064,
+        -0.41072565685386625,
+        -0.11800298470874833,
+        0.3213102329379356,
+        -0.1756384848764172,
+        0.35695040856919186,
+        0.39171565135587316,
+        -0.4981257081699926,
+        0.1723154546123437,
+        0.016614020722866177,
+        0.0
+      ],
+      [
+        0.7723853935098075,
+        0.9790383097327431,
+        0.5266335169348526,
+        0.5639870009453445,
+        0.3702280675735207,
+        0.4772756876456523,
+        1.9208186434439494,
+        1.5720698092611716,
+        -0.17607639069116332,
+        4.602603458416391,
+        0.4374274276207018,
+        -0.794464423216811,
+        0.07271318784284174,
+        0.0
+      ]
+    ],
+    "intercept": [
+      0.33969738670652533,
+      6.454197974744238,
+      2.772926541776259,
+      -9.566821903227106
+    ],
+    "note": "serialised for airews.classify.radar_online.FrozenLinearModel, which replays impute -> scale -> softmax in that order; a test pins it against this pipeline to 1e-9"
+  }
 }

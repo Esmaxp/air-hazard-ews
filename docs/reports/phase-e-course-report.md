@@ -307,9 +307,25 @@ different reasons.**
 |---|---:|---:|---|---|
 | `P1-v1` (default, volume 150 m north), 3 classes | **0.9649** [0.883, 1.000] | 0.9466 | baseline | margin −0.018 < +0.03 |
 | `P2-radar-centre-v1` (the demo's), 3 classes | **0.7888** [0.620, 1.000] | 1.0000 | baseline | margin +0.211, but the learned CI's lower bound (0.667) does not exceed the baseline's point estimate — the rule's second leg |
-| the demo's, **4 classes** (ADR-011, what ships) | **0.7148** [0.462, 0.806] | 0.9323 | baseline | margin +0.218, same second leg (CI lower bound 0.646) |
+| the demo's, 4 classes (ADR-011) | 0.7148 [0.462, 0.806] | 0.9323 | baseline | margin +0.218, same second leg (CI lower bound 0.646) |
+| the demo's, 4 classes, **corrected statistic — what ships** | 0.7148 [0.603, 0.917] | **0.9323** [0.856, 0.979] | **learned** | both legs pass at last |
 
-**That second leg fired on an artefact, and the artefact was measured — twice.**
+**That second leg fired on an artefact; the artefact was measured three times and then
+repaired.** Of 2,000 scenario-level resamples of the four-class validation split, **241
+contained no fixed-wing track and 71 no helicopter** — and `macro_f1` scores an absent class
+0.0, so a *perfect* classifier read 3/4 on those. `E-radar-class-v2` averages instead over the
+classes a resample contains: both point estimates stay **exactly** where they were (asserted in
+the result file) and the learned arm's lower bound moves 0.6508 → 0.8558, so it ships. The
+repair was specified in `experiments/E-radar-class-v1/RESULTS.md` §1c and committed in
+`ace7625`, **before the numbers it favours existed** — the ordering is what makes it a
+correction rather than rule-shopping.
+
+**What ships now, measured on held-out data:** validation 0.9323, one frozen test run **0.9117**
+[0.820, 1.000], and the helicopter column goes from precision 0.100 to **1.000** (recall 0.750).
+The cost is bird precision 0.750 against the baseline's 1.000. The frozen file carries the fitted
+pipeline as plain numbers, so the demo needs neither a pickle nor scikit-learn at serve time.
+
+**The earlier, superseded finding, kept because it is the reason any of this happened:**
 `manned_aircraft` lived in only **3 of the 30 validation scenarios** of the three-class run, and
 the bootstrap resamples scenarios: over 2,000 resamples, **4.1% contain no manned track at
 all**, and `macro_f1` scores a class with no true positives as 0.0, so even a perfect classifier
