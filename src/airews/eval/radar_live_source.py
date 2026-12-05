@@ -403,9 +403,13 @@ class LiveRadarSource:
                  "bird": "kuş"}.get(c, c)
                 for c in self.class_model.get("classes", ())
             )
+            arm_tr = {
+                "baseline": "kural-tabanlı",
+                "logreg": "lojistik regresyon",
+            }.get(self.class_model["arm"], self.class_model["arm"])
             self.class_note = (
                 f"Sınıf, izleyici çıktısından beslenen ölçülmüş bir sınıflandırıcıdan geliyor "
-                f"({self.class_model['arm']}, {self.class_model['experiment_id']}, "
+                f"({arm_tr}, {self.class_model['experiment_id']}, "
                 f"doğrulama macro-F1 {m['val_macro_f1']:.3f}). Sınıflar: {classes}. "
                 "Helikopter ile uçak ayrımı yalnızca hıza ve 5 dB'lik RCS farkına dayanır — "
                 "radarda rotor mikro-Doppler'i yok (ADR-011). Alarm sınıftan bağımsızdır: "

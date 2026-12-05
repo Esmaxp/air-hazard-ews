@@ -293,7 +293,11 @@ def test_a_frozen_learned_arm_loads_and_names_targets(tmp_path):
         class_model_path=path,
     )
     assert src.class_model["arm"] == "logreg"
-    assert "logreg" in src.class_note
+    # The note names the arm in Turkish, not by its internal key: asserting "logreg" would
+    # pass on the experiment id alone ("E-test-logreg"), which is how a test keeps passing
+    # while the thing it checks has gone.
+    assert "lojistik regresyon" in src.class_note
+    assert "E-test-logreg" in src.class_note
     named = [
         t
         for tick in range(TICKS)

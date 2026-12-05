@@ -91,3 +91,28 @@ earlier today were the ones about physics.
   the per-class RCS values are constants the simulator assigns. There is no rotor micro-Doppler
   anywhere in this chain, so none of this says a real radar can separate a helicopter from an
   aeroplane.
+
+## 5. One behavioural difference the macro-F1 does not show: there is no "no evidence" state
+
+The rule-based arm answered **"no preference"** when the RCS feature was absent — a track with
+no plot on any scan got a flat 0.5/0.5 inside its pair, by an explicit branch in
+`KinematicBaseline.predict_proba` ("with no SNR at all there is no evidence either way, and the
+baseline says so"). The learned arm has no such branch. Fed a feature vector with `snr_*` and
+`rcs_hat_*` missing, it returns a **confident** name — in a probe, `drone` at 85% (10 m/s) and
+60% (50 m/s), against the baseline's 0.49/0.49 and 0.50/0.50.
+
+That is not a defect, and it is not abstention either: with the RCS evidence gone the model
+falls back on the training prior, and **drone is 77% of the trainable tracks** (464 of 602). It
+is the statistically sound answer to "no evidence", and it is a different *kind* of answer from
+the one the demo used to give.
+
+**The limit of that probe, stated so the numbers are not over-read:** it zeroed the nine
+features it was not varying, which no real track does, so the figures above illustrate the
+**behaviour** (a confident name where the other arm declined) and not what any particular
+coasting track would get. What is certain from the code rather than the probe is the absence of
+the branch.
+
+Consequence for the screen: a coasting track with no plots can now carry a confident class.
+`class_n_obs` and the confidence are both printed beside the name, which is what lets a reader
+discount it — and `min_observations` still prevents a track from being named at all before it has
+four observations.
