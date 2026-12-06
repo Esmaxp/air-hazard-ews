@@ -611,3 +611,36 @@ those seven cells were.
 
 **Reverse if** the panel costs too much: the payload grew 35 → 47 kB per scan (21×21 PNGs), and
 `RADAR_DEV_TARGET_S` still throttles the whole developer payload from one constant.
+
+---
+
+## Amendment 2026-12-06 (eighth): a soft cream / bordeaux / mint palette
+
+**Owner request.** "Arayüzün tema rengini daha soft renkler yap, krem bordo mint yeşili gibi."
+
+**Decision.** The dark instrument console of 2026-12-05 is replaced by a light one: cream page
+(`#f3ece1`), warm off-white panels (`#fbf7f0`), warm dark brown text, **bordeaux** (`#7b2d3b`)
+for primary actions, links and the alarm tier, **mint** (`#1f7a5c`) for confirmed/correct/stored,
+and a warm **ochre** (`#6f4a05`) for the caution tier.
+
+**Every ratio is measured, not estimated**, because the previous theme shipped with four
+estimated contrast figures and three of them were wrong:
+
+| | on `--card` |
+|---|---:|
+| `--ink` #3a2b2b | **12.60** |
+| `--dim` #6b5a52 | **6.13** |
+| `--faint` #7d6a60 | **4.79** (above the body-text floor, unlike the 3.78 of the first draft) |
+| `--bordeaux` #7b2d3b | **8.62** |
+| `--mint` #1f7a5c | **4.92** |
+| `--ochre` on `--ochre-fill` | **6.47** |
+| cream on bordeaux (alarm) | **8.62** |
+
+**The canvases stay dark** and that is deliberate: the PPI, the camera frame and the mask
+cutouts are pictures, and `--night` is now a warm charcoal (`#2a2420`) so a dark picture on a
+cream page reads as a panel rather than as a leftover from another theme. The overlay colours
+the drawing code uses (amber target, crimson plot, magenta zone) are unchanged, because they are
+read on those dark canvases and still match what the legends say.
+
+Panels gain a visible edge (`--line` measures 1.62 against `--card`, and card-against-page is
+only 1.1), so the layout does not rely on a fill difference the eye cannot see.

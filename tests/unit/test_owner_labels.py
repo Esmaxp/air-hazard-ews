@@ -288,3 +288,49 @@ def test_the_page_states_what_it_holds_without_relying_on_the_canvas():
         assert fn in tail, fn
     # The self-report must be able to say the one thing that is hardest to see.
     assert "görüntü " in js and "YOK" in js
+
+
+def test_the_page_can_make_a_box_without_the_pointer_and_says_which_code_is_running():
+    """Fifth report of "I cannot draw a box", after four fixes that each addressed something
+    real and none of which was it.
+
+    Two diagnostics rather than a fifth guess. `Ortaya test kutusu` adds a box through the same
+    `boxFrom` the gestures use, touching no pointer event: if it produces a box and clicking the
+    canvas does not, the drawing, listing and saving paths are all fine and only the events are
+    not arriving - which is the one thing four rounds of reports could not distinguish. And the
+    status line carries the file's own version, because a page served with `no-store` can still
+    be an old tab nobody reloaded, and no report so far could say which code was in the browser.
+    """
+    js = LABEL_JS.read_text(encoding="utf-8")
+    page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="lbtn-test-box"' in page
+    fn = js[js.index('lel("lbtn-test-box").onclick') :]
+    fn = fn[: fn.index("\n};")]
+    assert "boxFrom(" in fn, "the test box must go through the same builder as a drawn one"
+    assert "Fare hiç kullanılmadı" in fn, "and say what it proves"
+
+    assert "LABEL_JS_VERSION" in js
+    assert '"label.js " + LABEL_JS_VERSION' in js, "the version is printed, not just declared"
+    # A failed or empty clip listing must be loud: with an empty dropdown, every click used to
+    # answer "pick a clip first", which reads as the page being broken.
+    assert "Klip listesi BOŞ geldi" in js
+    assert "Klip listesi alınamadı" in js
+
+
+def test_a_press_that_never_reaches_the_canvas_is_still_caught():
+    """The one cause that cannot be observed from here: something covering the canvas.
+
+    If any element ends up on top of `#lcv` - a stray overlay, a pseudo-element, a mis-stacked
+    panel - the press lands on that and the canvas listener never runs, which is
+    indistinguishable from "clicking does nothing". A document-level handler catches the press
+    and forwards it when the point is geometrically inside the canvas and the target is not.
+    Verified in the node harness: two such presses, which never touch the canvas, produce a box.
+    """
+    js = LABEL_JS.read_text(encoding="utf-8")
+    fn = js[js.index('document.addEventListener("pointerdown"') :]
+    fn = fn[: fn.index("\n  });")]
+    assert "ev.target === cv" in fn, "the normal path must not be handled twice"
+    assert "getBoundingClientRect" in fn and "r.width <= 0" in fn
+    assert "startDrag(ev)" in fn
+    assert 'lel("tab-label").hidden' in fn, "and it must do nothing while another tab is open"

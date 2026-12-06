@@ -1,4 +1,9 @@
 "use strict";
+// Bumped whenever this file changes, printed on screen in the diagnostic line. Four reports of
+// "the box will not draw" went by without anyone being able to say which version was in the
+// browser, and a page served with `Cache-Control: no-store` can still be an old tab nobody
+// reloaded. A version on screen ends that question in one glance.
+const LABEL_JS_VERSION = "v7";
 // Hand-drawing detector boxes on the owner's own clips.
 //
 // Why this page exists: 31 operator marks said the detector names drones wrongly, and reading
@@ -66,7 +71,10 @@ function renderDiag() {
   if (!el) return;
   var r = cv.getBoundingClientRect();
   el.textContent =
-    "tuval " + cv.width + "x" + cv.height +
+    "label.js " + LABEL_JS_VERSION +
+    " · klip " + (lcur ? "seçili" : "YOK") +
+    " · kare " + (lframe ? lframe.frame_idx : "YOK") +
+    " · tuval " + cv.width + "x" + cv.height +
     " · ekranda " + Math.round(r.width) + "x" + Math.round(r.height) +
     " · kaynak " + (lframe ? lframe.source_wh.join("x") : "-") +
     " · görüntü " + (limg ? "çözüldü" : "YOK") +
@@ -83,6 +91,12 @@ const LCLASS_COLOR = {
 function loadClips() {
   return fetch("/api/label/clips").then(function(r) { return r.json(); }).then(function(d) {
     lclips = d.clips || [];
+    if (!lclips.length) {
+      // Without this, a failed or empty listing looks exactly like a working page whose
+      // dropdown nobody has touched - and then every click says "pick a clip first".
+      lsay("Klip listesi BOŞ geldi (/api/label/clips). data/video ve data/uploads altında " +
+           ".mp4 var mı? Sunucu günlüğüne bakın.", true);
+    }
     var sel = lel("lclip"), cur = sel.value;
     // Grouped, because the flat list was 57 entries with every clip appearing twice: once as
     // the owner's upload and once in the curated library. Both are real, separate files, so
@@ -105,6 +119,11 @@ function loadClips() {
                c: a.c + (c.n_frames_labelled > 0 ? 1 : 0) };
     }, { f: 0, b: 0, c: 0 });
     lel("lp-total").textContent = tot.c + " klip · " + tot.f + " kare · " + tot.b + " kutu";
+    renderDiag();
+  }).catch(function(e) {
+    // A dropped request used to leave an empty dropdown and no explanation, which from the
+    // outside is "the page does not work".
+    lsay("Klip listesi alınamadı: " + e + " — sunucu çalışıyor mu?", true);
   });
 }
 
@@ -292,6 +311,24 @@ lel("lbtn-empty").onclick = function() { saveFrame(true); };
 lel("lbtn-undo").onclick = function() { if (lpending) { lpending = null; } else { lboxes.pop(); } drawLabel(); };
 lel("lbtn-clear").onclick = function() { lboxes = []; lpending = null; drawLabel(); };
 
+// Adds a box without touching the canvas. It exists as a diagnostic as much as a convenience:
+// if this button produces a box in the list and the canvas while clicking the canvas does not,
+// then drawing, listing and saving all work and the problem is in the pointer events alone -
+// which is the one thing four rounds of reports could not distinguish.
+lel("lbtn-test-box").onclick = function() {
+  if (!lframe) { lsay("önce yukarıdan bir klip seçin", true); return; }
+  var w = lframe.display_wh[0], h = lframe.display_wh[1];
+  var bw = Math.max(8, Math.round(w / 8)), bh = Math.max(8, Math.round(h / 8));
+  lpending = null;
+  lboxes.push(boxFrom(
+    { x: (w - bw) / 2, y: (h - bh) / 2 },
+    { x: (w + bw) / 2, y: (h + bh) / 2 }
+  ));
+  drawLabel();
+  lsay("Karenin ortasına " + bw + "x" + bh + " piksel test kutusu kondu (" + lboxes.length +
+       " kutu). Fare hiç kullanılmadı: çizim, liste ve kayıt yolu çalışıyor.", false);
+};
+
 (function bindCanvas() {
   var cv = lel("lcv");
   var sawPointerEvent = false;
@@ -340,6 +377,21 @@ lel("lbtn-clear").onclick = function() { lboxes = []; lpending = null; drawLabel
   }
 
   cv.addEventListener("pointerdown", function(ev) { sawPointerEvent = true; startDrag(ev); });
+  // Last resort, for the one cause that cannot be observed from here: if anything ends up
+  // covering the canvas - a stray overlay, a pseudo-element, a mis-stacked panel - the press
+  // lands on that and never reaches the listener above. This catches the press at the document
+  // and forwards it when the point is geometrically inside the canvas but the target is not.
+  document.addEventListener("pointerdown", function(ev) {
+    if (lel("tab-label").hidden) return;
+    if (ev.target === cv) return;                 // the normal path already handled it
+    var r = cv.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;    // not laid out: nothing to hit
+    if (ev.clientX < r.left || ev.clientX > r.right) return;
+    if (ev.clientY < r.top || ev.clientY > r.bottom) return;
+    sawPointerEvent = true;
+    lsay("(tıklama tuvalin üstündeki bir katmandan geldi, yine de alındı)");
+    startDrag(ev);
+  });
   cv.addEventListener("pointermove", moveDrag);
   // Mouse fallbacks, ignored the moment a pointer event is seen, so a browser that fires both
   // does not handle a drag twice. Insurance against the one failure mode that cannot be
