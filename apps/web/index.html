@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>airews · hava sahası erken uyarı</title>
+<title>Hava sahası erken uyarı</title>
 <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="top">
-      <h1>airews <b>·</b> hava sahası erken uyarı</h1>
-      <span class="sub">yerel demo · yöntem gösterimi, saha performansı değil</span>
+      <h1>Hava sahası erken uyarı</h1>
     </div>
     <nav class="tabs">
       <button id="nav-camera" type="button" class="active">Kamera Uyarı</button>
@@ -35,7 +34,7 @@
     <button id="btn-stop" type="button" disabled>Durdur</button>
   </section>
 
-  <p class="cap">Sabit kamera görüntüsü için. <span id="zone-info">Önizlemede tıklayarak koruma bölgesi çizin (≥3 nokta, çift tık kapatır).</span></p>
+  <span id="zone-info" hidden></span>
   <p class="cap" id="status">Hazır.</p>
 
   <div class="split">
@@ -43,22 +42,12 @@
       <div class="panel">
         <div class="stage"><canvas id="cv" width="960" height="540"></canvas></div>
         <p class="meta" id="stats">–</p>
-        <details class="why">
-          <summary>bu panelde ne oluyor?</summary>
-          <div>
-            <p>Nesneyi tüm kareyi tarayan bir dedektör bulur; hareket çıkarımı kullanılmaz,
-              çünkü kamerayı takip eden sahnede hareket her şeyi işaretler.</p>
-            <p>Sonuçlar bir <b>yöntem gösterimidir</b>. Hiçbir sayı saha performansı değildir.</p>
-          </div>
-        </details>
       </div>
 
       <details class="dev" id="dev">
         <summary>Geliştirici: ham adaylar, model, süreç</summary>
         <label><input type="checkbox" id="show-raw" /> Ham dedektör adaylarını göster (<span id="raw-count">0</span>)</label>
         <dl id="dev-info"></dl>
-        <p class="meta">Radar bu sekmeye bağlı değil: "Radar Simülasyonu" ayrı bir simülasyondur
-          ve buradaki alarmlara hiçbir şey göndermez.</p>
       </details>
     </div>
 
@@ -68,7 +57,7 @@
 
       <div class="panel">
         <div class="panel-head"><h2>Kalibrasyon</h2><span class="meta">işaretler yalnızca etikettir</span></div>
-        <div class="role" id="clip-role">Klip rolü: –</div>
+        <div class="role" id="clip-role" hidden></div>
 
         <div class="tally">
           <span><b id="ok-count">0</b> doğru</span>
@@ -92,22 +81,6 @@
           <span class="meta"><b id="missed-count">0</b> kaçan</span>
         </div>
 
-        <details class="why">
-          <summary>işaretler ne anlama geliyor?</summary>
-          <div>
-            <p><b>Sınıf yanlış</b> = nesne gerçek, adı yanlış (ör. drone'a "uçak" dedi) — gerçek
-              sınıfı seçin. <b>Hiçbir şey yoktu</b> = gerçek yanlış alarm (bulut, boş gökyüzü).
-              İkisi ayrı tutulur: sınıf hatası yanlış alarm sayılırsa eşik yukarı itilir ve asıl
-              drone'lar bastırılır.</p>
-            <p>İşaretler hiçbir eşiği canlı değiştirmez; yeniden dondurma ayrı bir deneyden geçer
-              (<code>experiments/E-marks/marks_to_labels.py</code>). Dosya:
-              <code>data/snapshots/&lt;oturum&gt;/marks.jsonl</code>, git'e girmez.</p>
-            <p>Kaçan hedef işareti <b>fark ettiklerinizin alt sınırıdır</b>, recall değildir:
-              gelmeyen alarmı ancak gördüyseniz işaretleyebilirsiniz. Bu yüzden işaretlerden
-              yanlış alarm/saat <b>hesaplanmaz</b>; yalnızca işaretlenen olayların precision'ı
-              ölçülebilir.</p>
-          </div>
-        </details>
       </div>
 
       <div class="panel">
@@ -145,41 +118,22 @@
     <span id="rrec" class="meta"></span>
   </section>
 
-  <p class="cap">Kaynak: <b id="rsource">–</b> · <span id="rstat">bağlanıyor…</span></p>
+  <p class="cap" hidden><b id="rsource">–</b><span id="rstat"></span></p>
 
   <div class="rx-main">
     <div>
       <div class="panel">
         <canvas id="rcv" width="760" height="700"></canvas>
-        <p class="meta" id="rsweep-note">–</p>
-        <p class="meta" id="rplot-note"></p>
-        <details class="why">
-          <summary>ekranda ne görüyorum?</summary>
-          <div>
-            <p><b>Gerçek radar verisi değil.</b> Sahne sentetik; hedefler projenin kendi
-              zincirinden gelir (render → CFAR → morfoloji → bileşen etiketleme → izleyici),
-              bir senaryo listesinden değil.</p>
-            <p>Radar merkezde, tam 360°. Kerteriz çizgileri 30° (K/D/G/B etiketli). Ok: 5 sn
-              ileri konum. İz: son 6 sn. Kırmızı halka: alarm veren hedef.</p>
-            <p><b>"Görüş" yalnızca çizimi yakınlaştırır.</b> Zincir her zaman 1000 m'ye kadar
-              tarar ve izler; dondurulmuş alarm o geometriye bağlıdır. Görüş dışındaki hedef
-              sistemden düşmez: tabloda kalır ve tuvalin sağ altında sayılır.</p>
-            <p>Süpürme çizgisi <b>süslemedir</b> ve veri hızına bağlı değildir: sabit bir hızla
-              döner, bir taramanın ne zaman olduğu hakkında hiçbir şey söylemez. Blipler
-              ölçülen son konumda durur; ara karede ileri sayılmaz, çünkü bu hiçbir ölçümün
-              karşılığı olmayan bir konum çizmek olurdu.</p>
-          </div>
-        </details>
+        <p class="meta" id="rsweep-note" hidden>–</p>
+        <p class="meta" id="rplot-note" hidden></p>
       </div>
 
       <details class="dev">
         <summary>Geliştirici: ekrandaki karenin kendisi ve CFAR zinciri</summary>
-        <p class="cap">Bliplerin geldiği <b>aynı</b> tarama, her taramada yenilenir.</p>
 
         <canvas id="dev-map" width="1120" height="420"></canvas>
-        <p class="meta">Güç (dB), −5 … 35 dB (0 = gürültü tabanı). <span class="rx-legend"></span>
-          Plotlar zincirin kendi çıktısı, T1 en güçlü SNR.</p>
-        <p class="cap" id="dev-cells">–</p>
+        <span class="rx-legend"></span>
+        <p class="cap" id="dev-cells" hidden>–</p>
 
         <div class="dev-legend">
           <span><i class="sw sw-kept"></i>kalan</span>
@@ -190,20 +144,15 @@
         </div>
         <div id="dev-rows"></div>
 
-        <p class="cap">Zincirin plotları: <span id="dev-plots">–</span></p>
-        <p class="cap">Sahnedeki gerçek hedefler (<b>truth</b>, yalnızca burada): <span id="dev-found">–</span></p>
-        <details class="why">
-          <summary>zincir neden her hedefi bulmuyor?</summary>
-          <div><p>Birbirine yakın iki hedef birbirini maskeler ve en dış menzil bandında
-            morfoloji kenarı yiyor (<code>docs/SCOPE-FENCE.md</code>).</p></div>
-        </details>
+        <p class="cap" hidden><span id="dev-plots"></span></p>
+        <p class="cap" hidden><span id="dev-found"></span></p>
         <details class="dev-full">
           <summary>tüm kare maskeleri (200 × 360 hücre)</summary>
           <div class="rx-dev">
-            <figure><figcaption>1 · Güç (dB)</figcaption><img id="dev-power" alt="güç" /><div class="rx-legend"></div><small>−5 … 35 dB (0 = gürültü tabanı)</small></figure>
-            <figure><figcaption>2 · CFAR maskesi</figcaption><img id="dev-cfar" alt="CFAR" /><small>noktaların <b>%95'i</b> hedeflerin kendi menzil yan-lobu, gürültü değil (20 taramada ölçüldü)</small></figure>
-            <figure><figcaption>3 · Açma sonrası</figcaption><img id="dev-open" alt="açma" /><small>tek hücreler silinir</small></figure>
-            <figure><figcaption>4 · Kapama sonrası</figcaption><img id="dev-close" alt="kapama" /><small>hedef gövdesi kapanır</small></figure>
+            <figure><figcaption>1 · Güç (dB)</figcaption><img id="dev-power" alt="güç" /><div class="rx-legend"></div></figure>
+            <figure><figcaption>2 · CFAR maskesi</figcaption><img id="dev-cfar" alt="CFAR" /></figure>
+            <figure><figcaption>3 · Açma sonrası</figcaption><img id="dev-open" alt="açma" /></figure>
+            <figure><figcaption>4 · Kapama sonrası</figcaption><img id="dev-close" alt="kapama" /></figure>
           </div>
         </details>
       </details>
@@ -212,28 +161,15 @@
     <aside>
       <div id="ralarm" class="fx-level" data-l="">Alarm yok</div>
       <ul id="ralarm-list"></ul>
-      <details class="why">
-        <summary>alarm eşiği nereden geliyor?</summary>
-        <div><p id="rop">–</p></div>
-      </details>
+      <p id="rop" hidden>–</p>
 
       <div class="panel">
-        <div class="panel-head"><h2>Hedefler</h2><span class="meta" id="rclass-src">sınıf: –</span></div>
+        <div class="panel-head"><h2>Hedefler</h2><span class="meta" id="rclass-src" hidden></span></div>
         <table class="rx-table">
           <thead><tr><th>No</th><th>Sınıf</th><th>Menzil (m)</th><th>Azimut (°)</th><th>Hız (m/s)</th><th>Durum</th></tr></thead>
           <tbody id="rtbody"></tbody>
         </table>
-        <details class="why">
-          <summary>sınıf nereden geliyor, alarmı etkiler mi?</summary>
-          <div>
-            <p id="rclass-why">Sınıf, izleyici çıktısından (hız, dönüş, menzil-düzeltilmiş SNR)
-              beslenen ölçülmüş bir sınıflandırıcıdan gelir. Alarm <b>sınıftan bağımsızdır</b>:
-              bir kuş da alarmı yükseltebilir (E1'de ölçülen H3 rahatsızlık sorunu). Sınıf
-              ekrana yazılır, risk motoruna girmez.</p>
-            <p>No = izleyicinin iz numarası. Yalnızca onaylanmış ve körleme izler gösterilir;
-              geçici (tentative) izlere ne kestirim ne alarm sorulur.</p>
-          </div>
-        </details>
+        <p id="rclass-why" hidden></p>
       </div>
     </aside>
   </div>
@@ -251,17 +187,8 @@
     <span class="meta">kare <b id="lidx">–</b> / <span id="lcount">–</span></span>
   </section>
 
-  <div class="role" id="lrole">Klip rolü: –</div>
-
-  <div class="howto">
-    <span><b>Hedefin çevresine 4 nokta tıklayın — 4. tıkta kutu kapanır</b> (kamera sekmesindeki
-      bölge gibi). Kutu, 4 noktanın sınırlayıcı dikdörtgenidir. <kbd>Enter</kbd> erken kapatır,
-      <kbd>Z</kbd> son noktayı geri alır, <kbd>Esc</kbd> iptal eder.</span>
-    <span><b>Kutuları öner</b>: dedektörün bulduğu yeri getirir, <b>sınıfı siz verirsiniz</b>
-      (<kbd>1</kbd>-<kbd>4</kbd>). Kayda "öneriden başladı" notu düşer.</span>
-    <span>Çizilen: <b class="boxcount" id="lbox-n">0</b> kutu</span>
-    <span class="meta"><kbd>A</kbd>/<kbd>D</kbd> kare · <kbd>1-4</kbd> sınıf · <kbd>oklar</kbd> taşı · <kbd>+</kbd>/<kbd>−</kbd> boyut · <kbd>Tab</kbd> sıradaki kutu · <kbd>Del</kbd> sil · <kbd>S</kbd> kaydet</span>
-  </div>
+  <div class="role" id="lrole" hidden></div>
+  <span id="lbox-n" hidden>0</span>
 
   <section class="bar">
     <label>Sınıf
@@ -287,26 +214,9 @@
   <div class="lx-main">
     <div>
       <canvas id="lcv" width="960" height="540"></canvas>
-      <p id="lstat">–</p>
-      <p class="meta" id="ldiag">–</p>
+      <p id="lstat" hidden>–</p>
+      <p class="meta" id="ldiag" hidden>–</p>
       <div id="lboxpanel"></div>
-      <details class="why">
-        <summary>bu sekme ne için var?</summary>
-        <div>
-          <p>Dedektör, drone'u <b>kendinden emin biçimde</b> yanlış adlandırıyor
-            (<code>airplane 0.945</code>'e karşı <code>drone 0.135</code>, 2026-12-05'te ölçüldü),
-            yani eşik değiştirmek kurtarmaz — yalnızca eğitim verisi kurtarır. Bu sekme o veriyi
-            toplar.</p>
-          <p>Kutular <b>kaynak piksel</b> olarak <code>data/labels/owner/</code> altına, her klip
-            bir dosya olarak yazılır. Kaydetmeden kare değiştirirseniz kutular kaybolur.</p>
-          <p>Kutu <b>4 tıkla</b> çizilir: hedefin çevresine dört nokta koyun, dördüncüde şekil
-            kapanır (kamera sekmesindeki bölge çizimiyle aynı). Kaydedilen kutu, bu dört noktanın
-            <b>sınırlayıcı dikdörtgenidir</b> (eğik şekil saklanmaz). <code>Enter</code> iki
-            noktadan sonra erken kapatır, <code>Z</code> son noktayı (nokta yoksa son kutuyu)
-            geri alır, <code>Esc</code> bekleyen noktaları iptal eder. Kapanmış bir kutunun
-            üstüne tıklamak onu seçer; köşesinden sürükleyerek de düzeltebilirsiniz.</p>
-        </div>
-      </details>
     </div>
     <aside>
       <div class="panel">
@@ -348,8 +258,8 @@
   });
 })();
 </script>
-<script src="label.js?v=12"></script>
-<script src="fixed.js?v=5"></script>
-<script src="radar.js?v=8"></script>
+<script src="label.js?v=14"></script>
+<script src="fixed.js?v=6"></script>
+<script src="radar.js?v=9"></script>
 </body>
 </html>

@@ -536,9 +536,8 @@ function onRadarMessage(m) {
     document.getElementById("rsource").textContent = m.source_name;
     renderOperatingPoint(m.operating_point, m.alarms_enabled, m.class_note);
     renderClassModel(m.class_model, m.class_note);
-    // One line on screen. The reasoning behind it (why the sweep line is cosmetic and why no
-    // blip is ever interpolated) is in the "ekranda ne görüyorum?" disclosure in index.html -
-    // kept available, kept off the panel.
+    // Kept in the DOM but hidden on the page (owner request 2026-12-06). The sweep line is
+    // cosmetic and no blip is ever interpolated between scans.
     document.getElementById("rsweep-note").textContent =
       "Veri: her " + rscan_s.toFixed(1) + " s'de bir tam 360° kare · süpürme çizgisi: süslemedir (" +
       SWEEP_PERIOD_S.toFixed(1) + " s/tur), tarama anını göstermez.";

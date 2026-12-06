@@ -3,7 +3,7 @@
 // "the box will not draw" went by without anyone being able to say which version was in the
 // browser, and a page served with `Cache-Control: no-store` can still be an old tab nobody
 // reloaded. A version on screen ends that question in one glance.
-const LABEL_JS_VERSION = "v12";
+const LABEL_JS_VERSION = "v14";
 // Hand-drawing detector boxes on the owner's own clips.
 //
 // Why this page exists: 31 operator marks said the detector names drones wrongly, and reading
@@ -44,6 +44,8 @@ function lsay(msg, bad) {
   e.textContent = msg;
   // "" neutral, "1" a problem, "0" done. Colour lives in the stylesheet, not here.
   e.dataset.bad = bad === true ? "1" : bad === false ? "0" : "";
+  // Progress chatter stays off the page; only a problem is worth the owner's eye.
+  e.hidden = bad !== true;
 }
 
 // DISPLAY pixels -> SOURCE pixels. One function, used by the panel under the canvas and by the
@@ -205,8 +207,10 @@ function showProgress(p) {
   }).join(" · ");
   lel("lp-classes").textContent = per || "(kutu yok)";
   var role = lel("lrole"), bad = p.video_role === "test";
-  role.innerHTML = (bad ? "TEST klibi — etiketleri hiçbir şeyi eğitmez. " : "") +
-    "Klip rolü: <b>" + p.video_role + "</b><small>" + p.trainable_why + "</small>";
+  // Only a `test` clip earns a banner (rule 11: its labels never train anything); a trainable
+  // clip shows nothing here.
+  role.hidden = !bad;
+  role.textContent = bad ? "TEST klibi — etiketleri hiçbir şeyi eğitmez." : "";
   role.dataset.bad = bad ? "1" : "0";
 }
 

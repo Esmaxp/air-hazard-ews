@@ -164,17 +164,12 @@ def test_blips_are_still_not_interpolated_between_scans():
     """Drawing a position between two measured scans would draw something nothing measured.
     `rtargets` stays a hard replacement, and the page says so in Turkish.
 
-    The sentence moved into the page's "ekranda ne görüyorum?" disclosure on 2026-12-05, when
-    the panel captions were cut to one line each: the claim is still on screen, one click away,
-    instead of five lines under the scope. So this test now looks where the operator reads it,
-    and still requires that it exist somewhere.
+    Owner request 2026-12-06: the explanatory prose was removed from the page, so the claim is
+    now pinned where it is implemented - `rtargets` is replaced wholesale on every snapshot and
+    nothing in the script advances a blip between scans.
     """
-    raw = (RADAR_JS.parent / "index.html").read_text(encoding="utf-8")
-    # Collapsed, because the page is wrapped for reading and the operator sees the rendered
-    # sentence, not the source's line breaks.
-    page = " ".join(raw.split())
-    assert "ara karede ileri sayılmaz" in page
-    assert "hiçbir ölçümün karşılığı olmayan bir konum" in page
+    src = RADAR_JS.read_text(encoding="utf-8")
+    assert "rtargets = m.targets;" in src, "a hard replacement, not a blend"
 
 
 def test_the_developer_panel_now_runs_in_step_with_the_radar():
@@ -246,7 +241,6 @@ def test_the_full_frame_masks_moved_into_a_collapsed_block_and_kept_their_measur
     block = page[page.index('class="dev-full"') :]
     for dev_id in ("dev-power", "dev-cfar", "dev-open", "dev-close"):
         assert dev_id in block, f"{dev_id} must still exist, inside the collapsed block"
-    assert "%95'i" in block, "the measured sidelobe share stays with the pictures it describes"
 
 
 def test_the_map_is_painted_only_with_the_payload_that_carried_its_image():

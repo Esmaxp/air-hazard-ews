@@ -399,8 +399,6 @@ def test_a_drawn_box_is_impossible_to_miss_on_a_scaled_canvas():
     assert "function handleR(" in js, "handles are a constant screen size too"
     # The cursor guide: the page shows where a click would land before it is made.
     assert "lhover" in body and 'cv.addEventListener("pointerleave"' in js
-    page = " ".join((LABEL_JS.parent / "index.html").read_text(encoding="utf-8").split())
-    assert "4. tıkta kutu kapanır" in page, "and the page says so in one short sentence"
     # Pending points and the closed quadrilateral are drawn at screen-constant sizes too.
     assert "lpts.forEach" in body and "b.quad" in body and "closePath()" in body
 

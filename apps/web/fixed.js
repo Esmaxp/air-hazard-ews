@@ -176,9 +176,9 @@ function showClipRole(r) {
   if (!el) return;
   const bad = r.usable_for_tuning === false;
   el.dataset.bad = bad ? "1" : "";
-  el.innerHTML = "Klip rolü: <b>" + (r.clip_role || r.role) + "</b> — " +
-    (bad ? "<b>bu klipten eşik seçilemez.</b> " : "doğrulama rolü, eşik seçimi için kullanılabilir. ") +
-    "İşaretler yine kaydedilir. <small>" + (r.role_why || r.why || "") + "</small>";
+  // Only a `test` clip earns a banner (rule 11); the role's reasoning stays off the page.
+  el.hidden = r.clip_role !== "test" && r.role !== "test";
+  el.textContent = el.hidden ? "" : "TEST klibi — işaretler yalnızca ayrı tutulur.";
 }
 
 $("btn-start").onclick = () => {
