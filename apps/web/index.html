@@ -254,8 +254,9 @@
   <div class="role" id="lrole">Klip rolü: –</div>
 
   <div class="howto">
-    <span><b>Hedefin üstüne tıklayın — kutu hemen çıkar.</b> Köşesinden sürükleyin, ok
-      tuşlarıyla taşıyın ya da <b>+ / −</b> ile boyutlandırın.</span>
+    <span><b>Hedefin çevresine 4 nokta tıklayın — 4. tıkta kutu kapanır</b> (kamera sekmesindeki
+      bölge gibi). Kutu, 4 noktanın sınırlayıcı dikdörtgenidir. <kbd>Enter</kbd> erken kapatır,
+      <kbd>Z</kbd> son noktayı geri alır, <kbd>Esc</kbd> iptal eder.</span>
     <span><b>Kutuları öner</b>: dedektörün bulduğu yeri getirir, <b>sınıfı siz verirsiniz</b>
       (<kbd>1</kbd>-<kbd>4</kbd>). Kayda "öneriden başladı" notu düşer.</span>
     <span>Çizilen: <b class="boxcount" id="lbox-n">0</b> kutu</span>
@@ -298,11 +299,12 @@
             toplar.</p>
           <p>Kutular <b>kaynak piksel</b> olarak <code>data/labels/owner/</code> altına, her klip
             bir dosya olarak yazılır. Kaydetmeden kare değiştirirseniz kutular kaybolur.</p>
-          <p>Çizim iki şekilde olur ve ikisi de aynı kutuyu üretir: <b>bir köşeye tıkla, karşı
-            köşeye tıkla</b> (ilk tıktan sonra sarı bir artı işareti kalır), ya da <b>basılı
-            tutup sürükle</b>. Bir tık 4 pikselden küçük bir sürükleme sayılıyordu ve
-            reddediliyordu; artık birinci köşe olarak kabul ediliyor. <code>Z</code> bekleyen
-            köşeyi, yoksa son kutuyu geri alır.</p>
+          <p>Kutu <b>4 tıkla</b> çizilir: hedefin çevresine dört nokta koyun, dördüncüde şekil
+            kapanır (kamera sekmesindeki bölge çizimiyle aynı). Kaydedilen kutu, bu dört noktanın
+            <b>sınırlayıcı dikdörtgenidir</b> (eğik şekil saklanmaz). <code>Enter</code> iki
+            noktadan sonra erken kapatır, <code>Z</code> son noktayı (nokta yoksa son kutuyu)
+            geri alır, <code>Esc</code> bekleyen noktaları iptal eder. Kapanmış bir kutunun
+            üstüne tıklamak onu seçer; köşesinden sürükleyerek de düzeltebilirsiniz.</p>
         </div>
       </details>
     </div>
@@ -346,7 +348,7 @@
   });
 })();
 </script>
-<script src="label.js?v=10"></script>
+<script src="label.js?v=12"></script>
 <script src="fixed.js?v=5"></script>
 <script src="radar.js?v=8"></script>
 </body>

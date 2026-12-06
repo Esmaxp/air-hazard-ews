@@ -262,37 +262,46 @@ def test_the_page_states_what_it_holds_without_relying_on_the_canvas():
     assert '"label.js " + LABEL_JS_VERSION' in js
 
 
-def test_one_press_makes_a_finished_box_and_nothing_has_to_be_recognised():
-    """Seventh round, and the design changed instead of the patch.
+def test_four_clicks_close_a_box_the_way_the_camera_tab_draws_its_zone():
+    """Eighth round, and the drawing event changed rather than the gesture logic.
 
-    Six fixes went to recognising a gesture - a drag floor, a pending corner, a two-click flow -
-    and the owner's press kept being classified as the thing they did not want ("it still says
-    second corner"). So nothing is classified any more: a press on empty canvas **creates a
-    finished box** at the remembered size, and if the pointer then moves, that same box grows.
-    One code path serves a click and a drag, and the box exists after `pointerdown` alone - the
-    one event every report proved was arriving.
-
-    The node harness pins the behaviour (one `pointerdown`, no move, no release -> one box, with
-    fill, outline, four handles and a chip painted); this pins the code that produces it.
+    Seven rounds went to pointer gestures (drag, two clicks, one press) and the owner still could
+    not see a box. The camera tab's protected zone - one `click` per point, closed at the end - is
+    the one drawing path known to work in that browser, so the labelling tab now uses the same
+    event: four clicks make a quadrilateral and the fourth closes it. The stored box is the
+    quadrilateral's bounding rectangle, because the detector's format is axis-aligned.
     """
     js = LABEL_JS.read_text(encoding="utf-8")
+    fixed = (LABEL_JS.parent / "fixed.js").read_text(encoding="utf-8")
+    assert 'cv.addEventListener("click"' in fixed, "the mechanism being copied is still there"
 
-    # No gesture classification left anywhere.
-    for gone in ("lpending", "ldrag", "b.w >= 4 && b.h >= 4", "ikinci köşe", "tek tık yetmez"):
-        assert gone not in js, f"{gone} is part of the flow that was removed"
-
-    # The press resolves by hit test into exactly three actions.
-    assert "function hitTest(" in js
+    assert 'cv.addEventListener("click", clickAt)' in js
+    assert "dblclick" not in js, "a double click adds two stray points before it fires"
+    assert "function closeQuad(" in js and "function addPoint(" in js
+    assert "lpts.length >= 4" in js, "the fourth point closes the shape"
+    # The press no longer creates anything: an empty press is left to the click handler.
+    for gone in ("createAt", "defaultSize", "ldefault"):
+        assert gone not in js, f"{gone} belonged to the one-press design"
     body = js[js.index("function press(ev)") : js.index("function move(ev)")]
-    for kind in ('hit.kind === "handle"', 'hit.kind === "inside"', "createAt(p)"):
-        assert kind in body, kind
-    # Creating does not wait for anything.
-    create = js[js.index("function createAt(") : js.index("function applyActive(")]
-    assert "lboxes.push(b)" in create and "defaultSize()" in create
-    assert "lactive = { mode: \"size\"" in create, "a move afterwards grows the same box"
+    assert "createAt" not in body and "empty canvas" in body
 
-    # The size is remembered, so a run of similar targets is one click each.
-    assert "ldefault = { w: b.w, h: b.h }" in js
+    # Only x, y, w, h ever leave the page; the quad is a drawing aid.
+    save = js[js.index("function saveFrame(") : js.index("function step(")]
+    assert "quad" not in save and "toSource(b)" in save
+    close = js[js.index("function closeQuad(") : js.index("function addPoint(")]
+    assert "Math.min.apply" in close and "Math.max.apply" in close, "bounding rectangle"
+    assert "b.quad" in close
+
+    # Undo, early close and cancel exist, and a drag drops the now-inconsistent quad.
+    kb = js[js.index('document.addEventListener("keydown"') :]
+    for key in ('k === "Enter"', 'k === "Escape"', 'lk === "z"'):
+        assert key in kb, key
+    assert "function dropQuad(" in js and js.count("dropQuad(b)") >= 3
+
+    # The page says what it holds about the events, so the next report can be read off the screen.
+    diag = js[js.index("function renderDiag(") : js.index("const LCLASS_COLOR")]
+    for part in ('" · tık "', '" · basış "', '" · bekleyen nokta "'):
+        assert part in diag, part
 
 
 def test_three_independent_ways_to_adjust_a_box():
@@ -342,20 +351,27 @@ def test_the_panel_under_the_canvas_shows_what_was_marked():
     assert "source_wh[0] / lframe.display_wh[0]" not in save, "no second copy of the scaling"
 
 
-def test_a_press_that_never_reaches_the_canvas_still_makes_a_box():
+def test_a_click_that_never_reaches_the_canvas_still_places_a_point():
     """The one cause that cannot be observed from here: something covering the canvas.
 
-    A document-level handler catches the press and forwards it when the point is geometrically
-    inside the canvas and the target is not - and now that a press creates a box, the overlay
-    case produces a box too rather than merely being noticed.
+    A document-level handler catches the click and forwards it when the point is geometrically
+    inside the canvas and the target is not.
     """
     js = LABEL_JS.read_text(encoding="utf-8")
-    fn = js[js.index('document.addEventListener("pointerdown"') :]
+    fn = js[js.index('document.addEventListener("click"') :]
     fn = fn[: fn.index("\n  });")]
     assert "ev.target === cv" in fn, "the normal path must not be handled twice"
     assert "getBoundingClientRect" in fn and "r.width <= 0" in fn
-    assert "press(ev)" in fn
+    assert "clickAt(ev)" in fn
     assert 'lel("tab-label").hidden' in fn, "and it must do nothing while another tab is open"
+
+
+def test_the_script_tag_carries_the_new_version_so_an_old_file_is_not_served():
+    """A stale cached script is a plausible reason for "the box does not appear"."""
+    js = LABEL_JS.read_text(encoding="utf-8")
+    page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
+    version = js.split('LABEL_JS_VERSION = "v', 1)[1].split('"', 1)[0]
+    assert f'src="label.js?v={version}"' in page
 
 
 def test_a_drawn_box_is_impossible_to_miss_on_a_scaled_canvas():
@@ -376,7 +392,9 @@ def test_a_drawn_box_is_impossible_to_miss_on_a_scaled_canvas():
     # The cursor guide: the page shows where a click would land before it is made.
     assert "lhover" in body and 'cv.addEventListener("pointerleave"' in js
     page = " ".join((LABEL_JS.parent / "index.html").read_text(encoding="utf-8").split())
-    assert "kutu hemen çıkar" in page, "and the page says so in one short sentence"
+    assert "4. tıkta kutu kapanır" in page, "and the page says so in one short sentence"
+    # Pending points and the closed quadrilateral are drawn at screen-constant sizes too.
+    assert "lpts.forEach" in body and "b.quad" in body and "closePath()" in body
 
 
 def test_the_suggest_endpoint_offers_geometry_and_never_a_class_to_store(client, monkeypatch):
@@ -472,3 +490,26 @@ def test_the_page_takes_the_class_from_the_operator_and_records_the_provenance()
     # And it is cleared per frame, so a hand-drawn frame is not mislabelled as assisted.
     load = js[js.index("function loadFrame(") : js.index("function saveFrame(")]
     assert "lsuggested = false" in load
+
+
+def test_no_two_page_scripts_declare_the_same_global_name():
+    """The real cause of eight rounds of "I cannot see where I marked".
+
+    `label.js`, `fixed.js` and `radar.js` are classic scripts sharing one global scope. Both
+    `label.js` and `fixed.js` declared `function canvasXY(ev)`; `fixed.js` loads later and won,
+    and its version returns an ARRAY `[x, y]` where `label.js` expected `{x, y}`. Every point was
+    therefore `{x: undefined}` -> NaN: the box existed, was listed, was even "saved", and nothing
+    could be drawn because every coordinate was NaN. Found only by driving the page in a real
+    browser and printing `lboxes` (`x: NaN`). Eight rounds of reading `label.js` alone could not
+    find it, because within `label.js` the code was correct.
+    """
+    import re
+
+    web = LABEL_JS.parent
+    decl = re.compile(r"^(?:function|let|const|var)\s+([A-Za-z_$][\w$]*)", re.M)
+    owners: dict[str, list[str]] = {}
+    for name in ("label.js", "fixed.js", "radar.js"):
+        for ident in decl.findall((web / name).read_text(encoding="utf-8")):
+            owners.setdefault(ident, []).append(name)
+    clashes = {k: v for k, v in owners.items() if len(v) > 1}
+    assert not clashes, f"global names declared by more than one page script: {clashes}"
