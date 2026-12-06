@@ -237,8 +237,12 @@ def test_a_press_too_small_to_be_a_drag_becomes_a_corner_instead_of_an_error():
     assert "lpending" in js, "a pending corner must exist"
     assert "Birinci köşe kondu" in js, "and the press must say what it did"
     assert "iki tık" in js, "and completing by a second click must say so too"
-    # The pending corner is drawn, because an invisible click is what read as broken.
-    assert "lpending.x - 9" in js, "the pending corner is drawn as a crosshair"
+    # The pending corner is drawn. It began as a 9 px crosshair and became a full-canvas
+    # reticle plus a filled dot and a chip, because the crosshair was still too small to find
+    # on a scaled-down canvas over a moving frame (the sixth report).
+    assert "c.moveTo(0, lpending.y)" in js, "a guide across the whole canvas"
+    assert "c.arc(lpending.x, lpending.y" in js, "and a filled dot at the corner"
+    assert '"1. köşe"' in js, "labelled, so it is not mistaken for part of the picture"
     # The raw gesture count goes on screen, so a further failure report is diagnosable.
     assert "hareket olayı: " in js
     assert 'window.addEventListener("pointerup", finishDrag)' in js
@@ -334,3 +338,31 @@ def test_a_press_that_never_reaches_the_canvas_is_still_caught():
     assert "getBoundingClientRect" in fn and "r.width <= 0" in fn
     assert "startDrag(ev)" in fn
     assert 'lel("tab-label").hidden' in fn, "and it must do nothing while another tab is open"
+
+
+def test_a_drawn_box_is_impossible_to_miss_on_a_scaled_canvas():
+    """Sixth report: "I place two points and cannot see where I marked."
+
+    The box was there; it was a 2 px hairline on a 960-wide backing store displayed in a
+    narrower column, i.e. about one screen pixel, over a moving video frame. So the drawing is
+    now sized in SCREEN pixels (`lcanvasScale`), filled as well as outlined, given corner
+    handles and a solid label chip, and the cursor itself gets a guide so the page always shows
+    where a click would land. The harness confirms what is painted per box: a translucent fill,
+    a thick outline, four handles and a chip.
+    """
+    js = LABEL_JS.read_text(encoding="utf-8")
+    body = js[js.index("function drawLabel(") : js.index("function boxFrom(")]
+
+    assert "function lcanvasScale(" in js, "line widths must be in screen pixels, not canvas ones"
+    assert "var k = lcanvasScale();" in body
+    assert "c.globalAlpha" in body, "translucent fill, not just an outline"
+    assert "c.fillRect(b.x, b.y, b.w, b.h)" in body
+    assert "LW = Math.max(2, Math.round(4 * k))" in js, "a 4 screen-pixel outline"
+    assert body.count("c.fillRect(p[0] - hs") == 1, "corner handles"
+    assert "function lchip(" in js and "lchip(c, label" in body, "a solid label chip"
+    # The cursor guide: the page shows where a click would land before it is made.
+    assert "lhover" in body and "lhover" in js[js.index("function moveDrag(") :][:400]
+    assert 'cv.addEventListener("pointerleave"' in js, "and it clears when the pointer leaves"
+    # Drag is the primary gesture again in what the page tells the operator.
+    page = " ".join((LABEL_JS.parent / "index.html").read_text(encoding="utf-8").split())
+    assert "Fareyi basılı tutup sürükleyin" in page

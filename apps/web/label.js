@@ -3,7 +3,7 @@
 // "the box will not draw" went by without anyone being able to say which version was in the
 // browser, and a page served with `Cache-Control: no-store` can still be an old tab nobody
 // reloaded. A version on screen ends that question in one glance.
-const LABEL_JS_VERSION = "v7";
+const LABEL_JS_VERSION = "v8";
 // Hand-drawing detector boxes on the owner's own clips.
 //
 // Why this page exists: 31 operator marks said the detector names drones wrongly, and reading
@@ -25,6 +25,7 @@ let limg = null;        // the decoded <img>
 let lboxes = [];        // boxes drawn on THIS frame, in DISPLAY pixels: {x,y,w,h,cls}
 let ldrag = null;       // {x0,y0,x1,y1} while the mouse is down
 let lpending = null;    // {x,y} first corner of a two-click box, if one is waiting
+let lhover = null;      // {x,y} last pointer position over the canvas, for the cursor guide
 
 function lel(id) { return document.getElementById(id); }
 
@@ -207,31 +208,93 @@ function drawLabel() {
   } else {
     c.drawImage(limg, 0, 0, cv.width, cv.height);
   }
-  if (lpending) {
-    // The first corner of a two-click box: visible, because an invisible click is why the
-    // previous version read as broken.
-    c.strokeStyle = "#f0b400";
-    c.lineWidth = 1;
+  // Everything below is drawn at a size that survives the canvas being scaled DOWN on screen.
+  // A 2 px hairline on a 960-wide canvas shown in a 600 px column is 1.2 screen pixels, which
+  // is how "I cannot see where I marked" happens even when the box is there. `k` converts
+  // screen pixels to canvas pixels, so a 4 px line is 4 px *as seen*.
+  var k = lcanvasScale();
+  var LW = Math.max(2, Math.round(4 * k));
+  var FS = Math.max(12, Math.round(14 * k));
+
+  // A guide that follows the cursor: at any moment the page shows where a click would land.
+  if (lhover && !ldrag) {
+    c.strokeStyle = "rgba(255,255,255,0.55)";
+    c.lineWidth = Math.max(1, Math.round(k));
+    c.setLineDash([Math.round(6 * k), Math.round(6 * k)]);
     c.beginPath();
-    c.moveTo(lpending.x - 9, lpending.y); c.lineTo(lpending.x + 9, lpending.y);
-    c.moveTo(lpending.x, lpending.y - 9); c.lineTo(lpending.x, lpending.y + 9);
+    c.moveTo(0, lhover.y); c.lineTo(cv.width, lhover.y);
+    c.moveTo(lhover.x, 0); c.lineTo(lhover.x, cv.height);
     c.stroke();
+    c.setLineDash([]);
   }
+
+  if (lpending) {
+    // The first corner of a two-click box, as a reticle across the whole canvas plus a filled
+    // dot: an invisible first click is what made the two-click mode useless.
+    c.strokeStyle = "#f0b400";
+    c.lineWidth = Math.max(1, Math.round(2 * k));
+    c.setLineDash([Math.round(8 * k), Math.round(6 * k)]);
+    c.beginPath();
+    c.moveTo(0, lpending.y); c.lineTo(cv.width, lpending.y);
+    c.moveTo(lpending.x, 0); c.lineTo(lpending.x, cv.height);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = "#f0b400";
+    c.beginPath(); c.arc(lpending.x, lpending.y, Math.max(4, 5 * k), 0, 2 * Math.PI); c.fill();
+    lchip(c, "1. köşe", lpending.x + 8 * k, lpending.y - 8 * k, "#f0b400", FS);
+  }
+
   lboxes.concat(ldrag ? [dragBox()] : []).forEach(function(b, i) {
+    var drawing = i >= lboxes.length;
     var col = LCLASS_COLOR[b.cls] || "#e6edf5";
-    c.strokeStyle = col; c.lineWidth = 2;
-    c.strokeRect(b.x, b.y, b.w, b.h);
+    // A translucent fill as well as an outline: a filled rectangle cannot be mistaken for part
+    // of the picture, however much the canvas is scaled down.
+    c.globalAlpha = drawing ? 0.28 : 0.18;
     c.fillStyle = col;
-    c.font = "bold 13px sans-serif"; c.textAlign = "left";
-    var label = b.cls + (i < lboxes.length ? " #" + (i + 1) : "");
-    var tw = c.measureText(label).width;
-    c.fillRect(b.x, Math.max(0, b.y - 16), tw + 8, 16);
-    c.fillStyle = "#0a1016";
-    c.fillText(label, b.x + 4, Math.max(12, b.y - 4));
+    c.fillRect(b.x, b.y, b.w, b.h);
+    c.globalAlpha = 1;
+    c.strokeStyle = col;
+    c.lineWidth = LW;
+    if (drawing) c.setLineDash([Math.round(10 * k), Math.round(7 * k)]);
+    c.strokeRect(b.x, b.y, b.w, b.h);
+    c.setLineDash([]);
+    // Corner handles, so the exact extent is readable even over a busy frame.
+    var hs = Math.max(4, Math.round(5 * k));
+    c.fillStyle = col;
+    [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].forEach(function(p) {
+      c.fillRect(p[0] - hs, p[1] - hs, hs * 2, hs * 2);
+    });
+    var label = drawing
+      ? Math.round(b.w) + "x" + Math.round(b.h)
+      : b.cls + " #" + (i + 1);
+    lchip(c, label, b.x, b.y - 6 * k, col, FS);
   });
   lcount_boxes();
   renderBoxList();
   renderDiag();
+}
+
+// Canvas pixels per screen pixel. The canvas is `width: 100%`, so a 960-wide backing store in
+// a 600 px column means every line must be drawn 1.6x thicker to look the same on screen.
+function lcanvasScale() {
+  var cv = lel("lcv");
+  var r = cv.getBoundingClientRect();
+  if (!r.width) return 1;
+  return Math.max(1, cv.width / r.width);
+}
+
+// A solid label chip: readable over any frame, unlike text drawn straight onto the picture.
+function lchip(c, text, x, y, colour, fontPx) {
+  c.font = "bold " + fontPx + "px sans-serif";
+  c.textAlign = "left";
+  var w = c.measureText(text).width + fontPx * 0.7;
+  var h = fontPx * 1.5;
+  var cx = Math.max(0, Math.min(x, c.canvas.width - w));
+  var cy = Math.max(h, y);
+  c.fillStyle = colour;
+  c.fillRect(cx, cy - h, w, h);
+  c.fillStyle = "#1a1410";
+  c.fillText(text, cx + fontPx * 0.35, cy - h * 0.28);
 }
 
 function boxFrom(a, b) {
@@ -360,6 +423,7 @@ lel("lbtn-test-box").onclick = function() {
   }
   function moveDrag(ev) {
     var p = canvasXY(ev);
+    lhover = p;      // the guide follows the cursor even when nothing is being drawn
     if (lpending) {  // rubber band from the pending corner to the cursor
       ldrag = { x0: lpending.x, y0: lpending.y, x1: p.x, y1: p.y };
       drawLabel();
@@ -367,7 +431,7 @@ lel("lbtn-test-box").onclick = function() {
       lsay("ikinci köşe için tıklayın · şu an " + Math.round(pb.w) + "x" + Math.round(pb.h));
       return;
     }
-    if (!ldrag) return;
+    if (!ldrag) { drawLabel(); return; }   // no drag: still repaint, for the cursor guide
     moves += 1;
     ldrag.x1 = p.x; ldrag.y1 = p.y;
     drawLabel();
@@ -393,6 +457,7 @@ lel("lbtn-test-box").onclick = function() {
     startDrag(ev);
   });
   cv.addEventListener("pointermove", moveDrag);
+  cv.addEventListener("pointerleave", function() { lhover = null; drawLabel(); });
   // Mouse fallbacks, ignored the moment a pointer event is seen, so a browser that fires both
   // does not handle a drag twice. Insurance against the one failure mode that cannot be
   // observed from here: a browser where pointerdown never arrives at all.
