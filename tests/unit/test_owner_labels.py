@@ -170,11 +170,18 @@ def test_clip_key_is_filesystem_safe_and_stable():
 # ------------------------------------------------------------------------------ the HTTP path
 
 
+_needs_clips = pytest.mark.skipif(
+    not Path(A_DEV_CLIP).exists(),
+    reason="owner clips under data/uploads are git-ignored and absent",
+)
+
+
 @pytest.fixture
 def client():
     return TestClient(app)
 
 
+@_needs_clips
 def test_the_clip_list_reports_roles_and_trainability(client):
     d = client.get("/api/label/clips").json()
     assert list(d["classes"]) == list(CLASSES)
@@ -183,6 +190,7 @@ def test_the_clip_list_reports_roles_and_trainability(client):
     assert by_name["4446375-uhd_3840_2160_25fps.mp4"]["trainable"] is True
 
 
+@_needs_clips
 def test_a_frame_reports_the_index_it_actually_decoded(client):
     """Seeking is approximate on some codecs, so the label must record the frame it was drawn
     on. The endpoint returns both numbers and the page shows the difference when they differ."""

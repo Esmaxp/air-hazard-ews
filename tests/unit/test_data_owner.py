@@ -8,6 +8,7 @@ path actually refuses - a guard that is never exercised is not a guard.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -29,6 +30,13 @@ from airews.stream.video_source import VideoSource
 A_TRAIN_CLIP = "data/uploads/kar_s_k2.mp4"  # unrecorded -> detector train
 A_DEV_CLIP = "data/uploads/4446375-uhd_3840_2160_25fps.mp4"  # video-set dev -> detector train
 A_TEST_CLIP = "data/uploads/296334_medium.mp4"  # video-set test -> heldout, never trains
+
+# `data/` is git-ignored, so these clips exist only on the owner's machine. Without them every
+# test in this module fails with `video file not found`: a missing-data condition, not a defect.
+pytestmark = pytest.mark.skipif(
+    not all(Path(c).exists() for c in (A_TRAIN_CLIP, A_TEST_CLIP, "data/uploads/kar_s_k4.mp4")),
+    reason="owner clips under data/uploads are git-ignored and absent",
+)
 
 
 def _label(tmp_path, clip, frame_idx, cls="drone"):

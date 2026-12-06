@@ -123,7 +123,9 @@ class FrameLabel:
 
 def clip_key(clip: str | Path) -> str:
     """One label file per clip, named from its basename (which `video_roles` also keys on)."""
-    name = Path(str(clip)).name
+    # Split on BOTH separators: a Windows path must key the same on Linux CI, where `Path` does
+    # not treat a backslash as a separator.
+    name = str(clip).replace("\\", "/").rsplit("/", 1)[-1]
     safe = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in name)
     return safe.rsplit(".", 1)[0] or "clip"
 
