@@ -377,3 +377,98 @@ def test_a_drawn_box_is_impossible_to_miss_on_a_scaled_canvas():
     assert "lhover" in body and 'cv.addEventListener("pointerleave"' in js
     page = " ".join((LABEL_JS.parent / "index.html").read_text(encoding="utf-8").split())
     assert "kutu hemen çıkar" in page, "and the page says so in one short sentence"
+
+
+def test_the_suggest_endpoint_offers_geometry_and_never_a_class_to_store(client, monkeypatch):
+    """Model-assisted labelling, with the division of labour pinned.
+
+    Measured on `4446375` before this was built: the detector put a box on the quadcopter in
+    **23 of 23** sampled frames at a consistent size (~105x88 canvas px) and named it `airplane`
+    in 15 and `helicopter` in 8 - never `drone`. So the geometry is worth suggesting and the name
+    is not. The endpoint therefore returns `detector_cls` and `score` for *display* and no field
+    the page could store as a label; the class on every suggested box is the operator's.
+    """
+    pytest.importorskip("torch")
+
+    class _FakeDet:
+        experiment_id = "E-detector-test"
+        score_threshold = 0.7
+        model = None
+        _torch = None
+
+    import numpy as np
+
+    class _FakeTorch:
+        class no_grad:
+            def __enter__(self):
+                return None
+
+            def __exit__(self, *a):
+                return False
+
+    class _Arr:
+        def __init__(self, a):
+            self._a = a
+
+        def cpu(self):
+            return self
+
+        def numpy(self):
+            return self._a
+
+    det = _FakeDet()
+    det._torch = _FakeTorch()
+    # 3840x2160 source -> the wire's 960 px wide: a box at 1808,1256 of 424x336 becomes
+    # 452,314 of 106x84 on the canvas, which is where the real detector put it on frame 70.
+    det.model = lambda _batch: [
+        {
+            "boxes": _Arr(np.array([[1808.0, 1256.0, 2232.0, 1592.0]])),
+            "labels": _Arr(np.array([2])),
+            "scores": _Arr(np.array([0.721])),
+        }
+    ]
+    det._to_input = lambda rgb: rgb
+    monkeypatch.setattr(
+        "airews.detect.runtime.FixedCameraDetector.shared", classmethod(lambda cls: det)
+    )
+
+    r = client.get("/api/label/suggest", params={"path": A_DEV_CLIP, "idx": 0})
+    assert r.status_code == 200, r.text
+    d = r.json()
+
+    assert d["boxes"], "the fake detector returned one box, so the endpoint must too"
+    b = d["boxes"][0]
+    # Display coordinates, so the page can use them without a second scaling of its own.
+    assert 0 <= b["x"] < d["display_wh"][0] and 0 <= b["y"] < d["display_wh"][1]
+    assert b["w"] > 0 and b["h"] > 0
+    # The model's guess is information, under a name the page cannot mistake for a label.
+    assert b["detector_cls"] and "score" in b
+    assert "cls" not in b and "label" not in b, "no field the page could store as the class"
+    # The suggestion threshold is deliberately below the frozen one, and says both numbers.
+    assert d["min_score"] < d["frozen_score_threshold"]
+    assert d["detector"] == "E-detector-test"
+
+    bad = client.get("/api/label/suggest", params={"path": "data/video/nope.mp4", "idx": 0})
+    assert bad.status_code == 400
+
+
+def test_the_page_takes_the_class_from_the_operator_and_records_the_provenance():
+    """A label whose box came from a model is a different kind of evidence, and the record says
+    so: `note` travels to the JSONL, which `append_frame_label` stores verbatim."""
+    js = LABEL_JS.read_text(encoding="utf-8")
+    page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="lbtn-suggest"' in page and 'id="lauto-suggest"' in page
+    start = js.index("function suggestBoxes(")
+    fn = js[start : js.index("// ---", start)]
+    assert 'var cls = lel("lcls").value;' in fn, "the operator's selection, not the model's"
+    assert "detector_cls" not in fn.split("sug:")[0], "the model's guess must not become the class"
+    assert "sug: { cls: b.detector_cls" in fn, "it is kept beside the box, for display"
+    assert "lsuggested = true" in fn
+
+    save = js[js.index("function saveFrame(") : js.index("function step(")]
+    assert "lsuggested" in save and "detector suggestions" in save
+    assert "note: note" in save
+    # And it is cleared per frame, so a hand-drawn frame is not mislabelled as assisted.
+    load = js[js.index("function loadFrame(") : js.index("function saveFrame(")]
+    assert "lsuggested = false" in load

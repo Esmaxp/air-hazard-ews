@@ -224,6 +224,98 @@ def api_label_frame(path: str, idx: int = 0) -> JSONResponse:
     )
 
 
+@app.get("/api/label/suggest")
+def api_label_suggest(path: str, idx: int = 0, min_score: float = 0.25) -> JSONResponse:
+    """Boxes the detector finds in one frame, in DISPLAY coordinates, as a labelling aid.
+
+    Why this exists, measured rather than assumed: on `4446375` the detector put a box on the
+    quadcopter in **23 of 23** sampled frames at a consistent size, and named it `airplane` in
+    15 and `helicopter` in 8 - never `drone`. The geometry is reliable and only the name is
+    wrong, so suggesting the geometry and letting the owner supply the name is the fast, honest
+    division of labour. The operator marks had already measured the same split: alarm precision
+    1.000 on the objects, the class right in 1 of 14.
+
+    Two rules this endpoint keeps:
+    - It returns `detector_cls` and `score` for **display**, and never a class for storage. The
+      page builds each box with the class the owner has selected; the model does not get a vote
+      on the label.
+    - `min_score` defaults **below** the detector's frozen 0.7 so a weak box is still offered
+      (the owner can delete it in one key). That is a suggestion threshold and re-tunes nothing:
+      the demo's alarms keep reading `score_threshold` from the checkpoint.
+    """
+    if idx < 0:
+        return JSONResponse({"error": "idx must be >= 0"}, status_code=400)
+    try:
+        source = VideoSource(path)
+    except VideoSourceError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    try:
+        rgb, real_idx = source.frame_at(idx)
+    except VideoSourceError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    finally:
+        source.close()
+
+    try:
+        from airews.detect.runtime import FixedCameraDetector
+
+        det = FixedCameraDetector.shared()
+    except Exception as exc:  # noqa: BLE001 - torch or the checkpoint may be absent
+        return JSONResponse(
+            {
+                "error": (
+                    f"dedektör yüklenemedi ({exc}). 'make setup-demo' ile torch kurulmalı; "
+                    "kutuları elle çizmek her hâlükârda çalışır."
+                )
+            },
+            status_code=503,
+        )
+
+    h, w = rgb.shape[:2]
+    small = resize_for_wire(rgb, DEFAULT_MAX_WIDTH_PX)
+    dh, dw = small.shape[:2]
+    kx, ky = dw / w, dh / h
+
+    with det._torch.no_grad():  # noqa: SLF001 - the raw head is needed below the frozen threshold
+        r = det.model([det._to_input(rgb)])[0]
+    boxes = []
+    for b, lab, sc in zip(
+        r["boxes"].cpu().numpy(),
+        r["labels"].cpu().numpy(),
+        r["scores"].cpu().numpy(),
+        strict=True,
+    ):
+        if float(sc) < float(min_score):
+            continue
+        boxes.append(
+            {
+                "x": float(b[0]) * kx,
+                "y": float(b[1]) * ky,
+                "w": float(b[2] - b[0]) * kx,
+                "h": float(b[3] - b[1]) * ky,
+                "detector_cls": DETECT_CLASSES[int(lab) - 1],
+                "score": round(float(sc), 3),
+            }
+        )
+    boxes.sort(key=lambda d: -d["score"])
+    return JSONResponse(
+        {
+            "frame_idx": real_idx,
+            "requested_idx": idx,
+            "source_wh": [w, h],
+            "display_wh": [dw, dh],
+            "min_score": float(min_score),
+            "detector": det.experiment_id,
+            "frozen_score_threshold": det.score_threshold,
+            "boxes": boxes,
+            "note": (
+                "Geometri dedektörden, sınıf operatörden. Bu uç asla kaydedilecek bir sınıf "
+                "döndürmez."
+            ),
+        }
+    )
+
+
 class BoxPost(BaseModel):
     x: float
     y: float

@@ -3,7 +3,7 @@
 // "the box will not draw" went by without anyone being able to say which version was in the
 // browser, and a page served with `Cache-Control: no-store` can still be an old tab nobody
 // reloaded. A version on screen ends that question in one glance.
-const LABEL_JS_VERSION = "v9";
+const LABEL_JS_VERSION = "v10";
 // Hand-drawing detector boxes on the owner's own clips.
 //
 // Why this page exists: 31 operator marks said the detector names drones wrongly, and reading
@@ -29,6 +29,7 @@ let lhover = null;      // {x,y} last pointer position over the canvas, for the 
 // The size the next click's box gets, remembered from the last box the owner adjusted: a
 // sequence of similar targets then costs one click each.
 let ldefault = null;    // {w,h} in display pixels, or null until the first frame sets it
+let lsuggested = false; // did any box on THIS frame start as a detector suggestion?
 
 function lel(id) { return document.getElementById(id); }
 
@@ -80,7 +81,9 @@ function renderBoxPanel() {
       '<canvas class="lbox-mag" width="168" height="126" data-i="' + i + '"></canvas>' +
       '<div class="lbox-meta"><div class="lbox-head"><b>#' + (i + 1) + '</b>' +
       '<span style="color:' + col + '">' + b.cls + "</span>" +
-      "<span class='meta'>" + Math.round(sp.w) + "x" + Math.round(sp.h) + " px</span></div>" +
+      "<span class='meta'>" + Math.round(sp.w) + "x" + Math.round(sp.h) + " px</span>" +
+      (b.sug ? "<span class='meta lbox-sug'>model: " + b.sug.cls + " " + b.sug.score +
+        "</span>" : "") + "</div>" +
       '<table class="lbox-corners"><tr><td>sol-üst</td><td>' + Math.round(sp.x) + ", " +
       Math.round(sp.y) + "</td><td>sağ-üst</td><td>" + Math.round(sp.x2) + ", " +
       Math.round(sp.y) + "</td></tr><tr><td>sol-alt</td><td>" + Math.round(sp.x) + ", " +
@@ -223,6 +226,7 @@ function loadFrame(idx) {
       lboxes = [];
       lsel = -1;
       lactive = null;
+      lsuggested = false;
       lel("lidx").textContent = d.frame_idx;
       lel("lcount").textContent = d.frame_count == null ? "?" : d.frame_count;
       limg = null;
@@ -241,6 +245,9 @@ function loadFrame(idx) {
           "kare numarası inilen kare)"
         : "";
       lsay("kare " + d.frame_idx + note + " · kaynak " + d.source_wh.join("x"));
+      // Auto-suggest, if asked for: the frame is ready, so the boxes can be fetched for it.
+      var auto = lel("lauto-suggest");
+      if (auto && auto.checked) suggestBoxes(true);
     })
     .catch(function(e) { lsay("kare alınamadı: " + e, true); });
 }
@@ -361,6 +368,42 @@ function lchip(c, text, x, y, colour, fontPx) {
   c.fillText(text, cx + fontPx * 0.35, cy - h * 0.28);
 }
 
+// ---------------------------------------------------------------- detector-suggested boxes
+//
+// Measured on this very clip before the feature was built: the detector put a box on the
+// quadcopter in 23 of 23 sampled frames at a consistent size and named it `airplane` in 15 and
+// `helicopter` in 8 - never `drone`. So the GEOMETRY is worth suggesting and the NAME is not:
+// every suggested box is created with the class the operator has selected, and the model's own
+// guess is shown beside it as information. The provenance travels to disk in the record's
+// `note`, because a label whose box came from a model is a different kind of evidence from one
+// drawn by hand and the report must be able to say so.
+function suggestBoxes(auto) {
+  if (!lcur || !lframe) { if (!auto) lsay("önce bir klip seçin", true); return; }
+  var url = "/api/label/suggest?path=" + encodeURIComponent(lcur.path) +
+            "&idx=" + lframe.frame_idx;
+  fetch(url).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.error) { lsay("öneri alınamadı: " + d.error, true); return; }
+    if (!d.boxes.length) {
+      if (!auto) lsay("dedektör bu karede hiçbir şey bulamadı — elle çizin.", true);
+      return;
+    }
+    var cls = lel("lcls").value;
+    d.boxes.forEach(function(b) {
+      lboxes.push(clampBox({
+        x: b.x, y: b.y, w: b.w, h: b.h, cls: cls,
+        sug: { cls: b.detector_cls, score: b.score },
+      }));
+    });
+    lsel = lboxes.length - 1;
+    lsuggested = true;
+    drawLabel();
+    lsay(
+      d.boxes.length + " kutu önerildi (" + d.detector + "). Sınıf SİZİN seçiminiz: " + cls +
+      ". Yanlışsa köşeden düzeltin, Del ile silin; doğruysa S ile kaydedin.", false
+    );
+  }).catch(function(e) { lsay("öneri alınamadı: " + e, true); });
+}
+
 // ------------------------------------------------------------------ the hit test and actions
 //
 // One press resolves to exactly one of three actions, by where it lands. There is no gesture to
@@ -468,12 +511,15 @@ function saveFrame(allowEmpty) {
     return { x: sp.x, y: sp.y, w: sp.w, h: sp.h, cls: sp.cls };
   });
   lsay("kaydediliyor…");
+  var note = lsuggested
+    ? "boxes started from detector suggestions (/api/label/suggest); class set by hand"
+    : null;
   fetch("/api/label/boxes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       clip: lcur.path, frame_idx: lframe.frame_idx,
-      resolution_wh: lframe.source_wh, boxes: out,
+      resolution_wh: lframe.source_wh, boxes: out, note: note,
     }),
   }).then(function(r) { return r.json(); }).then(function(d) {
     if (!d.stored) { lsay("kaydedilemedi: " + (d.message || "bilinmeyen hata"), true); return; }
@@ -506,6 +552,7 @@ lel("lbtn-save").onclick = function() { saveFrame(false); };
 lel("lbtn-empty").onclick = function() { saveFrame(true); };
 lel("lbtn-undo").onclick = function() { lboxes.pop(); lsel = lboxes.length - 1; drawLabel(); };
 lel("lbtn-clear").onclick = function() { lboxes = []; lsel = -1; lactive = null; drawLabel(); };
+lel("lbtn-suggest").onclick = function() { suggestBoxes(false); };
 lel("lbtn-grow").onclick = function() { grow(6); };
 lel("lbtn-shrink").onclick = function() { grow(-6); };
 

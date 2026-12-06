@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>airews · hava sahası erken uyarı</title>
-<link rel="stylesheet" href="style.css?v=11" />
+<link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
 <div class="wrap">
@@ -254,8 +254,10 @@
   <div class="role" id="lrole">Klip rolü: –</div>
 
   <div class="howto">
-    <span><b>Hedefin üstüne tıklayın — kutu hemen çıkar.</b> Sonra köşesinden sürükleyin,
-      ok tuşlarıyla taşıyın ya da <b>+ / −</b> ile boyutlandırın. Sürüklemeye gerek yok.</span>
+    <span><b>Hedefin üstüne tıklayın — kutu hemen çıkar.</b> Köşesinden sürükleyin, ok
+      tuşlarıyla taşıyın ya da <b>+ / −</b> ile boyutlandırın.</span>
+    <span><b>Kutuları öner</b>: dedektörün bulduğu yeri getirir, <b>sınıfı siz verirsiniz</b>
+      (<kbd>1</kbd>-<kbd>4</kbd>). Kayda "öneriden başladı" notu düşer.</span>
     <span>Çizilen: <b class="boxcount" id="lbox-n">0</b> kutu</span>
     <span class="meta"><kbd>A</kbd>/<kbd>D</kbd> kare · <kbd>1-4</kbd> sınıf · <kbd>oklar</kbd> taşı · <kbd>+</kbd>/<kbd>−</kbd> boyut · <kbd>Tab</kbd> sıradaki kutu · <kbd>Del</kbd> sil · <kbd>S</kbd> kaydet</span>
   </div>
@@ -269,6 +271,8 @@
         <option value="bird">kuş</option>
       </select>
     </label>
+    <button id="lbtn-suggest" type="button" class="fx-primary" title="dedektörün bulduğu kutuları getir">Kutuları öner</button>
+    <label title="her yeni karede otomatik öner"><input type="checkbox" id="lauto-suggest" /> otomatik</label>
     <button id="lbtn-shrink" type="button" title="seçili kutuyu küçült (−)">−</button>
     <button id="lbtn-grow" type="button" title="seçili kutuyu büyüt (+)">+</button>
     <button id="lbtn-undo" type="button">Son kutuyu sil</button>
@@ -342,7 +346,7 @@
   });
 })();
 </script>
-<script src="label.js?v=9"></script>
+<script src="label.js?v=10"></script>
 <script src="fixed.js?v=5"></script>
 <script src="radar.js?v=8"></script>
 </body>
