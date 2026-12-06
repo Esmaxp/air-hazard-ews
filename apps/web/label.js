@@ -3,7 +3,7 @@
 // "the box will not draw" went by without anyone being able to say which version was in the
 // browser, and a page served with `Cache-Control: no-store` can still be an old tab nobody
 // reloaded. A version on screen ends that question in one glance.
-const LABEL_JS_VERSION = "v8";
+const LABEL_JS_VERSION = "v9";
 // Hand-drawing detector boxes on the owner's own clips.
 //
 // Why this page exists: 31 operator marks said the detector names drones wrongly, and reading
@@ -23,9 +23,12 @@ let lcur = null;        // the selected clip's record from /api/label/clips
 let lframe = null;      // {frame_idx, source_wh, display_wh, image_b64, frame_count}
 let limg = null;        // the decoded <img>
 let lboxes = [];        // boxes drawn on THIS frame, in DISPLAY pixels: {x,y,w,h,cls}
-let ldrag = null;       // {x0,y0,x1,y1} while the mouse is down
-let lpending = null;    // {x,y} first corner of a two-click box, if one is waiting
+let lsel = -1;          // index of the selected box; the keyboard and +/- act on it
+let lactive = null;     // {mode:"size"|"corner"|"move", i, ax, ay, dx, dy} while a press is held
 let lhover = null;      // {x,y} last pointer position over the canvas, for the cursor guide
+// The size the next click's box gets, remembered from the last box the owner adjusted: a
+// sequence of similar targets then costs one click each.
+let ldefault = null;    // {w,h} in display pixels, or null until the first frame sets it
 
 function lel(id) { return document.getElementById(id); }
 
@@ -36,33 +39,98 @@ function lsay(msg, bad) {
   e.dataset.bad = bad === true ? "1" : bad === false ? "0" : "";
 }
 
+// DISPLAY pixels -> SOURCE pixels. One function, used by the panel under the canvas and by the
+// POST, so what the page shows and what the server stores cannot disagree.
+function toSource(b) {
+  var sx = lframe ? lframe.source_wh[0] / lframe.display_wh[0] : 1;
+  var sy = lframe ? lframe.source_wh[1] / lframe.display_wh[1] : 1;
+  return {
+    x: b.x * sx, y: b.y * sy, w: b.w * sx, h: b.h * sy,
+    x2: (b.x + b.w) * sx, y2: (b.y + b.h) * sy,
+    cls: b.cls,
+  };
+}
+
+function defaultSize() {
+  if (ldefault) return ldefault;
+  var w = lframe ? lframe.display_wh[0] : 960, h = lframe ? lframe.display_wh[1] : 540;
+  // [A] a tenth of the frame's smaller side, which is a plausible drone at mid range and is
+  // immediately visible; it is only a starting point and the next click remembers whatever the
+  // owner adjusted it to.
+  var d = Math.max(24, Math.round(Math.min(w, h) / 10));
+  return { w: d, h: Math.round(d * 0.7) };
+}
+
 function lcount_boxes() {
   lel("lbox-n").textContent = String(lboxes.length);
 }
 
-// The boxes as text, in SOURCE pixels - the coordinates that are actually stored. Written
-// because three reports of "the box does not appear" went by with no way to tell whether the
-// page held a box at all; the canvas can fail, this cannot.
-function renderBoxList() {
-  var host = lel("lbox-list");
+// Under the canvas: one card per box with a MAGNIFIED crop of the frame's own pixels for that
+// region, and the four corners in SOURCE pixels - the coordinates that actually get stored.
+// Six reports of "I cannot see where I marked" are answered here rather than by squinting at a
+// scaled-down frame: this shows what was marked, at a size that can be judged.
+function renderBoxPanel() {
+  var host = lel("lboxpanel");
   if (!host) return;
-  var sx = lframe ? lframe.source_wh[0] / lframe.display_wh[0] : 1;
-  var sy = lframe ? lframe.source_wh[1] / lframe.display_wh[1] : 1;
   host.innerHTML = lboxes.map(function(b, i) {
+    var sp = toSource(b);
     var col = LCLASS_COLOR[b.cls] || "#e6edf5";
-    return '<div class="lbox-row" style="border-left-color:' + col + '">' +
-      "<b>#" + (i + 1) + '</b><span class="lbox-cls" style="color:' + col + '">' +
-      b.cls + '</span><span class="lbox-xy">' +
-      Math.round(b.x * sx) + ", " + Math.round(b.y * sy) + " · " +
-      Math.round(b.w * sx) + "x" + Math.round(b.h * sy) + " px</span>" +
-      '<button type="button" data-i="' + i + '">sil</button></div>';
+    var sel = i === lsel ? " lbox-sel" : "";
+    return '<div class="lbox-card' + sel + '" style="border-left-color:' + col + '">' +
+      '<canvas class="lbox-mag" width="168" height="126" data-i="' + i + '"></canvas>' +
+      '<div class="lbox-meta"><div class="lbox-head"><b>#' + (i + 1) + '</b>' +
+      '<span style="color:' + col + '">' + b.cls + "</span>" +
+      "<span class='meta'>" + Math.round(sp.w) + "x" + Math.round(sp.h) + " px</span></div>" +
+      '<table class="lbox-corners"><tr><td>sol-üst</td><td>' + Math.round(sp.x) + ", " +
+      Math.round(sp.y) + "</td><td>sağ-üst</td><td>" + Math.round(sp.x2) + ", " +
+      Math.round(sp.y) + "</td></tr><tr><td>sol-alt</td><td>" + Math.round(sp.x) + ", " +
+      Math.round(sp.y2) + "</td><td>sağ-alt</td><td>" + Math.round(sp.x2) + ", " +
+      Math.round(sp.y2) + "</td></tr></table>" +
+      '<div class="lbox-act"><button type="button" data-sel="' + i + '">seç</button>' +
+      '<button type="button" data-del="' + i + '">sil</button></div></div></div>';
   }).join("");
+
+  // The magnifier: the frame's own pixels for that region, nearest-neighbour, so a small target
+  // is judged on its actual pixels rather than on a smoothed guess.
+  Array.prototype.forEach.call(host.querySelectorAll("canvas.lbox-mag"), function(mc) {
+    var i = parseInt(mc.dataset.i, 10);
+    var b = lboxes[i];
+    var c = mc.getContext("2d");
+    c.clearRect(0, 0, mc.width, mc.height);
+    if (!limg || !b) {
+      c.fillStyle = "#2a2420";
+      c.fillRect(0, 0, mc.width, mc.height);
+      return;
+    }
+    // A margin around the box, so the target is seen in context.
+    var pad = Math.max(6, Math.round(Math.max(b.w, b.h) * 0.25));
+    var sx = Math.max(0, b.x - pad), sy = Math.max(0, b.y - pad);
+    var sw = Math.min(limg.width - sx, b.w + pad * 2);
+    var sh = Math.min(limg.height - sy, b.h + pad * 2);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(limg, sx, sy, sw, sh, 0, 0, mc.width, mc.height);
+    // The box itself, in the magnifier's coordinates.
+    var kx = mc.width / sw, ky = mc.height / sh;
+    c.strokeStyle = LCLASS_COLOR[b.cls] || "#e6edf5";
+    c.lineWidth = 2;
+    c.strokeRect((b.x - sx) * kx, (b.y - sy) * ky, b.w * kx, b.h * ky);
+  });
+
   Array.prototype.forEach.call(host.querySelectorAll("button"), function(btn) {
-    btn.onclick = function() {
-      lboxes.splice(parseInt(btn.dataset.i, 10), 1);
-      drawLabel();
-      lsay(lboxes.length + " kutu kaldı.", false);
-    };
+    if (btn.dataset.del !== undefined) {
+      btn.onclick = function() {
+        lboxes.splice(parseInt(btn.dataset.del, 10), 1);
+        lsel = Math.min(lsel, lboxes.length - 1);
+        drawLabel();
+        lsay(lboxes.length + " kutu kaldı.", false);
+      };
+    } else {
+      btn.onclick = function() {
+        lsel = parseInt(btn.dataset.sel, 10);
+        drawLabel();
+        lsay("#" + (lsel + 1) + " seçildi — ok tuşları taşır, +/− boyutlandırır.");
+      };
+    }
   });
 }
 
@@ -80,7 +148,7 @@ function renderDiag() {
     " · kaynak " + (lframe ? lframe.source_wh.join("x") : "-") +
     " · görüntü " + (limg ? "çözüldü" : "YOK") +
     " · kutu " + lboxes.length +
-    (lpending ? " · bekleyen köşe var" : "");
+    (lsel >= 0 ? " · seçili #" + (lsel + 1) : " · seçim yok");
 }
 
 const LCLASS_COLOR = {
@@ -153,7 +221,8 @@ function loadFrame(idx) {
       if (d.error) { lsay(d.error, true); return; }
       lframe = d;
       lboxes = [];
-      lpending = null;
+      lsel = -1;
+      lactive = null;
       lel("lidx").textContent = d.frame_idx;
       lel("lcount").textContent = d.frame_count == null ? "?" : d.frame_count;
       limg = null;
@@ -217,7 +286,7 @@ function drawLabel() {
   var FS = Math.max(12, Math.round(14 * k));
 
   // A guide that follows the cursor: at any moment the page shows where a click would land.
-  if (lhover && !ldrag) {
+  if (lhover && !lactive) {
     c.strokeStyle = "rgba(255,255,255,0.55)";
     c.lineWidth = Math.max(1, Math.round(k));
     c.setLineDash([Math.round(6 * k), Math.round(6 * k)]);
@@ -228,49 +297,44 @@ function drawLabel() {
     c.setLineDash([]);
   }
 
-  if (lpending) {
-    // The first corner of a two-click box, as a reticle across the whole canvas plus a filled
-    // dot: an invisible first click is what made the two-click mode useless.
-    c.strokeStyle = "#f0b400";
-    c.lineWidth = Math.max(1, Math.round(2 * k));
-    c.setLineDash([Math.round(8 * k), Math.round(6 * k)]);
-    c.beginPath();
-    c.moveTo(0, lpending.y); c.lineTo(cv.width, lpending.y);
-    c.moveTo(lpending.x, 0); c.lineTo(lpending.x, cv.height);
-    c.stroke();
-    c.setLineDash([]);
-    c.fillStyle = "#f0b400";
-    c.beginPath(); c.arc(lpending.x, lpending.y, Math.max(4, 5 * k), 0, 2 * Math.PI); c.fill();
-    lchip(c, "1. köşe", lpending.x + 8 * k, lpending.y - 8 * k, "#f0b400", FS);
-  }
-
-  lboxes.concat(ldrag ? [dragBox()] : []).forEach(function(b, i) {
-    var drawing = i >= lboxes.length;
+  lboxes.forEach(function(b, i) {
+    var active = lactive && lactive.i === i;   // being sized or moved right now
+    var sel = i === lsel;
     var col = LCLASS_COLOR[b.cls] || "#e6edf5";
     // A translucent fill as well as an outline: a filled rectangle cannot be mistaken for part
     // of the picture, however much the canvas is scaled down.
-    c.globalAlpha = drawing ? 0.28 : 0.18;
+    c.globalAlpha = active ? 0.30 : sel ? 0.22 : 0.12;
     c.fillStyle = col;
     c.fillRect(b.x, b.y, b.w, b.h);
     c.globalAlpha = 1;
     c.strokeStyle = col;
-    c.lineWidth = LW;
-    if (drawing) c.setLineDash([Math.round(10 * k), Math.round(7 * k)]);
+    c.lineWidth = sel || active ? LW : Math.max(2, Math.round(LW * 0.6));
+    if (active) c.setLineDash([Math.round(10 * k), Math.round(7 * k)]);
     c.strokeRect(b.x, b.y, b.w, b.h);
     c.setLineDash([]);
     // Corner handles, so the exact extent is readable even over a busy frame.
-    var hs = Math.max(4, Math.round(5 * k));
-    c.fillStyle = col;
-    [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].forEach(function(p) {
-      c.fillRect(p[0] - hs, p[1] - hs, hs * 2, hs * 2);
+    var hs = handleR();
+    var corners = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]];
+    corners.forEach(function(p) {
+      if (sel || active) {
+        c.fillStyle = col;
+        c.fillRect(p[0] - hs, p[1] - hs, hs * 2, hs * 2);
+        c.strokeStyle = "#1a1410";
+        c.lineWidth = Math.max(1, Math.round(k));
+        c.strokeRect(p[0] - hs, p[1] - hs, hs * 2, hs * 2);
+      } else {
+        c.strokeStyle = col;
+        c.lineWidth = Math.max(1, Math.round(1.5 * k));
+        c.strokeRect(p[0] - hs, p[1] - hs, hs * 2, hs * 2);
+      }
     });
-    var label = drawing
+    var label = active
       ? Math.round(b.w) + "x" + Math.round(b.h)
-      : b.cls + " #" + (i + 1);
+      : b.cls + " #" + (i + 1) + (sel ? " ◂" : "");
     lchip(c, label, b.x, b.y - 6 * k, col, FS);
   });
   lcount_boxes();
-  renderBoxList();
+  renderBoxPanel();
   renderDiag();
 }
 
@@ -297,16 +361,86 @@ function lchip(c, text, x, y, colour, fontPx) {
   c.fillText(text, cx + fontPx * 0.35, cy - h * 0.28);
 }
 
+// ------------------------------------------------------------------ the hit test and actions
+//
+// One press resolves to exactly one of three actions, by where it lands. There is no gesture to
+// recognise, no threshold to clear and no mode to be in - which is the whole point: six reports
+// of "I cannot draw a box" were all, in the end, about a press that had to be classified before
+// anything appeared. Now the press always does something visible.
+
+// Handle size in CANVAS pixels for a constant size on screen.
+function handleR() { return Math.max(5, Math.round(7 * lcanvasScale())); }
+
+function hitTest(p) {
+  var r = handleR() * 1.6;
+  for (var i = lboxes.length - 1; i >= 0; i--) {   // topmost first
+    var b = lboxes[i];
+    var corners = [
+      ["nw", b.x, b.y], ["ne", b.x + b.w, b.y],
+      ["sw", b.x, b.y + b.h], ["se", b.x + b.w, b.y + b.h],
+    ];
+    for (var k = 0; k < corners.length; k++) {
+      if (Math.abs(p.x - corners[k][1]) <= r && Math.abs(p.y - corners[k][2]) <= r) {
+        return { kind: "handle", i: i, corner: corners[k][0] };
+      }
+    }
+  }
+  for (var j = lboxes.length - 1; j >= 0; j--) {
+    var q = lboxes[j];
+    if (p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h) {
+      return { kind: "inside", i: j };
+    }
+  }
+  return { kind: "empty" };
+}
+
+function clampBox(b) {
+  var W = lframe ? lframe.display_wh[0] : 960, H = lframe ? lframe.display_wh[1] : 540;
+  b.w = Math.max(6, Math.min(b.w, W));
+  b.h = Math.max(6, Math.min(b.h, H));
+  b.x = Math.max(0, Math.min(b.x, W - b.w));
+  b.y = Math.max(0, Math.min(b.y, H - b.h));
+  return b;
+}
+
+// A press on empty canvas: the box exists NOW, at the remembered size, centred on the press.
+// If the pointer then moves, `lactive` grows this same box about that centre - so a click and a
+// drag are the same code path and neither can fail to produce a box.
+function createAt(p) {
+  var d = defaultSize();
+  var b = clampBox({ x: p.x - d.w / 2, y: p.y - d.h / 2, w: d.w, h: d.h, cls: lel("lcls").value });
+  lboxes.push(b);
+  lsel = lboxes.length - 1;
+  lactive = { mode: "size", i: lsel, ax: p.x, ay: p.y };
+  return b;
+}
+
+function applyActive(p) {
+  if (!lactive) return;
+  var b = lboxes[lactive.i];
+  if (!b) { lactive = null; return; }
+  if (lactive.mode === "size") {
+    // symmetric about the press point: "click the target, pull out to its size"
+    b.w = Math.max(6, Math.abs(p.x - lactive.ax) * 2);
+    b.h = Math.max(6, Math.abs(p.y - lactive.ay) * 2);
+    b.x = lactive.ax - b.w / 2;
+    b.y = lactive.ay - b.h / 2;
+  } else if (lactive.mode === "corner") {
+    var nb = boxFrom({ x: lactive.ax, y: lactive.ay }, p);
+    b.x = nb.x; b.y = nb.y; b.w = Math.max(6, nb.w); b.h = Math.max(6, nb.h);
+  } else if (lactive.mode === "move") {
+    b.x = p.x - lactive.dx;
+    b.y = p.y - lactive.dy;
+  }
+  clampBox(b);
+}
+
 function boxFrom(a, b) {
   return {
     x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
     w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y),
     cls: lel("lcls").value,
   };
-}
-
-function dragBox() {
-  return boxFrom({ x: ldrag.x0, y: ldrag.y0 }, { x: ldrag.x1, y: ldrag.y1 });
 }
 
 function canvasXY(ev) {
@@ -326,13 +460,12 @@ function saveFrame(allowEmpty) {
     lsay("kutu yok. Gerçekten boşsa 'Boş gökyüzü kaydet'e basın", true);
     return;
   }
-  // DISPLAY pixels -> SOURCE pixels. The server validates against the true resolution and
-  // refuses a box that leaves the frame, so a scaling mistake fails loudly instead of
-  // training on a wrong box.
-  var sx = lframe.source_wh[0] / lframe.display_wh[0];
-  var sy = lframe.source_wh[1] / lframe.display_wh[1];
+  // The SAME converter the panel under the canvas uses, so the corners on screen and the box
+  // in the POST cannot disagree. The server validates against the true resolution and refuses
+  // a box that leaves the frame, so a scaling mistake still fails loudly.
   var out = lboxes.map(function(b) {
-    return { x: b.x * sx, y: b.y * sy, w: b.w * sx, h: b.h * sy, cls: b.cls };
+    var sp = toSource(b);
+    return { x: sp.x, y: sp.y, w: sp.w, h: sp.h, cls: sp.cls };
   });
   lsay("kaydediliyor…");
   fetch("/api/label/boxes", {
@@ -371,8 +504,10 @@ lel("lbtn-next").onclick = function() { step(+1); };
 lel("lbtn-prev").onclick = function() { step(-1); };
 lel("lbtn-save").onclick = function() { saveFrame(false); };
 lel("lbtn-empty").onclick = function() { saveFrame(true); };
-lel("lbtn-undo").onclick = function() { if (lpending) { lpending = null; } else { lboxes.pop(); } drawLabel(); };
-lel("lbtn-clear").onclick = function() { lboxes = []; lpending = null; drawLabel(); };
+lel("lbtn-undo").onclick = function() { lboxes.pop(); lsel = lboxes.length - 1; drawLabel(); };
+lel("lbtn-clear").onclick = function() { lboxes = []; lsel = -1; lactive = null; drawLabel(); };
+lel("lbtn-grow").onclick = function() { grow(6); };
+lel("lbtn-shrink").onclick = function() { grow(-6); };
 
 // Adds a box without touching the canvas. It exists as a diagnostic as much as a convenience:
 // if this button produces a box in the list and the canvas while clicking the canvas does not,
@@ -382,11 +517,11 @@ lel("lbtn-test-box").onclick = function() {
   if (!lframe) { lsay("önce yukarıdan bir klip seçin", true); return; }
   var w = lframe.display_wh[0], h = lframe.display_wh[1];
   var bw = Math.max(8, Math.round(w / 8)), bh = Math.max(8, Math.round(h / 8));
-  lpending = null;
   lboxes.push(boxFrom(
     { x: (w - bw) / 2, y: (h - bh) / 2 },
     { x: (w + bw) / 2, y: (h + bh) / 2 }
   ));
+  lsel = lboxes.length - 1;
   drawLabel();
   lsay("Karenin ortasına " + bw + "x" + bh + " piksel test kutusu kondu (" + lboxes.length +
        " kutu). Fare hiç kullanılmadı: çizim, liste ve kayıt yolu çalışıyor.", false);
@@ -395,52 +530,66 @@ lel("lbtn-test-box").onclick = function() {
 (function bindCanvas() {
   var cv = lel("lcv");
   var sawPointerEvent = false;
-  var moves = 0;  // pointermove events in the current gesture, for the diagnostic below
 
-  function startDrag(ev) {
+  function press(ev) {
     // Gated on the FRAME, not on the decoded picture (see drawLabel).
     if (!lframe) { lsay("önce yukarıdan bir klip seçin", true); return; }
     var p = canvasXY(ev);
-    // Two-click mode: if a corner is already pending, this press is the opposite corner and
-    // the box is finished here. The owner's other drawing tool on this page (the camera tab's
-    // protection zone) is click-per-point, so "click two corners" is the habit the page
-    // taught; requiring a drag made a correct action look like a broken feature.
-    if (lpending) {
-      lboxes.push(boxFrom(lpending, p));
-      lpending = null;
-      ldrag = null;
-      drawLabel();
-      lsay(lboxes.length + " kutu çizildi (iki tık). 'Kaydet (S)' ile yazın.", false);
-      if (ev.preventDefault) ev.preventDefault();
-      return;
+    lhover = p;
+    var hit = hitTest(p);
+    if (hit.kind === "handle") {
+      var b = lboxes[hit.i];
+      // Anchor at the OPPOSITE corner, so dragging a handle resizes from where you grabbed.
+      var ax = hit.corner === "nw" || hit.corner === "sw" ? b.x + b.w : b.x;
+      var ay = hit.corner === "nw" || hit.corner === "ne" ? b.y + b.h : b.y;
+      lsel = hit.i;
+      lactive = { mode: "corner", i: hit.i, ax: ax, ay: ay };
+      lsay("#" + (hit.i + 1) + " köşesi tutuldu — sürükleyerek boyutlandırın.");
+    } else if (hit.kind === "inside") {
+      lsel = hit.i;
+      lactive = { mode: "move", i: hit.i, dx: p.x - lboxes[hit.i].x, dy: p.y - lboxes[hit.i].y };
+      lsay("#" + (hit.i + 1) + " seçildi — sürükleyerek taşıyın, ok tuşlarıyla ince ayar.");
+    } else {
+      var nb = createAt(p);
+      lsay(
+        lboxes.length + ". kutu kondu: " + Math.round(nb.w) + "x" + Math.round(nb.h) +
+        " piksel. Köşesinden sürükleyin, ok tuşlarıyla taşıyın, +/− ile boyutlandırın."
+      , false);
     }
-    moves = 0;
-    ldrag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
     if (ev.pointerId !== undefined && cv.setPointerCapture) {
       try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
     }
     if (ev.preventDefault) ev.preventDefault();
-  }
-  function moveDrag(ev) {
-    var p = canvasXY(ev);
-    lhover = p;      // the guide follows the cursor even when nothing is being drawn
-    if (lpending) {  // rubber band from the pending corner to the cursor
-      ldrag = { x0: lpending.x, y0: lpending.y, x1: p.x, y1: p.y };
-      drawLabel();
-      var pb = dragBox();
-      lsay("ikinci köşe için tıklayın · şu an " + Math.round(pb.w) + "x" + Math.round(pb.h));
-      return;
-    }
-    if (!ldrag) { drawLabel(); return; }   // no drag: still repaint, for the cursor guide
-    moves += 1;
-    ldrag.x1 = p.x; ldrag.y1 = p.y;
     drawLabel();
-    // Live feedback, so a drag that is being received is visibly being received.
-    var b = dragBox();
-    lsay("çiziliyor: " + Math.round(b.w) + "x" + Math.round(b.h) + " piksel");
   }
 
-  cv.addEventListener("pointerdown", function(ev) { sawPointerEvent = true; startDrag(ev); });
+  function move(ev) {
+    var p = canvasXY(ev);
+    lhover = p;
+    if (!lactive) { drawLabel(); return; }   // no press held: repaint for the cursor guide
+    applyActive(p);
+    var b = lboxes[lactive.i];
+    if (b) lsay("#" + (lactive.i + 1) + ": " + Math.round(b.w) + "x" + Math.round(b.h) + " piksel");
+    drawLabel();
+  }
+
+  function release() {
+    if (!lactive) return;
+    var b = lboxes[lactive.i];
+    lactive = null;
+    if (b) {
+      // Remember this size: the next click starts there, so a run of similar targets is one
+      // click each.
+      ldefault = { w: b.w, h: b.h };
+      lsay(
+        "#" + (lboxes.indexOf(b) + 1) + " hazır: " + Math.round(b.w) + "x" + Math.round(b.h) +
+        " piksel. 'Kaydet (S)' ile yazın.", false
+      );
+    }
+    drawLabel();
+  }
+
+  cv.addEventListener("pointerdown", function(ev) { sawPointerEvent = true; press(ev); });
   // Last resort, for the one cause that cannot be observed from here: if anything ends up
   // covering the canvas - a stray overlay, a pseudo-element, a mis-stacked panel - the press
   // lands on that and never reaches the listener above. This catches the press at the document
@@ -453,62 +602,91 @@ lel("lbtn-test-box").onclick = function() {
     if (ev.clientX < r.left || ev.clientX > r.right) return;
     if (ev.clientY < r.top || ev.clientY > r.bottom) return;
     sawPointerEvent = true;
-    lsay("(tıklama tuvalin üstündeki bir katmandan geldi, yine de alındı)");
-    startDrag(ev);
+    press(ev);
+    lsay(lel("lstat").textContent + " (tıklama üstteki bir katmandan geldi, yine de alındı)");
   });
-  cv.addEventListener("pointermove", moveDrag);
+  cv.addEventListener("pointermove", move);
   cv.addEventListener("pointerleave", function() { lhover = null; drawLabel(); });
   // Mouse fallbacks, ignored the moment a pointer event is seen, so a browser that fires both
-  // does not handle a drag twice. Insurance against the one failure mode that cannot be
-  // observed from here: a browser where pointerdown never arrives at all.
-  cv.addEventListener("mousedown", function(ev) { if (!sawPointerEvent) startDrag(ev); });
-  cv.addEventListener("mousemove", function(ev) { if (!sawPointerEvent) moveDrag(ev); });
-  // Bound on the window as well as the canvas: if the pointer is released outside the canvas
-  // and setPointerCapture did not take, a canvas-only listener never fires and the drag stays
-  // stuck forever with no way to finish a box.
-  function finishDrag() {
-    if (!ldrag) return;
-    var b = dragBox();
-    ldrag = null;
-    // 2 px is the server's floor (a degenerate box crashes torchvision's box head). A stray
-    // click is well under it. It used to be dropped in SILENCE, which from the outside is
-    // identical to a broken page - the owner reported exactly that on 2026-12-05. It is still
-    // dropped, but it now says why.
-    if (b.w >= 4 && b.h >= 4) {
-      lpending = null;
-      lboxes.push(b);
-      drawLabel();
-      lsay(lboxes.length + " kutu çizildi. 'Kaydet (S)' ile yazın.", false);
-      return;
-    }
-    // Too small to be a drag. That is NOT an error any more: it is the first corner of a
-    // two-click box. The previous version rejected it, which is what the owner kept hitting.
-    // The raw gesture numbers go on screen too, so if this ever fails again the next report
-    // says which part did (how many pointermove events arrived, and where the press landed).
-    lpending = { x: b.x, y: b.y };
-    drawLabel();
-    lsay(
-      "Birinci köşe kondu (" + Math.round(b.x) + ", " + Math.round(b.y) + "). Karşı köşeye " +
-      "tıklayın — ya da basılı tutup sürükleyin. [hareket olayı: " + moves + "]"
-    );
-  }
-  cv.addEventListener("pointerup", finishDrag);
-  cv.addEventListener("pointercancel", finishDrag);
-  window.addEventListener("pointerup", finishDrag);
-  window.addEventListener("mouseup", finishDrag);  // a browser without pointer events at all
+  // does not handle one press twice. Insurance for a browser where pointerdown never arrives.
+  cv.addEventListener("mousedown", function(ev) { if (!sawPointerEvent) press(ev); });
+  cv.addEventListener("mousemove", function(ev) { if (!sawPointerEvent) move(ev); });
+  // On the window too: a pointer released outside the canvas would otherwise leave the action
+  // stuck with no way to end it.
+  cv.addEventListener("pointerup", release);
+  cv.addEventListener("pointercancel", release);
+  window.addEventListener("pointerup", release);
+  window.addEventListener("mouseup", release);
 })();
+
+// ------------------------------------------------------------------ keyboard, on the selection
+//
+// Three independent ways to adjust a box - a handle, these keys, the +/- buttons - so a browser
+// in which dragging does not work cannot block the labelling.
+function selBox() { return lsel >= 0 && lsel < lboxes.length ? lboxes[lsel] : null; }
+
+function nudge(dx, dy) {
+  var b = selBox();
+  if (!b) { lsay("önce bir kutu seçin (üstüne tıklayın)", true); return; }
+  b.x += dx; b.y += dy;
+  clampBox(b);
+  drawLabel();
+  lsay("#" + (lsel + 1) + " taşındı: " + Math.round(b.x) + ", " + Math.round(b.y));
+}
+
+function grow(d) {
+  var b = selBox();
+  if (!b) { lsay("önce bir kutu seçin (üstüne tıklayın)", true); return; }
+  var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  b.w = Math.max(6, b.w + d);
+  b.h = Math.max(6, b.h + Math.round(d * 0.7));
+  b.x = cx - b.w / 2; b.y = cy - b.h / 2;
+  clampBox(b);
+  ldefault = { w: b.w, h: b.h };
+  drawLabel();
+  lsay("#" + (lsel + 1) + ": " + Math.round(b.w) + "x" + Math.round(b.h) + " piksel");
+}
 
 document.addEventListener("keydown", function(ev) {
   if (lel("tab-label").hidden) return;
   var t = ev.target.tagName;
   if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") return;
-  var k = ev.key.toLowerCase();
-  if (k === "d") step(+1);
-  else if (k === "a") step(-1);
-  else if (k === "s") saveFrame(false);
-  else if (k === "z") { lboxes.pop(); drawLabel(); }
+  var k = ev.key;
+  var lk = k.toLowerCase();
+  var step_px = ev.shiftKey ? 10 : 2;
+  var grow_px = ev.shiftKey ? 20 : 6;
+  if (k === "ArrowLeft") nudge(-step_px, 0);
+  else if (k === "ArrowRight") nudge(step_px, 0);
+  else if (k === "ArrowUp") nudge(0, -step_px);
+  else if (k === "ArrowDown") nudge(0, step_px);
+  else if (k === "+" || k === "=") grow(grow_px);
+  else if (k === "-" || k === "_") grow(-grow_px);
+  else if (k === "Delete" || k === "Backspace") {
+    if (lsel >= 0) {
+      lboxes.splice(lsel, 1);
+      lsel = Math.min(lsel, lboxes.length - 1);
+      drawLabel();
+      lsay(lboxes.length + " kutu kaldı.", false);
+    }
+  } else if (k === "Tab") {
+    if (lboxes.length) {
+      lsel = (lsel + 1) % lboxes.length;
+      drawLabel();
+      lsay("#" + (lsel + 1) + " seçildi.");
+    }
+  } else if (lk === "d") step(+1);
+  else if (lk === "a") step(-1);
+  else if (lk === "s") saveFrame(false);
+  else if (lk === "z") { lboxes.pop(); lsel = lboxes.length - 1; drawLabel(); }
   else if (["1", "2", "3", "4"].indexOf(k) >= 0) {
     lel("lcls").selectedIndex = parseInt(k, 10) - 1;
+    // ... and retype the SELECTED box, which is what makes "click, then name it" work.
+    var b = selBox();
+    if (b) {
+      b.cls = lel("lcls").value;
+      drawLabel();
+      lsay("#" + (lsel + 1) + " sınıfı: " + b.cls, false);
+    }
   } else return;
   ev.preventDefault();
 });

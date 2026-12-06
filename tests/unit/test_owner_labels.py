@@ -223,38 +223,6 @@ def test_the_page_enforces_rule_11_on_screen_and_the_server_stores_the_role():
     assert "rule 11" in progress(A_TEST_CLIP)["trainable_why"]
 
 
-def test_a_press_too_small_to_be_a_drag_becomes_a_corner_instead_of_an_error():
-    """The 2026-12-05 symptom, third report: the owner was clicking, not dragging.
-
-    The page's other drawing tool - the camera tab's protection zone - is click-per-point, so
-    "click two corners" is the habit this page taught. The first fix dropped a sub-threshold
-    press in silence; the second explained why it was rejected; neither drew a box. A press
-    under the drag floor is now the **first corner** of a two-click box, so the gesture the
-    owner was making works, and a drag still works unchanged.
-    """
-    js = LABEL_JS.read_text(encoding="utf-8")
-    assert "b.w >= 4 && b.h >= 4" in js, "the drag floor is still the floor"
-    assert "lpending" in js, "a pending corner must exist"
-    assert "Birinci köşe kondu" in js, "and the press must say what it did"
-    assert "iki tık" in js, "and completing by a second click must say so too"
-    # The pending corner is drawn. It began as a 9 px crosshair and became a full-canvas
-    # reticle plus a filled dot and a chip, because the crosshair was still too small to find
-    # on a scaled-down canvas over a moving frame (the sixth report).
-    assert "c.moveTo(0, lpending.y)" in js, "a guide across the whole canvas"
-    assert "c.arc(lpending.x, lpending.y" in js, "and a filled dot at the corner"
-    assert '"1. köşe"' in js, "labelled, so it is not mistaken for part of the picture"
-    # The raw gesture count goes on screen, so a further failure report is diagnosable.
-    assert "hareket olayı: " in js
-    assert 'window.addEventListener("pointerup", finishDrag)' in js
-    # Drawing must not depend on the picture decoding: that early return is what "I still
-    # cannot draw a box" looked like from the outside.
-    assert "if (!lframe)" in js and "if (!limg) return" not in js
-    # Both gestures must build the box through one function, so they cannot disagree.
-    assert "function boxFrom(" in js and "boxFrom(lpending, p)" in js
-    # Drawing feedback: the count of boxes on the current frame is published to the page.
-    assert "lbox-n" in js and "lcount_boxes" in js
-
-
 def test_the_page_surfaces_an_uncaught_script_error():
     """A page that fails silently cannot be reported usefully; it is the same failure mode."""
     page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
@@ -264,15 +232,14 @@ def test_the_page_surfaces_an_uncaught_script_error():
 
 
 def test_the_page_states_what_it_holds_without_relying_on_the_canvas():
-    """Fourth report: "the box I drew does not appear, I cannot tell where I put what, and
-    delete does not work either".
+    """Fourth report: "the box does not appear, I cannot tell where I put what, and delete does
+    not work either".
 
-    Two causes, both real. `#lcv` had `max-width: 100%` and **no** `height: auto`, so a 960-wide
-    backing store in a narrower column was squeezed horizontally while keeping its attribute
-    height - the frame and every box on it came out distorted. And nothing on the page said what
-    it held, so a delete button that worked perfectly looked broken when there had been nothing
-    visible to delete. The canvas is now sized proportionally, and the boxes are listed as text
-    in source pixels beside it.
+    Two causes. `#lcv` had `max-width: 100%` and **no** `height: auto`, so a 960-wide backing
+    store in a narrower column was squeezed on one axis - the frame and every box on it came out
+    distorted. And nothing on the page said what it held, so a delete button that worked looked
+    broken when there had been nothing visible to delete. The canvas is sized on both axes now,
+    and the page states its own state next to the thing that can fail.
     """
     js = LABEL_JS.read_text(encoding="utf-8")
     css = (LABEL_JS.parent / "style.css").read_text(encoding="utf-8")
@@ -282,87 +249,131 @@ def test_the_page_states_what_it_holds_without_relying_on_the_canvas():
     assert "height: auto" in block, "a canvas scaled on one axis only distorts everything on it"
     assert "width: 100%" in block
 
-    assert 'id="lbox-list"' in page and 'id="ldiag"' in page
-    assert "function renderBoxList(" in js and "function renderDiag(" in js
-    # The list carries SOURCE pixels, which are the coordinates that get stored.
-    assert "source_wh[0] / lframe.display_wh[0]" in js
-    # Every redraw keeps the canvas, the counter, the list and the self-report in step.
+    # The box panel under the canvas (it replaced the sidebar list) and the diagnostic line.
+    assert 'id="lboxpanel"' in page and 'id="ldiag"' in page
+    assert "function renderBoxPanel(" in js and "function renderDiag(" in js
+    # Every redraw keeps the canvas, the counter, the panel and the self-report in step.
     tail = js[js.index("function drawLabel(") :]
-    for fn in ("lcount_boxes();", "renderBoxList();", "renderDiag();"):
+    for fn in ("lcount_boxes();", "renderBoxPanel();", "renderDiag();"):
         assert fn in tail, fn
-    # The self-report must be able to say the one thing that is hardest to see.
+    # The self-report must be able to say the one thing that is hardest to see, and which code
+    # is running - a page served `no-store` can still be an old tab nobody reloaded.
     assert "görüntü " in js and "YOK" in js
+    assert '"label.js " + LABEL_JS_VERSION' in js
 
 
-def test_the_page_can_make_a_box_without_the_pointer_and_says_which_code_is_running():
-    """Fifth report of "I cannot draw a box", after four fixes that each addressed something
-    real and none of which was it.
+def test_one_press_makes_a_finished_box_and_nothing_has_to_be_recognised():
+    """Seventh round, and the design changed instead of the patch.
 
-    Two diagnostics rather than a fifth guess. `Ortaya test kutusu` adds a box through the same
-    `boxFrom` the gestures use, touching no pointer event: if it produces a box and clicking the
-    canvas does not, the drawing, listing and saving paths are all fine and only the events are
-    not arriving - which is the one thing four rounds of reports could not distinguish. And the
-    status line carries the file's own version, because a page served with `no-store` can still
-    be an old tab nobody reloaded, and no report so far could say which code was in the browser.
+    Six fixes went to recognising a gesture - a drag floor, a pending corner, a two-click flow -
+    and the owner's press kept being classified as the thing they did not want ("it still says
+    second corner"). So nothing is classified any more: a press on empty canvas **creates a
+    finished box** at the remembered size, and if the pointer then moves, that same box grows.
+    One code path serves a click and a drag, and the box exists after `pointerdown` alone - the
+    one event every report proved was arriving.
+
+    The node harness pins the behaviour (one `pointerdown`, no move, no release -> one box, with
+    fill, outline, four handles and a chip painted); this pins the code that produces it.
     """
+    js = LABEL_JS.read_text(encoding="utf-8")
+
+    # No gesture classification left anywhere.
+    for gone in ("lpending", "ldrag", "b.w >= 4 && b.h >= 4", "ikinci köşe", "tek tık yetmez"):
+        assert gone not in js, f"{gone} is part of the flow that was removed"
+
+    # The press resolves by hit test into exactly three actions.
+    assert "function hitTest(" in js
+    body = js[js.index("function press(ev)") : js.index("function move(ev)")]
+    for kind in ('hit.kind === "handle"', 'hit.kind === "inside"', "createAt(p)"):
+        assert kind in body, kind
+    # Creating does not wait for anything.
+    create = js[js.index("function createAt(") : js.index("function applyActive(")]
+    assert "lboxes.push(b)" in create and "defaultSize()" in create
+    assert "lactive = { mode: \"size\"" in create, "a move afterwards grows the same box"
+
+    # The size is remembered, so a run of similar targets is one click each.
+    assert "ldefault = { w: b.w, h: b.h }" in js
+
+
+def test_three_independent_ways_to_adjust_a_box():
+    """A browser in which dragging does not work must not be able to block the labelling."""
     js = LABEL_JS.read_text(encoding="utf-8")
     page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
 
-    assert 'id="lbtn-test-box"' in page
-    fn = js[js.index('lel("lbtn-test-box").onclick') :]
-    fn = fn[: fn.index("\n};")]
-    assert "boxFrom(" in fn, "the test box must go through the same builder as a drawn one"
-    assert "Fare hiç kullanılmadı" in fn, "and say what it proves"
+    assert "function nudge(" in js and "function grow(" in js
+    kb = js[js.index('document.addEventListener("keydown"') :]
+    for key in ('k === "ArrowLeft"', 'k === "ArrowRight"', 'k === "+"', 'k === "-"',
+                'k === "Delete"', 'k === "Tab"'):
+        assert key in kb, key
+    # The class keys retype the SELECTED box, which is what makes "click, then name it" work.
+    assert "b.cls = lel(\"lcls\").value" in kb
+    # Buttons for a mouse-only operator.
+    assert 'id="lbtn-grow"' in page and 'id="lbtn-shrink"' in page
+    assert 'lel("lbtn-grow").onclick' in js and 'lel("lbtn-shrink").onclick' in js
+    # And a handle drag, for anyone whose drag does work.
+    assert 'mode: "corner"' in js and 'mode: "move"' in js
 
-    assert "LABEL_JS_VERSION" in js
-    assert '"label.js " + LABEL_JS_VERSION' in js, "the version is printed, not just declared"
-    # A failed or empty clip listing must be loud: with an empty dropdown, every click used to
-    # answer "pick a clip first", which reads as the page being broken.
-    assert "Klip listesi BOŞ geldi" in js
-    assert "Klip listesi alınamadı" in js
+
+def test_the_panel_under_the_canvas_shows_what_was_marked():
+    """Owner request: "show the drawing underneath, with four corners".
+
+    A magnified crop of the frame's own pixels per box, plus the four corners in SOURCE pixels -
+    the coordinates that actually get stored. Six reports of "I cannot see where I marked" are
+    answered here, because the frame itself is scaled down and sits under moving video.
+    """
+    js = LABEL_JS.read_text(encoding="utf-8")
+    page = (LABEL_JS.parent / "index.html").read_text(encoding="utf-8")
+    css = (LABEL_JS.parent / "style.css").read_text(encoding="utf-8")
+
+    assert 'id="lboxpanel"' in page
+    assert 'id="lbox-list"' not in page, "the sidebar list is replaced, not duplicated"
+    panel = js[js.index("function renderBoxPanel(") : js.index("function renderDiag(")]
+    for corner in ("sol-üst", "sağ-üst", "sol-alt", "sağ-alt"):
+        assert corner in panel, corner
+    assert "toSource(b)" in panel, "the corners are the stored coordinates"
+    assert "imageSmoothingEnabled = false" in panel, "a true pixel view, like every other crop"
+    assert "c.drawImage(limg, sx, sy, sw, sh" in panel, "the frame's own pixels for that region"
+    assert "image-rendering: pixelated" in css
+
+    # One converter, used by the panel AND by the POST, so they cannot disagree.
+    assert "function toSource(" in js
+    save = js[js.index("function saveFrame(") : js.index("function step(")]
+    assert "toSource(b)" in save
+    assert "source_wh[0] / lframe.display_wh[0]" not in save, "no second copy of the scaling"
 
 
-def test_a_press_that_never_reaches_the_canvas_is_still_caught():
+def test_a_press_that_never_reaches_the_canvas_still_makes_a_box():
     """The one cause that cannot be observed from here: something covering the canvas.
 
-    If any element ends up on top of `#lcv` - a stray overlay, a pseudo-element, a mis-stacked
-    panel - the press lands on that and the canvas listener never runs, which is
-    indistinguishable from "clicking does nothing". A document-level handler catches the press
-    and forwards it when the point is geometrically inside the canvas and the target is not.
-    Verified in the node harness: two such presses, which never touch the canvas, produce a box.
+    A document-level handler catches the press and forwards it when the point is geometrically
+    inside the canvas and the target is not - and now that a press creates a box, the overlay
+    case produces a box too rather than merely being noticed.
     """
     js = LABEL_JS.read_text(encoding="utf-8")
     fn = js[js.index('document.addEventListener("pointerdown"') :]
     fn = fn[: fn.index("\n  });")]
     assert "ev.target === cv" in fn, "the normal path must not be handled twice"
     assert "getBoundingClientRect" in fn and "r.width <= 0" in fn
-    assert "startDrag(ev)" in fn
+    assert "press(ev)" in fn
     assert 'lel("tab-label").hidden' in fn, "and it must do nothing while another tab is open"
 
 
 def test_a_drawn_box_is_impossible_to_miss_on_a_scaled_canvas():
-    """Sixth report: "I place two points and cannot see where I marked."
-
-    The box was there; it was a 2 px hairline on a 960-wide backing store displayed in a
-    narrower column, i.e. about one screen pixel, over a moving video frame. So the drawing is
-    now sized in SCREEN pixels (`lcanvasScale`), filled as well as outlined, given corner
-    handles and a solid label chip, and the cursor itself gets a guide so the page always shows
-    where a click would land. The harness confirms what is painted per box: a translucent fill,
-    a thick outline, four handles and a chip.
-    """
+    """A 2 px outline on a 960-wide backing store in a narrower column is about one screen
+    pixel, over moving video. Everything is sized in SCREEN pixels and drawn redundantly."""
     js = LABEL_JS.read_text(encoding="utf-8")
     body = js[js.index("function drawLabel(") : js.index("function boxFrom(")]
 
-    assert "function lcanvasScale(" in js, "line widths must be in screen pixels, not canvas ones"
+    assert "function lcanvasScale(" in js, "line widths in screen pixels, not canvas ones"
     assert "var k = lcanvasScale();" in body
     assert "c.globalAlpha" in body, "translucent fill, not just an outline"
     assert "c.fillRect(b.x, b.y, b.w, b.h)" in body
     assert "LW = Math.max(2, Math.round(4 * k))" in js, "a 4 screen-pixel outline"
-    assert body.count("c.fillRect(p[0] - hs") == 1, "corner handles"
     assert "function lchip(" in js and "lchip(c, label" in body, "a solid label chip"
+    # The selected box is unmistakable: brighter, with filled handles.
+    assert "var sel = i === lsel;" in body and "sel || active" in body
+    assert "function handleR(" in js, "handles are a constant screen size too"
     # The cursor guide: the page shows where a click would land before it is made.
-    assert "lhover" in body and "lhover" in js[js.index("function moveDrag(") :][:400]
-    assert 'cv.addEventListener("pointerleave"' in js, "and it clears when the pointer leaves"
-    # Drag is the primary gesture again in what the page tells the operator.
+    assert "lhover" in body and 'cv.addEventListener("pointerleave"' in js
     page = " ".join((LABEL_JS.parent / "index.html").read_text(encoding="utf-8").split())
-    assert "Fareyi basılı tutup sürükleyin" in page
+    assert "kutu hemen çıkar" in page, "and the page says so in one short sentence"
