@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>airews · hava sahası erken uyarı</title>
-<link rel="stylesheet" href="style.css?v=8" />
+<link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
 <div class="wrap">
@@ -152,6 +152,7 @@
       <div class="panel">
         <canvas id="rcv" width="760" height="700"></canvas>
         <p class="meta" id="rsweep-note">–</p>
+        <p class="meta" id="rplot-note"></p>
         <details class="why">
           <summary>ekranda ne görüyorum?</summary>
           <div>
@@ -173,21 +174,37 @@
 
       <details class="dev">
         <summary>Geliştirici: ekrandaki karenin kendisi ve CFAR zinciri</summary>
-        <p class="cap">Bliplerin geldiği <b>aynı</b> tarama, her taramada yenilenir (menzil
-          aşağıdan yukarıya, azimut soldan sağa).</p>
+        <p class="cap">Bliplerin geldiği <b>aynı</b> tarama, her taramada yenilenir.</p>
+
+        <canvas id="dev-map" width="1120" height="420"></canvas>
+        <p class="meta">Güç (dB), −5 … 35 dB (0 = gürültü tabanı). <span class="rx-legend"></span>
+          Plotlar zincirin kendi çıktısı, T1 en güçlü SNR.</p>
         <p class="cap" id="dev-cells">–</p>
-        <div class="rx-dev">
-          <figure><figcaption>1 · Güç (dB)</figcaption><img id="dev-power" alt="güç" /><div class="rx-legend"></div><small>−5 … 35 dB (0 = gürültü tabanı)</small></figure>
-          <figure><figcaption>2 · CFAR maskesi</figcaption><img id="dev-cfar" alt="CFAR" /><small>noktaların <b>%95'i</b> hedeflerin kendi menzil yan-lobu, gürültü değil (20 taramada ölçüldü)</small></figure>
-          <figure><figcaption>3 · Açma sonrası</figcaption><img id="dev-open" alt="açma" /><small>tek hücreler silinir</small></figure>
-          <figure><figcaption>4 · Kapama sonrası</figcaption><img id="dev-close" alt="kapama" /><small>hedef gövdesi kapanır</small></figure>
+
+        <div class="dev-legend">
+          <span><i class="sw sw-kept"></i>kalan</span>
+          <span><i class="sw sw-removed"></i>bu adımda silinen</span>
+          <span><i class="sw sw-added"></i>bu adımda eklenen</span>
+          <span class="meta">kesitler <b id="dev-cut-n">21</b>×<b id="dev-cut-n2">21</b> hücre
+            (menzil × azimut), yumuşatmasız büyütme</span>
         </div>
+        <div id="dev-rows"></div>
+
         <p class="cap">Zincirin plotları: <span id="dev-plots">–</span></p>
         <p class="cap">Sahnedeki gerçek hedefler (<b>truth</b>, yalnızca burada): <span id="dev-found">–</span></p>
         <details class="why">
           <summary>zincir neden her hedefi bulmuyor?</summary>
           <div><p>Birbirine yakın iki hedef birbirini maskeler ve en dış menzil bandında
             morfoloji kenarı yiyor (<code>docs/SCOPE-FENCE.md</code>).</p></div>
+        </details>
+        <details class="dev-full">
+          <summary>tüm kare maskeleri (200 × 360 hücre)</summary>
+          <div class="rx-dev">
+            <figure><figcaption>1 · Güç (dB)</figcaption><img id="dev-power" alt="güç" /><div class="rx-legend"></div><small>−5 … 35 dB (0 = gürültü tabanı)</small></figure>
+            <figure><figcaption>2 · CFAR maskesi</figcaption><img id="dev-cfar" alt="CFAR" /><small>noktaların <b>%95'i</b> hedeflerin kendi menzil yan-lobu, gürültü değil (20 taramada ölçüldü)</small></figure>
+            <figure><figcaption>3 · Açma sonrası</figcaption><img id="dev-open" alt="açma" /><small>tek hücreler silinir</small></figure>
+            <figure><figcaption>4 · Kapama sonrası</figcaption><img id="dev-close" alt="kapama" /><small>hedef gövdesi kapanır</small></figure>
+          </div>
         </details>
       </details>
     </div>
@@ -324,6 +341,6 @@
 </script>
 <script src="label.js?v=5"></script>
 <script src="fixed.js?v=5"></script>
-<script src="radar.js?v=7"></script>
+<script src="radar.js?v=8"></script>
 </body>
 </html>

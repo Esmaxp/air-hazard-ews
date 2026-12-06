@@ -216,6 +216,17 @@ def test_ws_radar_live_default_sends_the_zone_and_the_frozen_operating_point():
                 cells = snap["developer"]["cells"]
                 assert cells["total"] == 360 * 200
                 assert cells["cfar"] >= cells["opened"] >= 0
+                # The per-plot rows the panel is built around (2026-12-06). Their contents are
+                # pinned against the stage arrays in tests/unit/test_dev_cutouts.py; here the
+                # point is that the WIRE carries them on the same payload as the images.
+                dev = snap["developer"]
+                assert dev["grid"]["n_range"] == 200 and dev["grid"]["n_azimuth"] == 360
+                assert dev["cutout_cells"] == 21
+                assert dev["eliminated_cfar_cells"] <= cells["cfar"]
+                assert dev["n_plots_total"] >= len(dev["plot_rows"])
+                for row in dev["plot_rows"]:
+                    assert set(row["cutouts"]) == {"power", "cfar", "opened", "closed"}
+                    assert row["label"].startswith("T")
             else:
                 assert "developer" not in snap, f"tick {i} must be throttled"
         assert snaps[0]["developer"], "the first tick always carries it"

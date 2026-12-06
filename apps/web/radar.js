@@ -313,6 +313,174 @@ function renderClassModel(cm, classNote) {
     " gerçek drone ve kuş RCS'i dalgalanır ve örtüşür.";
 }
 
+// --------------------------------------------------- developer: the power map and its axes
+//
+// A canvas rather than an <img>, because the map carries axes: range in metres up the left and
+// azimuth 0-360 deg along the bottom. The server's image is (range, azimuth) with far range on
+// top and columns running -180..+180, so an axis that reads 0->360 needs the image drawn in two
+// halves - the half at and above 0 deg first. Nothing is resampled: the halves are blitted and
+// smoothing is off, so what you see is the cells the chain worked on.
+const DEV_MAP_PAD = { l: 52, r: 10, t: 10, b: 30 };
+let rdevMapImg = null;
+
+function devMapGeom(cv, dev) {
+  var g = dev.grid || {};
+  return {
+    x0: DEV_MAP_PAD.l,
+    y0: DEV_MAP_PAD.t,
+    w: cv.width - DEV_MAP_PAD.l - DEV_MAP_PAD.r,
+    h: cv.height - DEV_MAP_PAD.t - DEV_MAP_PAD.b,
+    nR: g.n_range || 200,
+    nA: g.n_azimuth || 360,
+    azMin: g.azimuth_min_deg === undefined ? -180 : g.azimuth_min_deg,
+    azCell: g.azimuth_cell_deg || 1,
+    rCell: g.range_cell_m || 5,
+  };
+}
+
+// Where display azimuth 0 deg sits in the source image's columns.
+function devSplitCol(gm) { return Math.round((0 - gm.azMin) / gm.azCell); }
+
+function devMapXY(gm, rCell, aCell) {
+  var split = devSplitCol(gm);
+  var col = ((aCell - split) % gm.nA + gm.nA) % gm.nA;   // source column -> display column
+  return {
+    x: gm.x0 + (col + 0.5) * (gm.w / gm.nA),
+    // The image is flipped (far range on top), so a high range index is a low y.
+    y: gm.y0 + (gm.nR - 0.5 - rCell) * (gm.h / gm.nR),
+  };
+}
+
+function drawDevMap(dev) {
+  var cv = document.getElementById("dev-map");
+  if (!cv || !dev.images || !dev.images.power_db) return;
+  // Painted ONLY from onload, with the payload that carried the image captured in the closure.
+  // Painting eagerly would draw the previous scan's pixels under this scan's plot markers -
+  // a one-frame lag in which the T-labels sit next to cells that are not theirs.
+  var img = new Image();
+  img.onload = function() { rdevMapImg = img; paintDevMap(dev); };
+  img.src = dev.images.power_db;
+}
+
+function paintDevMap(dev) {
+  var cv = document.getElementById("dev-map");
+  if (!cv || !rdevMapImg) return;
+  var c = cv.getContext("2d");
+  var gm = devMapGeom(cv, dev);
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.imageSmoothingEnabled = false;
+
+  var split = devSplitCol(gm);
+  var right = gm.nA - split;                       // source columns [split, nA) = 0..180 deg
+  var pxPerCol = gm.w / gm.nA;
+  c.drawImage(rdevMapImg, split, 0, right, gm.nR, gm.x0, gm.y0, right * pxPerCol, gm.h);
+  c.drawImage(rdevMapImg, 0, 0, split, gm.nR,
+              gm.x0 + right * pxPerCol, gm.y0, split * pxPerCol, gm.h);
+  c.strokeStyle = "#24333f";
+  c.lineWidth = 1;
+  c.strokeRect(gm.x0 - 0.5, gm.y0 - 0.5, gm.w + 1, gm.h + 1);
+
+  // axes
+  c.font = "11px sans-serif";
+  c.fillStyle = "#7a8fa3";
+  c.strokeStyle = "rgba(122,143,163,0.35)";
+  c.textAlign = "center";
+  c.textBaseline = "top";
+  for (var az = 0; az <= 360; az += 30) {
+    var x = gm.x0 + (az / 360) * gm.w;
+    c.beginPath(); c.moveTo(x, gm.y0 + gm.h); c.lineTo(x, gm.y0 + gm.h + 4); c.stroke();
+    if (az < 360) c.fillText(String(az) + "°", x, gm.y0 + gm.h + 6);
+  }
+  var rMax = gm.nR * gm.rCell;
+  var step = rMax > 600 ? 200 : 100;
+  c.textAlign = "right";
+  c.textBaseline = "middle";
+  for (var rm = 0; rm <= rMax; rm += step) {
+    var y = gm.y0 + gm.h * (1 - rm / rMax);
+    c.beginPath(); c.moveTo(gm.x0 - 4, y); c.lineTo(gm.x0, y); c.stroke();
+    c.fillText(String(rm), gm.x0 - 7, y);
+  }
+  c.save();
+  c.translate(12, gm.y0 + gm.h / 2);
+  c.rotate(-Math.PI / 2);
+  c.textAlign = "center";
+  c.fillText("menzil (m)", 0, 0);
+  c.restore();
+  c.textAlign = "center";
+  c.textBaseline = "top";
+  c.fillText("azimut (°)", gm.x0 + gm.w / 2, gm.y0 + gm.h + 17);
+
+  // the plots, where the chain put them
+  (dev.plot_rows || []).forEach(function(row) {
+    var p = devMapXY(gm, row.cell[0], row.cell[1]);
+    c.strokeStyle = "#f0b400";
+    c.lineWidth = 1.5;
+    c.beginPath(); c.arc(p.x, p.y, 7, 0, 2 * Math.PI); c.stroke();
+    c.fillStyle = "#f0b400";
+    c.font = "bold 11px sans-serif";
+    c.textAlign = "left";
+    c.textBaseline = "bottom";
+    c.fillText(row.label, p.x + 9, p.y - 3);
+  });
+}
+
+// --------------------------------------------------- developer: one row per plot
+function devStepCaption(step) {
+  if (!step) return "";
+  if (step.removed === 0 && step.added === 0) {
+    return '<small class="nochange">değişiklik yok</small>';
+  }
+  var parts = [];
+  if (step.removed) parts.push("−" + step.removed);
+  if (step.added) parts.push("+" + step.added);
+  return '<small class="changed">' + parts.join(" / ") + " hücre · kalan " + step.kept +
+    "</small>";
+}
+
+function renderDevRows(dev) {
+  var host = document.getElementById("dev-rows");
+  if (!host) return;
+  var n = dev.cutout_cells || 21;
+  var nEl = document.getElementById("dev-cut-n");
+  if (nEl) { nEl.textContent = n; document.getElementById("dev-cut-n2").textContent = n; }
+  var rows = dev.plot_rows || [];
+  host.innerHTML = rows.map(function(row) {
+    var cuts = [
+      ["1 · Güç", row.cutouts.power, '<small>' + row.snr_db + " dB tepe</small>"],
+      ["2 · CFAR", row.cutouts.cfar, '<small>' + row.steps.cfar.kept + " hücre işaretli</small>"],
+      ["3 · Açma", row.cutouts.opened, devStepCaption(row.steps.opened)],
+      ["4 · Kapama", row.cutouts.closed, devStepCaption(row.steps.closed)],
+    ].map(function(t) {
+      return '<figure class="dev-cut"><figcaption>' + t[0] + "</figcaption>" +
+        '<img alt="' + t[0] + '" src="' + t[1] + '" />' + t[2] + "</figure>";
+    }).join("");
+    return '<div class="dev-row"><div class="dev-id"><b>' + row.label + "</b>" +
+      row.range_m + " m · " + row.azimuth_deg + "°<br>SNR " + row.snr_db + " dB · " +
+      row.area_cells + " hücre<br><span class='meta'>hücre [" + row.cell[0] + ", " +
+      row.cell[1] + "]" + (row.window.clipped ? " · pencere kenarda kırpıldı" : "") +
+      "</span></div>" + cuts + "</div>";
+  }).join("");
+  var shown = rows.length, total = dev.n_plots_total === undefined ? shown : dev.n_plots_total;
+  if (total > shown) {
+    host.innerHTML += '<p class="meta">' + (total - shown) +
+      " plot daha var, en güçlü " + shown + " tanesi gösteriliyor (SNR sırası).</p>";
+  }
+}
+
+// --------------------------------------------------- plots outside the PPI's display range
+function renderPlotViewNote(dev) {
+  var el = document.getElementById("rplot-note");
+  if (!el) return;
+  var plots = dev.plots || [];
+  var out = plots.filter(function(p) { return p.range_m > rview_m; }).length;
+  var chain = rgrid ? rgrid.range_max_m : 1000;
+  el.innerHTML = out
+    ? "<b>" + out + " plot görüş dışında</b> (> " + rview_m.toFixed(0) +
+      " m) — zincir " + chain.toFixed(0) + " m'ye kadar tarıyor, bu plotlar ölçüldü ama " +
+      "bu yakınlaştırmada çizilmiyor."
+    : "";
+}
+
 function renderDev(dev) {
   if (!dev) return;
   rdev = dev;
@@ -337,6 +505,15 @@ function renderDev(dev) {
       " hücrenin tamamında; işaretli hücrelerin çoğu hedeflerin menzil yan-lobu, " +
       "hedefle hizasız (gerçek gürültü) ≈ 6 hücre/tarama</span>";
   }
+  if (c && dev.eliminated_cfar_cells !== undefined) {
+    document.getElementById("dev-cells").innerHTML +=
+      "<br><b>CFAR'ın " + dev.eliminated_cfar_cells + " hücresi plota dönüşmedi</b> " +
+      "<span class='meta'>(açmanın sildiği, artı en küçük-alan kuralına takılan bileşenler)" +
+      "</span>";
+  }
+  drawDevMap(dev);
+  renderDevRows(dev);
+  renderPlotViewNote(dev);
   document.getElementById("dev-plots").textContent = dev.plots.length
     ? dev.plots.map(function(p) { return p.range_m + " m / " + p.azimuth_deg + "°"; }).join("  ·  ") : "(yok)";
   var found = document.getElementById("dev-found");

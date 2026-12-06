@@ -199,3 +199,65 @@ def test_the_developer_panel_now_runs_in_step_with_the_radar():
         assert app_mod.radar_dev_every(0.0) == 1, "a zero period must not divide by zero"
     finally:
         app_mod.RADAR_DEV_TARGET_S = old
+
+
+# ---------------------------------------------- the developer panel's redesign (2026-12-06)
+
+
+def test_the_power_map_is_drawn_in_two_halves_for_a_0_to_360_axis():
+    """The owner asked for an azimuth axis reading 0-360.
+
+    The server's image has columns running -180..+180 (the grid's own order, which the chain
+    does not wrap), so an axis that reads 0->360 left to right requires the image to be blitted
+    in two halves. A single `drawImage` would mean the axis labels and the pixels disagree.
+    """
+    src = RADAR_JS.read_text(encoding="utf-8")
+    paint = src[src.index("function paintDevMap(") :]
+    paint = paint[: paint.index("\n}\n")]
+    assert paint.count("c.drawImage(") == 2, "two halves, or the axis is a lie"
+    assert "devSplitCol" in paint, "the split column comes from the grid, not from a literal"
+    assert "imageSmoothingEnabled = false" in paint, "no smoothing: a smoothed mask is another mask"
+    # The axis labels themselves.
+    assert 'az <= 360; az += 30' in paint
+    assert "menzil (m)" in paint and "azimut (°)" in paint
+
+
+def test_the_cutout_rows_say_when_a_step_changed_nothing():
+    src = RADAR_JS.read_text(encoding="utf-8")
+    assert "function devStepCaption(" in src
+    assert "değişiklik yok" in src
+    assert "step.removed === 0 && step.added === 0" in src, "from the counts, not from pixels"
+
+
+def test_plots_outside_the_display_range_are_announced_under_the_ppi():
+    src = RADAR_JS.read_text(encoding="utf-8")
+    page = " ".join((RADAR_JS.parent / "index.html").read_text(encoding="utf-8").split())
+    assert 'id="rplot-note"' in page
+    fn = src[src.index("function renderPlotViewNote(") :]
+    fn = fn[: fn.index("\n}\n")]
+    assert "p.range_m > rview_m" in fn, "compared against the DISPLAY range, not the grid"
+    assert "görüş dışında" in fn and "zincir" in fn, "and it says the chain still measured them"
+
+
+def test_the_full_frame_masks_moved_into_a_collapsed_block_and_kept_their_measurement():
+    """Owner decision: collapse them, do not delete them - the sidelobe figure lives there."""
+    page = " ".join((RADAR_JS.parent / "index.html").read_text(encoding="utf-8").split())
+    assert 'class="dev-full"' in page
+    block = page[page.index('class="dev-full"') :]
+    for dev_id in ("dev-power", "dev-cfar", "dev-open", "dev-close"):
+        assert dev_id in block, f"{dev_id} must still exist, inside the collapsed block"
+    assert "%95'i" in block, "the measured sidelobe share stays with the pictures it describes"
+
+
+def test_the_map_is_painted_only_with_the_payload_that_carried_its_image():
+    """A one-frame lag here would put this scan's T-labels on the previous scan's cells.
+
+    The image arrives as a data URL per scan, so painting eagerly (before `onload`) draws the
+    last decoded frame. The paint therefore happens only in the load handler, with the payload
+    captured in the closure.
+    """
+    src = RADAR_JS.read_text(encoding="utf-8")
+    fn = src[src.index("function drawDevMap(") :]
+    fn = fn[: fn.index("\n}\n")]
+    assert "img.onload = function() { rdevMapImg = img; paintDevMap(dev); };" in fn
+    assert fn.count("paintDevMap(") == 1, "exactly one paint, and it is the one in onload"

@@ -450,6 +450,100 @@ h2.spaced { margin-top: 12px; }
   background: linear-gradient(90deg, #000004, #420a68, #932667, #dd513a, #fca50a, #fcffa4);
 }
 
+/* ---------------------------------------------------------------- developer: per-plot rows */
+
+/* The power map carries its own axes, so it is a canvas rather than a bare <img>. */
+#dev-map {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 8px 0 4px;
+  background: var(--night);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.dev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  margin: 10px 0 6px;
+  padding: 7px 10px;
+  background: var(--panel-hi);
+  border-radius: var(--r);
+  font-size: 0.82rem;
+  color: var(--dim);
+}
+.dev-legend .sw {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border: 1px solid var(--line);
+  vertical-align: -1px;
+}
+/* The same three colours the server paints into the cutouts (dev_stage_view). */
+.sw-kept { background: #ffffff; }
+.sw-removed { background: #eb4646; }
+.sw-added { background: #78d778; }
+
+/* One row per plot: a label column, then the four stages in fixed order. */
+.dev-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 190px) repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.dev-row:first-child { border-top: 0; }
+.dev-row .dev-id {
+  font-size: 0.82rem;
+  color: var(--dim);
+  line-height: 1.45;
+}
+.dev-row .dev-id b {
+  display: block;
+  font-family: var(--din);
+  font-size: 1rem;
+  color: var(--amber);
+}
+.dev-cut figcaption {
+  font-family: var(--din);
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.dev-cut { margin: 0; min-width: 0; }
+/* Pixel-exact: a smoothed mask is a different mask. */
+.dev-cut img {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  background: #000;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  display: block;
+}
+.dev-cut small { display: block; margin-top: 3px; font-size: 0.76rem; color: var(--faint); }
+.dev-cut small.changed { color: var(--dim); }
+.dev-cut small.nochange { color: var(--faint); font-style: italic; }
+#dev-rows:empty::after {
+  content: "(bu taramada plot yok)";
+  color: var(--faint);
+  font-size: 0.82rem;
+}
+details.dev-full { margin-top: 12px; }
+details.dev-full > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--cyan);
+  width: max-content;
+}
+#rplot-note:empty { display: none; }
+
 /* ---------------------------------------------------------------- labelling tab */
 
 .lx-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }

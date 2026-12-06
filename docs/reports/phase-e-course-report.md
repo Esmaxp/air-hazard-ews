@@ -448,12 +448,21 @@ Honesty features that are part of the deliverable, not decoration:
 - The sweep line is **cosmetic and decoupled** from the data rate (one revolution per second
   against 5 Hz data), and the caption says so. Blips never interpolate between frames, because
   that would draw positions nothing measured.
-- The developer panel shows the **stage images of the scan on screen**, every scan, with the
-  cell count at each stage. What looks like a noisy CFAR mask was measured rather than
-  explained: with four targets in the scene, 184 cells are flagged per scan, **95% of the ones
-  away from a target lie on a target's own bearing** (range sidelobes), and the cells aligned
-  with nothing run at 8.47e-5 against a nominal 1e-4 — the same rate a target-free frame of
-  this config gives (7.9 cells, 1.10e-4). So SC7's result is not contradicted by a busy picture.
+- The developer panel is built **around the plots** (rebuilt 2026-12-06): one power map with
+  range and azimuth axes and the plots marked T1…Tn, then one row per plot with 21×21 cutouts
+  through CFAR → opening → closing, each column coloured against the previous one (white
+  survived, red removed, green added) and captioned with its counts or "değişiklik yok". It is
+  **display only and pinned to be**: a test decodes the PNG the server sent and compares it pixel
+  for pixel with the stage arrays' own window.
+- That view measured, on its first day, something the old full-frame strip could not show: over
+  300 scans and 956 plot windows the **opening changed 93.0%** of them (−2,395 cells) and the
+  **closing changed 0.7% (−7 cells, and never added one)**. On this configuration the closing
+  stage does essentially nothing for the targets.
+- What looks like a noisy CFAR mask was measured rather than explained: with four targets in the
+  scene, 184 cells are flagged per scan, **95% of the ones away from a target lie on a target's
+  own bearing** (range sidelobes), and the cells aligned with nothing run at 8.47e-5 against a
+  nominal 1e-4 — the same rate a target-free frame of this config gives (7.9 cells, 1.10e-4). So
+  SC7's result is not contradicted by a busy picture.
 - The display zooms to **200 m** by default so the 60 m protected volume is legible, while the
   chain still measures to 1000 m; out-of-view targets stay in the table and are counted.
 - Replay: a live session is written to `data/sessions/<id>/radar.jsonl` and replayed with a

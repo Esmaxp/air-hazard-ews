@@ -556,3 +556,58 @@ now says this, with its sample size.
 
 **Reverse if** the developer panel costs too much on a slower machine: raise
 `RADAR_DEV_TARGET_S` back to 0.5.
+
+---
+
+## Amendment 2026-12-06 (seventh): the developer panel is rebuilt around the plots
+
+**Owner request.** "Geliştirici panelindeki CFAR zinciri görünümünü yeniden tasarla. İşleme
+algoritmasını değiştirme, yalnız gösterimi değiştir." With a specification: one power map on top
+with range and azimuth (0–360°) axes and the plots marked T1, T2…; below it one row per plot with
+Power / CFAR / Opening / Closing cutouts of about 21×21 cells, upscaled without smoothing; each
+step coloured against the previous one — surviving white, removed red, added green; the number of
+CFAR cells that never became a plot written separately; "değişiklik yok" where a step changed
+nothing; and a note under the radar display when plots fall outside the display range.
+
+**Why the old view had to go.** It showed four full-frame masks at 200 × 360 cells, where one
+flagged cell is about one screen pixel. The 2026-12-05 amendment had already enlarged them and
+added per-stage counts, and the counts are what made them readable at all — the pictures
+themselves could not answer "what did the chain do to *that* target".
+
+**Decision.** `eval/dev_stage_view.py` (new, pure functions) plus an extended
+`developer_view` payload and a rebuilt panel. Four properties are part of the decision:
+
+1. **Display only, and pinned.** Every cutout is a window of the `RadarFrameStages` arrays the
+   chain already produced for the scan on screen. Nothing is re-run and no parameter is read
+   except `min_area_cells`, to reproduce which components became plots.
+   `tests/unit/test_dev_cutouts.py::test_a_cutout_is_exactly_the_stage_window` decodes the PNG
+   the server sent and compares it pixel for pixel with `diff_image` of the same window, so a
+   change in CFAR, morphology or the component rule shows up here as a changed cutout.
+2. **The window is clipped, never wrapped**, including at the ±180° azimuth seam, because the
+   chain does not wrap that seam either (`imgproc.components`: "no azimuth wrap-around is
+   assumed"). Wrapping would draw a neighbourhood the chain never considered. The payload
+   records `clipped` and the row says so.
+3. **The 0–360° axis is honest about being a re-arrangement.** The server's image keeps the
+   grid's own −180…+180 column order; the page blits it in **two halves** so the axis reads
+   0→360 left to right, with smoothing off. A single `drawImage` with relabelled ticks would
+   have made the labels and the pixels disagree, which a test now forbids.
+4. **The full-frame masks move into a collapsed block**, not out of the payload: the measured
+   figure that lives with them (95% of the flagged cells away from a target are the targets' own
+   range sidelobes) stays attached to the pictures it describes.
+
+**What the new view measured on its first day, which the old one could not show.** Over 300
+scans and 956 plot windows:
+
+| step | windows it changed | cells |
+|---|---:|---|
+| opening | **93.0%** | −2,395 |
+| closing | **0.7%** | −7, and **+0** |
+
+So on this configuration the **closing stage does essentially nothing for the targets** — it
+never added a cell in 956 windows, and the seven cells it removed are consistent with the open
+border defect F-12-07 (closing is a dilation followed by an erosion, and that erosion eats cells
+at an image edge). That link is a **hypothesis**, not a measurement: nothing here checks where
+those seven cells were.
+
+**Reverse if** the panel costs too much: the payload grew 35 → 47 kB per scan (21×21 PNGs), and
+`RADAR_DEV_TARGET_S` still throttles the whole developer payload from one constant.

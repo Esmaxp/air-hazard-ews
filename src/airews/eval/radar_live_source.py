@@ -52,6 +52,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from airews.eval import dev_stage_view
 from airews.eval.scan_rate import tracker_config
 from airews.forecast.cv import CVProcessNoiseConfig, forecast_cv
 from airews.frames.config import RadarRenderConfig
@@ -418,6 +419,7 @@ class LiveRadarSource:
         self._last_t_s: float | None = None
         self._scene: tuple[int, Scenario] | None = None
         self._stages: Any = None
+        self._axes: tuple[Any, Any] | None = None  # (range_axis_m, azimuth_axis_rad), dev view
         self._plots: tuple = ()
         self._scene_truth: list[tuple[str, float, float]] = []  # dev view only
         self._scene_id: str | None = None
@@ -468,6 +470,8 @@ class LiveRadarSource:
         frame = render_radar_frame(scenario, t_local, rng, self._radar, scan_in_scene)
         plots, stages = radar_frame_to_plots_with_stages(frame, self._chain)
         self._stages, self._plots = stages, plots
+        # The frame's own axes, for the developer panel's axis labels. Display only.
+        self._axes = (frame.range_axis_m, frame.azimuth_axis_rad)
         self._scene_truth = self._truth_positions(scenario, t_local)
 
         tracks = self._tracker.update(plots, t_s)
@@ -577,6 +581,99 @@ class LiveRadarSource:
         """(range, azimuth) array -> far range at the top, at the grid's own resolution."""
         return np.ascontiguousarray(np.flipud(arr2d))
 
+    def _plot_cutouts(self, stages: Any, db: np.ndarray) -> dict[str, Any]:
+        """One 21x21 window per plot, through the four stages. Display only.
+
+        `db` is the already-computed dB image, so the power cutouts use the **same** fixed
+        -5..35 dB window as the full-frame picture and brightness means the same thing in both.
+        Plots are ordered by SNR and capped at `MAX_CUTOUT_PLOTS`, with the total reported, so
+        a crowded scan cannot turn this panel into a hundred thumbnails at 5 Hz.
+        """
+        labels = dev_stage_view.surviving_labels(stages, self._chain.components.min_area_cells)
+        cells = dev_stage_view.plot_cells(stages, labels)
+        cfar = np.asarray(stages.cfar_mask) > 0
+        opened = np.asarray(stages.opened_mask) > 0
+        closed = np.asarray(stages.closed_mask) > 0
+        n_r, n_a = cfar.shape
+
+        # Plots, labels and cells line up one-to-one (see dev_stage_view.plot_cells); pair them
+        # before sorting so a row's T-number, its window and its SNR cannot drift apart.
+        paired = list(zip(self._plots, labels, cells, strict=True))
+        paired.sort(key=lambda t: -float(t[0].snr_db))
+        rows: list[dict[str, Any]] = []
+        for i, (plot, _label, (r_c, a_c)) in enumerate(
+            paired[: dev_stage_view.MAX_CUTOUT_PLOTS]
+        ):
+            r0, r1, r_clip = dev_stage_view.window_bounds(r_c, n_r)
+            a0, a1, a_clip = dev_stage_view.window_bounds(a_c, n_a)
+            win = (slice(r0, r1), slice(a0, a1))
+            w_cfar, w_open, w_close = cfar[win], opened[win], closed[win]
+
+            def cut(img_bgr: np.ndarray) -> str:
+                return self._png(self._view(img_bgr))
+
+            rows.append(
+                {
+                    "label": f"T{i + 1}",
+                    "plot_id": int(plot.plot_id),
+                    "range_m": round(float(plot.range_m), 1),
+                    "azimuth_deg": round(
+                        (math.degrees(plot.azimuth_rad) + 360.0) % 360.0, 1
+                    ),
+                    "snr_db": round(float(plot.snr_db), 1),
+                    # The chain's own area for this component, not a count inside the window:
+                    # a component larger than 21 cells would otherwise be under-reported.
+                    "area_cells": int(plot.blob_area_cells),
+                    "cell": [int(r_c), int(a_c)],
+                    "window": {
+                        "r0": int(r0),
+                        "a0": int(a0),
+                        "h": int(r1 - r0),
+                        "w": int(a1 - a0),
+                        "clipped": bool(r_clip or a_clip),
+                    },
+                    "cutouts": {
+                        # The dB cutout through the same colour map as the full frame.
+                        "power": cut(
+                            cv2.applyColorMap(
+                                np.rint(
+                                    np.clip(
+                                        (db[win] - DB_LO) / (DB_HI - DB_LO) * 255.0, 0, 255
+                                    )
+                                ).astype(np.uint8),
+                                cv2.COLORMAP_INFERNO,
+                            )
+                        ),
+                        # CFAR is the baseline: compared with itself, so every flagged cell is
+                        # white and the next two columns are read against it.
+                        "cfar": cut(dev_stage_view.diff_image(w_cfar, w_cfar)),
+                        "opened": cut(dev_stage_view.diff_image(w_cfar, w_open)),
+                        "closed": cut(dev_stage_view.diff_image(w_open, w_close)),
+                    },
+                    "steps": {
+                        "cfar": {
+                            "kept": int(np.count_nonzero(w_cfar)),
+                            "removed": 0,
+                            "added": 0,
+                        },
+                        "opened": dev_stage_view.diff_counts(w_cfar, w_open),
+                        "closed": dev_stage_view.diff_counts(w_open, w_close),
+                    },
+                }
+            )
+
+        axes = self._axes
+        return {
+            "rows": rows,
+            "n_plots_total": len(self._plots),
+            "eliminated_cfar_cells": dev_stage_view.eliminated_cfar_cells(stages, labels),
+            "grid": (
+                dev_stage_view.grid_info(axes[0], axes[1])
+                if axes is not None
+                else {"n_range": int(n_r), "n_azimuth": int(n_a)}
+            ),
+        }
+
     def developer_view(self, t_s: float) -> dict[str, Any] | None:
         """Stage images of the scan `snapshot()` just ran. Does NOT re-render the frame."""
         if self._stages is None:
@@ -591,6 +688,7 @@ class LiveRadarSource:
             g = self._view((np.asarray(m) > 0).astype(np.uint8) * 255)
             return self._png(cv2.cvtColor(g, cv2.COLOR_GRAY2BGR))
 
+        plot_rows = self._plot_cutouts(stages, db)
         return {
             "note": (
                 "Ekranda gördüğünüz karenin kendisi: aynı tarama render -> CA-CFAR -> "
@@ -612,6 +710,15 @@ class LiveRadarSource:
                 }
                 for p in self._plots
             ],
+            # The per-plot rows: a 21x21 window through the four stages, each column coloured
+            # by what it changed. Display only - see `eval.dev_stage_view`.
+            "plot_rows": plot_rows["rows"],
+            "n_plots_total": plot_rows["n_plots_total"],
+            "cutout_cells": dev_stage_view.CUTOUT_CELLS,
+            "grid": plot_rows["grid"],
+            # How much of what CFAR flagged never became a plot. Asked for separately because
+            # it is the one number the mask pictures were being squinted at for.
+            "eliminated_cfar_cells": plot_rows["eliminated_cfar_cells"],
             "num_components": int(stages.num_components),
             # Counts per stage, because the owner's complaint about the mask images was that
             # they are "random dots" - and they are: on a 200 x 360 grid a nominal 1e-4 CFAR
